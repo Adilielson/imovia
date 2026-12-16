@@ -1,0 +1,44 @@
+#dialog {border:0;color:#1b332e;border-radius:22px;padding:0;background:#fff;width:min(600px,calc(100% - 32px));max-height: min(88dvh,900px);max-width:none;margin:auto;box-shadow:0 18px 90px #173a3638;overscroll-behavior:contain;box-sizing:border-box}
+#dialog::backdrop {background:rgb(16 40 36 / .5);backdrop-filter:blur(4px)}
+#dialog :is(input,select,button){font:inherit;box-sizing:border-box}
+#dialog button {cursor:pointer}
+#dialog button:disabled {opacity:.55;cursor:wait}
+.mf-head {display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:24px 26px 18px;border-bottom:1px solid #e2eae7}
+.mf-head h2 {font-size:1.4rem;line-height:1.25;letter-spacing:-.035em;margin:2px 0;outline:0;overflow-wrap:anywhere}
+.mf-head p,.mf-hint {margin:5px 0 0;color:#52655e;font-size:.85rem;line-height:1.45}
+.mf-close {appearance:none;flex:none;width:40px;height:40px;border-radius:50%;background:#eef4f1;border:0;color:#285448;font-size:26px!important;line-height:1}
+.mf-form,.mf-confirm,.mf-detail {padding:20px 26px 0}
+.mf-grid,.mf-detail dl {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.mf-wide,.mf-section,.mf-hint,.mf-links {grid-column:1 / -1}
+.mf-section {margin:12px 0 -3px;font-size:1rem;color:#164d42;font-weight:700}
+.mf-section:first-child {margin-top:0}
+.mf-field {display:flex;flex-direction:column;gap:6px;min-width:0;text-align:left}
+.mf-field>span,.mf-field>label {font-size:.83rem;font-weight:650}
+#dialog .mf-field input,#dialog .mf-field select {display:block;padding:10px 12px;border-radius:9px;border:1px solid #c7d6d0;width:100%;min-width:0;height:46px;color:#253a33;background:#fff;font-size:16px;box-shadow:none}
+#dialog :is(input,select,button,a):focus-visible {outline:3px solid #369788;outline-offset:2px}
+.mf-select {display:flex;align-items:center;gap:6px}
+.mf-select button {border:1px solid #cad9d3;color:#16675b;background:#eef5f2;border-radius:9px;height:46px;width:44px;flex:none;font-size:1.3rem!important}
+.mf-hint {margin:-6px 0 0}
+.mf-links {display:flex;flex-wrap:wrap;gap:10px}
+.mf-links:empty {display:none}
+.mf-links a {display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:9px;color:#155e51;background:#edf6f2;font-weight:650;font-size:.88rem;text-decoration:none}
+.mf-footer {position:sticky;bottom:0;background:#fff;display:flex;align-items:center;justify-content:flex-end;gap:8px;border-top:1px solid #e2eae7;margin:22px -26px 0;padding:14px 26px max(14px,env(safe-area-inset-bottom))}
+.mf-footer button {min-height:44px;border-radius:10px;padding:8px 16px;font-size:.9rem!important;font-weight:650!important}
+.mf-primary {border:1px solid #16675b;background:#16675b;color:#fff}
+.mf-secondary {border:1px solid #c7d6d0;background:#fff;color:#28423a}
+.mf-remove {margin-right:auto;border:0;background:none;color:#a03335}
+.mf-danger {color:#fff;background:#a03335;border:0}
+.mf-error {color:#942627;background:#fff1ed;padding:10px 14px;border-radius:8px;font-size:.9rem}
+.mf-detail dl {margin:0 0 16px;gap:14px}
+.mf-detail dl div {border-bottom:1px solid #e7eeea;padding-bottom:10px}
+.mf-detail dt {font-size:.8rem;color:#546b61}
+.mf-detail dd {font-size:1rem;margin:4px 0 0;overflow-wrap:anywhere;font-weight:600}
+@media(max-width:550px) {
+ #dialog {width:100%;border-radius:20px 20px 0 0;margin:auto 0 0;max-height:93dvh}
+ .mf-head {padding:18px 18px 14px}
+ .mf-form,.mf-confirm,.mf-detail {padding:16px 18px 0}
+ .mf-grid {grid-template-columns:minmax(0,1fr);gap:14px}
+ .mf-footer {margin:18px -18px 0;padding:12px 14px max(12px,env(safe-area-inset-bottom));flex-wrap:wrap}
+ .mf-footer button {padding-inline:13px}
+ .mf-section {margin:8px 0 0}
+}
