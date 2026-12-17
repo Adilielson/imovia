@@ -4,7 +4,7 @@
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
  const city=id=>data.cities.find(c=>c.id===id), district=id=>data.districts.find(d=>d.id===id);
- const listings=data.properties.filter(p=>p.status==='Disponível'&&p.authorized!==false);
+ let listings=data.properties.filter(p=>p.status==='Disponível'&&p.authorized!==false);
  const form=$('#searchForm');
  const fill=(name,items,label)=>{const s=form.elements[name];items.forEach(i=>s.add(new Option(label(i),i.id??i)));};
  fill('city',data.cities,c=>c.name+' / '+c.uf);
@@ -24,9 +24,9 @@
  }
  function card(p){
   const c=city(p.cityId),d=district(p.districtId);
-  const img=['casa','apartamento','residencia','sala'].includes(p.img)?'<img src="assets/'+p.img+'.jpg" alt="Foto de '+esc(p.name)+'" loading="lazy">':'';
+  const img=p.cover?'<img src="'+p.cover+'" alt="Foto de '+esc(p.name)+'" loading="lazy">':['casa','apartamento','residencia','sala'].includes(p.img)?'<img src="assets/'+p.img+'.jpg" alt="Foto de '+esc(p.name)+'" loading="lazy">':'';
   return '<article class="card publicCard"><button class="cardOpen" data-open="'+esc(p.id)+'" aria-label="Ver '+esc(p.name)+'"><div class="photo">'+img+'<span class="badge available"><i></i>'+esc(p.purpose)+'</span></div>'
-  +'<div class="cardbody"><small>'+esc(p.type)+' · '+esc(d?.name||'')+', '+esc(c?.name||'')+'</small><h3>'+esc(p.name)+'</h3>'
+  +'<div class="cardbody"><small>'+esc(p.type)+' · '+esc(p.districtName||d?.name||'')+', '+esc(p.cityName||c?.name||'')+'</small><h3>'+esc(p.name)+'</h3>'
   +'<p class="specs">'+[p.beds?p.beds+' quartos':'',p.baths?p.baths+' banhos':'',p.parking?p.parking+' vagas':'',p.area?p.area+' m²':''].filter(Boolean).join(' · ')+'</p>'
   +'<div class="price">'+money(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'</div>'
   +'<p class="agent">'+esc(p.agent||'Corretor responsável')+'<br><span>'+esc(p.agentCreci||'CRECI não informado')+'</span></p></div></button>'
@@ -48,9 +48,9 @@
   const p=listings.find(x=>x.id===id); if(!p)return;
   const c=city(p.cityId),d=district(p.districtId),dlg=$('#detail');
   dlg.innerHTML='<article class="detail"><button class="detailClose" aria-label="Fechar">×</button>'
-  +'<img src="assets/'+esc(p.img)+'.jpg" alt="Foto de '+esc(p.name)+'">'
+  +'<img src="'+(p.cover||('assets/'+esc(p.img)+'.jpg'))+'" alt="Foto de '+esc(p.name)+'">'
   +'<div class="detailBody"><small>'+esc(p.type)+' · '+esc(p.purpose)+'</small><h2>'+esc(p.name)+'</h2>'
-  +'<p>'+esc(d?.name||'')+', '+esc(c?.name||'')+' / '+esc(c?.uf||'')+'</p>'
+  +'<p>'+esc(p.districtName||d?.name||'')+', '+esc(p.cityName||c?.name||'')+' / '+esc(c?.uf||'')+'</p>'
   +'<p class="specs">'+[p.beds?p.beds+' quartos':'',p.baths?p.baths+' banhos':'',p.parking?p.parking+' vagas':'',p.area?p.area+' m²':''].filter(Boolean).join(' · ')+'</p>'
   +'<p>'+esc(p.description||'')+'</p><div class="price">'+money(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'</div>'
   +'<p class="agent">'+esc(p.agent||'Corretor responsável')+' · Corretor de imóveis<br><span>'+esc(p.agentCreci||'')+'</span></p>'
@@ -66,4 +66,10 @@
  form.addEventListener('submit',e=>{e.preventDefault();render();document.getElementById('imoveis').scrollIntoView({behavior:'smooth'});});
  form.addEventListener('change',render);
  render();
+ fetch('https://imovia-api.adilielson.workers.dev/public/properties').then(r=>r.json()).then(rows=>{
+  if(Array.isArray(rows)&&rows.length){
+   listings=rows.map(p=>({id:String(p.id),name:p.title,type:p.type,purpose:p.purpose,price:p.price,cityId:'',districtId:'',cityName:p.city,districtName:p.district,beds:p.beds,baths:p.baths,parking:p.parking,area:p.area,description:p.description,agent:p.agent,agentCreci:p.agent_creci,agentPhone:p.agent_whatsapp,cover:p.cover_photo?'https://imovia-api.adilielson.workers.dev'+p.cover_photo:null,img:'casa'}));
+   render();
+  }
+ }).catch(()=>{});
 })();
