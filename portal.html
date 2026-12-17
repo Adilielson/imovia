@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#164f45"><title>Imovia · Imóveis para comprar e alugar</title>
+<meta name="description" content="Encontre imóveis para comprar e alugar e fale direto com o corretor responsável pelo anúncio.">
+<link rel="icon" href="assets/mark.svg"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="portal.css"></head>
+<body>
+<header class="top"><div class="bar"><a class="brand" href="portal.html" aria-label="Imovia, início"><img src="assets/mark.svg" alt="">Imovia<span>.</span></a>
+<nav aria-label="Navegação pública"><a href="#imoveis">Imóveis</a><a href="#planos">Para corretores</a><a href="index.html">Painel do corretor</a></nav></div></header>
+<main>
+<section class="hero"><p class="eyebrow">Portal de anúncios imobiliários</p>
+<h1>Encontre seu próximo imóvel e fale direto com o corretor responsável.</h1>
+<p class="heroSub">Anúncios com corretor identificado e CRECI no anúncio. Sem intermediário escondido.</p>
+<form id="searchForm" class="searchBox" aria-label="Buscar imóveis">
+<label>Cidade<select name="city"><option value="">Todas</option></select></label>
+<label>Bairro<select name="district"><option value="">Todos</option></select></label>
+<label>Finalidade<select name="purpose"><option value="">Comprar e alugar</option><option>Venda</option><option>Locação</option></select></label>
+<label>Tipo<select name="type"><option value="">Todos</option></select></label>
+<label>Preço até<input name="maxPrice" type="number" min="0" inputmode="numeric" placeholder="Sem limite"></label>
+<button class="primary" type="submit">Buscar imóveis</button>
+</form></section>
+<section id="imoveis" class="listingSection"><div class="sectitle"><h2>Imóveis disponíveis</h2><span id="resultCount" role="status"></span></div>
+<div id="results" class="cards publicCards"></div></section>
+<section id="planos" class="plans"><h2>Para corretores e imobiliárias</h2>
+<p>Anuncie sua carteira, receba o contato direto no seu WhatsApp e exporte para os portais grandes a partir do mesmo cadastro.</p>
+<div class="planGrid">
+<article><h3>Start</h3><strong>R$ 79,90<span>/mês</span></strong><ul><li>Até 10 imóveis</li><li>2 destaques</li><li>Contato direto no WhatsApp</li></ul></article>
+<article class="featured"><p class="tag">Mais escolhido</p><h3>Pro</h3><strong>R$ 149,90<span>/mês</span></strong><ul><li>Até 30 imóveis</li><li>6 destaques</li><li>Página própria do corretor</li><li>Relatório de contatos</li></ul></article>
+<article><h3>Imobiliária</h3><strong>R$ 299,90<span>/mês</span></strong><ul><li>Até 100 imóveis</li><li>15 destaques</li><li>Vários corretores na conta</li></ul></article>
+</div><p class="planNote">Lançamento com período fundador gratuito para os primeiros corretores da região, em troca de carteira completa e atualizada.</p></section>
+</main>
+<footer class="footer"><p><b>Imovia</b> é uma plataforma de anúncios classificados. A negociação é feita diretamente com o corretor ou imobiliária responsável por cada anúncio, identificado com seu CRECI.</p></footer>
+<dialog id="detail"></dialog>
+<script src="seed.js"></script><script src="portal.js"></script>
+</body></html>

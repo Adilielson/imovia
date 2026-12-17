@@ -1,0 +1,37 @@
+.hero{padding:34px 0 8px;max-width:900px}
+.eyebrow{color:var(--green);font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:12px;margin-bottom:12px}
+.hero h1{font-size:clamp(34px,5.4vw,58px)}
+.heroSub{color:var(--muted);font-size:17px;margin-top:14px;max-width:640px}
+.searchBox{display:grid;grid-template-columns:repeat(5,1fr) auto;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:26px;box-shadow:0 14px 34px #173f3512}
+.searchBox label{display:grid;gap:6px;font-size:12px;font-weight:700;color:var(--muted)}
+.searchBox select,.searchBox input{min-height:46px;border:1px solid var(--line);border-radius:10px;padding:0 11px;background:#fff;color:var(--ink);font:inherit;font-size:15px;width:100%}
+.searchBox .primary{align-self:end}
+.listingSection{margin-top:38px}
+#resultCount{color:var(--muted);font-size:14px}
+.publicCards{grid-template-columns:repeat(3,1fr)}
+.publicCard{display:flex;flex-direction:column;padding:0;overflow:hidden;text-align:left}
+.cardOpen{border:0;background:none;padding:0;text-align:left;width:100%}
+.specs{color:var(--muted);font-size:14px;margin-top:7px}
+.agent{margin-top:13px;font-weight:700;font-size:14px}
+.agent span{color:var(--muted);font-weight:600}
+.whats{display:flex;justify-content:center;align-items:center;min-height:50px;margin:0 14px 14px;background:#1faa55;color:#fff;border-radius:11px;font-weight:800}
+.whats.big{margin:18px 0 0}
+.plans{margin-top:56px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:28px}
+.plans>p{color:var(--muted);margin-top:9px;max-width:700px}
+.planGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px}
+.planGrid article{border:1px solid var(--line);border-radius:15px;padding:20px;position:relative}
+.planGrid .featured{border-color:var(--green);box-shadow:0 14px 30px #173f3514}
+.planGrid strong{display:block;font-size:30px;letter-spacing:-.04em;margin:10px 0}
+.planGrid strong span{font-size:14px;color:var(--muted)}
+.planGrid ul{margin:0;padding-left:18px;color:var(--muted);display:grid;gap:7px}
+.tag{position:absolute;top:-11px;left:16px;background:var(--green);color:#fff;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800}
+.planNote{font-size:14px}
+.footer{max-width:1304px;margin:auto;padding:28px clamp(22px,4.7vw,76px) 96px;color:var(--muted);font-size:14px}
+#detail{border:0;border-radius:18px;padding:0;max-width:min(680px,calc(100vw - 28px));width:100%}
+#detail::backdrop{background:#10251fcc}
+.detail{position:relative}
+.detail>img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.detailBody{padding:22px;display:grid;gap:10px}
+.detailClose{position:absolute;top:12px;right:12px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;font-size:24px;z-index:2}
+@media(max-width:900px){.searchBox{grid-template-columns:repeat(2,1fr)}.searchBox .primary{grid-column:1/-1}.publicCards{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.hero{padding-top:22px}.searchBox{grid-template-columns:1fr}.publicCards,.planGrid{grid-template-columns:1fr}.plans{padding:20px}.bar nav a{font-size:12px;padding:10px 7px}}
