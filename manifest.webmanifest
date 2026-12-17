@@ -1,0 +1,19 @@
+{
+  "name": "Imovia · Gestão de imóveis",
+  "short_name": "Imovia",
+  "description": "Gestão inteligente da carteira de imóveis, com insights, vencimentos e anúncios.",
+  "lang": "pt-BR",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#f6f8f5",
+  "theme_color": "#164f45",
+  "icons": [
+    {
+      "src": "assets/mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
