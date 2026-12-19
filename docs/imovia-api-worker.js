@@ -37,7 +37,7 @@ function lateCalc(amount, daysLate, feePct, interestPct) {
     explanation: days === 0 ? 'Sem atraso: multa e juros zerados.' : `Multa de ${feePct}% uma unica vez apos o vencimento e juros de ${interestPct}% ao mes proporcionais a ${days} dia(s), divididos por 30.` };
 }
 async function contractDetail(env, id) {
-  const contract = await env.DB.prepare('SELECT * FROM contracts WHERE id=?').bind(id).first();
+  const contract = await env.DB.prepare(`SELECT c.*,a.name agent_name,a.creci agent_creci,p.address property_address,p.city property_city,p.district property_district FROM contracts c LEFT JOIN agents a ON a.id=c.agent_id LEFT JOIN properties p ON p.id=c.property_id WHERE c.id=?`).bind(id).first();
   if (!contract) return null;
   const q = async (sql) => (await env.DB.prepare(sql).bind(id).all()).results;
   const [parties, guarantees, charges, invoices, transfers] = await Promise.all([
@@ -147,7 +147,9 @@ async function rentalsRoute(req, env, parts, url) {
     if (!c) return json({ error: 'Contrato nao encontrado.' }, 404);
     if (!String(c.notes || '').includes('TESTE') && !String(c.property_title || '').includes('TESTE'))
       return json({ error: 'Somente contratos marcados como TESTE podem ser excluidos.' }, 403);
-    for (const t of ['contract_charges', 'invoices', 'transfers', 'contract_guarantees', 'contract_parties'])
+    await env.DB.prepare('DELETE FROM inspection_photos WHERE inspection_id IN (SELECT id FROM inspections WHERE contract_id=?)').bind(cid).run();
+    await env.DB.prepare('DELETE FROM inspection_items WHERE inspection_id IN (SELECT id FROM inspections WHERE contract_id=?)').bind(cid).run();
+    for (const t of ['contract_charges', 'invoices', 'transfers', 'contract_guarantees', 'contract_parties', 'contract_documents', 'inspections', 'key_terms', 'collection_events'])
       await env.DB.prepare(`DELETE FROM ${t} WHERE contract_id=?`).bind(cid).run();
     await env.DB.prepare('DELETE FROM contracts WHERE id=?').bind(cid).run();
     return json({ ok: true, deleted_test_contract: cid });
@@ -206,11 +208,180 @@ async function rentalsRoute(req, env, parts, url) {
   return null;
 }
 
+// Modulo P1 de alugueis: minuta, vistoria, chaves e regua de cobranca sem disparo real.
+const isTestText = (s) => String(s || '').toUpperCase().includes('TESTE');
+function fillTemplate(tpl, vars) {
+  return String(tpl || '').replace(/\{\{\s*(\w+)\s*\}\}/g, (m, k) => vars[k] != null && vars[k] !== '' ? String(vars[k]) : '[' + k + ' a preencher]');
+}
+async function contractIsTest(env, cid) {
+  const c = await env.DB.prepare('SELECT notes,property_title FROM contracts WHERE id=?').bind(cid).first();
+  if (!c) return false;
+  if (isTestText(c.notes) || isTestText(c.property_title)) return true;
+  const p = await env.DB.prepare('SELECT name FROM contract_parties WHERE contract_id=?').bind(cid).all();
+  return p.results.some(x => isTestText(x.name));
+}
+async function p1Route(req, env, parts, url) {
+  const method = req.method;
+  const isMultipart = (req.headers.get('content-type') || '').includes('multipart/form-data');
+  const body = (!isMultipart && (method === 'POST' || method === 'PUT')) ? await req.json().catch(() => ({})) : {};
+  const cid = parts[0] === 'contracts' && parts[1] ? Number(parts[1]) : null;
+
+  if (cid && parts[2] === 'documents' && method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT id,contract_id,kind,version,title,clauses_json,missing_json,created_at FROM contract_documents WHERE contract_id=? ORDER BY version DESC,id DESC').bind(cid).all();
+    return json(results.map(r => ({ ...r, clauses: JSON.parse(r.clauses_json || '[]'), missing: JSON.parse(r.missing_json || '[]') })));
+  }
+  if (cid && parts[2] === 'documents' && method === 'POST') {
+    const clauses = Array.isArray(body.clauses) ? body.clauses.filter(c => c && (c.title || c.text)) : [];
+    if (!clauses.length) return json({ error: 'Informe ao menos uma clausula da minuta.' }, 400);
+    const last = await env.DB.prepare('SELECT COALESCE(MAX(version),0) v FROM contract_documents WHERE contract_id=? AND kind=?').bind(cid, body.kind || 'minuta').first();
+    const version = Number(last.v) + 1;
+    const r = await env.DB.prepare('INSERT INTO contract_documents (contract_id,kind,version,title,clauses_json,missing_json) VALUES (?,?,?,?,?,?)')
+      .bind(cid, body.kind || 'minuta', version, body.title || 'Minuta de contrato de locacao', JSON.stringify(clauses), JSON.stringify(body.missing || [])).run();
+    return json({ ok: true, id: r.meta.last_row_id, version, created_at: new Date().toISOString() }, 201);
+  }
+
+  if (cid && parts[2] === 'inspections' && method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT * FROM inspections WHERE contract_id=? ORDER BY id DESC').bind(cid).all();
+    for (const ins of results) {
+      ins.items = (await env.DB.prepare('SELECT * FROM inspection_items WHERE inspection_id=? ORDER BY id').bind(ins.id).all()).results;
+      ins.photos = (await env.DB.prepare('SELECT id,inspection_id,filename,mime,caption,created_at FROM inspection_photos WHERE inspection_id=? ORDER BY id').bind(ins.id).all()).results
+        .map(p => ({ ...p, url: '/inspection-photos/' + p.id }));
+    }
+    return json(results);
+  }
+  if (cid && parts[2] === 'inspections' && method === 'POST') {
+    if (!['entrada', 'saida'].includes(body.kind)) return json({ error: 'Informe vistoria de entrada ou de saida.' }, 400);
+    const r = await env.DB.prepare(`INSERT INTO inspections (contract_id,kind,inspection_date,responsible,water_meter,electricity_meter,gas_meter,notes) VALUES (?,?,?,?,?,?,?,?)`)
+      .bind(cid, body.kind, body.inspection_date || fmtDate(new Date()), body.responsible || null,
+        body.water_meter || null, body.electricity_meter || null, body.gas_meter || null, body.notes || null).run();
+    const iid = r.meta.last_row_id;
+    for (const item of (body.items || [])) {
+      if (!item.room) continue;
+      await env.DB.prepare('INSERT INTO inspection_items (inspection_id,room,condition,notes) VALUES (?,?,?,?)')
+        .bind(iid, item.room, item.condition || null, item.notes || null).run();
+    }
+    return json({ ok: true, id: iid }, 201);
+  }
+  if (parts[0] === 'inspections' && parts[1] && parts[2] === 'photos' && method === 'POST') {
+    const iid = Number(parts[1]);
+    const form = await req.formData();
+    const files = form.getAll('photos').filter(f => typeof f === 'object' && f.size > 0);
+    if (!files.length) return json({ error: 'Envie ao menos uma foto da vistoria.' }, 400);
+    const saved = [];
+    for (const f of files) {
+      const buf = await f.arrayBuffer();
+      if (buf.byteLength > 2_000_000) return json({ error: 'Foto acima de 2 MB: ' + f.name + '. Reduza a foto e tente de novo.' }, 400);
+      const r = await env.DB.prepare('INSERT INTO inspection_photos (inspection_id,filename,mime,caption,data) VALUES (?,?,?,?,?)')
+        .bind(iid, f.name, f.type || 'image/jpeg', form.get('caption') || null, buf).run();
+      saved.push({ id: r.meta.last_row_id, filename: f.name, url: '/inspection-photos/' + r.meta.last_row_id });
+    }
+    return json({ ok: true, photos: saved }, 201);
+  }
+  if (parts[0] === 'inspection-photos' && parts[1] && method === 'GET') {
+    const row = await env.DB.prepare('SELECT data,mime FROM inspection_photos WHERE id=?').bind(Number(parts[1])).first();
+    if (!row || !row.data) return json({ error: 'Foto nao encontrada.' }, 404);
+    const bytes = row.data instanceof ArrayBuffer ? row.data : new Uint8Array(row.data);
+    return new Response(bytes, { headers: { 'Content-Type': row.mime || 'image/jpeg', 'Cache-Control': 'private, max-age=86400', ...cors } });
+  }
+
+  if (cid && parts[2] === 'key-terms' && method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT * FROM key_terms WHERE contract_id=? ORDER BY id DESC').bind(cid).all();
+    return json(results);
+  }
+  if (cid && parts[2] === 'key-terms' && method === 'POST') {
+    if (!['entrega', 'devolucao'].includes(body.kind)) return json({ error: 'Informe termo de entrega ou de devolucao de chaves.' }, 400);
+    const r = await env.DB.prepare(`INSERT INTO key_terms (contract_id,kind,term_date,keys_count,remotes_count,description,delivered_by,received_by,notes) VALUES (?,?,?,?,?,?,?,?,?)`)
+      .bind(cid, body.kind, body.term_date || fmtDate(new Date()), Number(body.keys_count) || 0, Number(body.remotes_count) || 0,
+        body.description || null, body.delivered_by || null, body.received_by || null, body.notes || null).run();
+    return json({ ok: true, id: r.meta.last_row_id }, 201);
+  }
+
+  if (parts[0] === 'collection-rules' && !parts[1] && method === 'GET') {
+    const { results } = await env.DB.prepare('SELECT * FROM collection_rules ORDER BY timing_days,id').all();
+    return json(results);
+  }
+  if (parts[0] === 'collection-rules' && !parts[1] && method === 'POST') {
+    if (!body.name || !body.message_template) return json({ error: 'Informe nome e texto da regra de cobranca.' }, 400);
+    const r = await env.DB.prepare('INSERT INTO collection_rules (name,channel,timing_days,message_template,active) VALUES (?,?,?,?,?)')
+      .bind(body.name, body.channel === 'E-mail' ? 'E-mail' : 'WhatsApp', Number(body.timing_days) || 0, body.message_template, body.active === 0 ? 0 : 1).run();
+    return json({ ok: true, id: r.meta.last_row_id }, 201);
+  }
+  if (parts[0] === 'collection-rules' && parts[1] && parts[1] !== 'today' && method === 'PUT') {
+    const rule = await env.DB.prepare('SELECT * FROM collection_rules WHERE id=?').bind(Number(parts[1])).first();
+    if (!rule) return json({ error: 'Regra nao encontrada.' }, 404);
+    await env.DB.prepare('UPDATE collection_rules SET name=?,channel=?,timing_days=?,message_template=?,active=? WHERE id=?')
+      .bind(body.name ?? rule.name, body.channel ?? rule.channel, body.timing_days ?? rule.timing_days,
+        body.message_template ?? rule.message_template, body.active ?? rule.active, rule.id).run();
+    return json({ ok: true, id: rule.id });
+  }
+  if (parts[0] === 'collection-rules' && parts[1] && parts[1] !== 'today' && method === 'DELETE') {
+    const rule = await env.DB.prepare('SELECT name FROM collection_rules WHERE id=?').bind(Number(parts[1])).first();
+    if (!rule) return json({ error: 'Regra nao encontrada.' }, 404);
+    if (!isTestText(rule.name)) return json({ error: 'Somente regras marcadas como TESTE podem ser excluidas. Desative a regra para parar de usar.' }, 403);
+    await env.DB.prepare('DELETE FROM collection_events WHERE rule_id=?').bind(Number(parts[1])).run();
+    await env.DB.prepare('DELETE FROM collection_rules WHERE id=?').bind(Number(parts[1])).run();
+    return json({ ok: true, deleted_test_rule: Number(parts[1]) });
+  }
+  if (parts[0] === 'collection-rules' && parts[1] === 'today' && method === 'GET') {
+    const todayStr = url.searchParams.get('date') || fmtDate(new Date());
+    const today = parseDate(todayStr);
+    const rules = (await env.DB.prepare('SELECT * FROM collection_rules WHERE active=1 ORDER BY timing_days,id').all()).results;
+    const invoices = (await env.DB.prepare(`SELECT i.*,c.property_title,c.notes contract_notes,
+      (SELECT name FROM contract_parties p WHERE p.contract_id=c.id AND p.role='locatario' ORDER BY p.id LIMIT 1) tenant_name,
+      (SELECT phone FROM contract_parties p WHERE p.contract_id=c.id AND p.role='locatario' ORDER BY p.id LIMIT 1) tenant_phone,
+      (SELECT email FROM contract_parties p WHERE p.contract_id=c.id AND p.role='locatario' ORDER BY p.id LIMIT 1) tenant_email
+      FROM invoices i JOIN contracts c ON c.id=i.contract_id
+      WHERE i.status='Aberta' AND c.status='Ativo' ORDER BY i.due_date,i.id LIMIT 500`).all()).results;
+    const items = [];
+    for (const rule of rules) {
+      for (const inv of invoices) {
+        const trigger = addDays(parseDate(inv.due_date), Number(rule.timing_days) || 0);
+        if (fmtDate(trigger) !== todayStr) continue;
+        const test = isTestText(inv.property_title) || isTestText(inv.contract_notes) || isTestText(inv.tenant_name);
+        const vars = { nome: inv.tenant_name, valor: 'R$ ' + Number(inv.amount).toFixed(2).replace('.', ','),
+          vencimento: inv.due_date.split('-').reverse().join('/'), imovel: inv.property_title, competencia: inv.competence };
+        items.push({ rule_id: rule.id, rule_name: rule.name, channel: rule.channel, timing_days: rule.timing_days,
+          contract_id: inv.contract_id, invoice_id: inv.id, property_title: inv.property_title,
+          tenant_name: inv.tenant_name, due_date: inv.due_date, amount: inv.amount, scheduled_for: todayStr,
+          blocked_test: test, message: fillTemplate(rule.message_template, vars) });
+      }
+    }
+    return json({ date: todayStr, sending_enabled: false,
+      notice: 'Previa e registro apenas. Nenhuma mensagem e enviada nesta fase.',
+      items });
+  }
+  if (parts[0] === 'collection-events' && parts[1] === 'preview-register' && method === 'POST') {
+    const items = Array.isArray(body.items) ? body.items : [];
+    if (!items.length) return json({ error: 'Nenhum item para registrar.' }, 400);
+    const saved = [];
+    for (const it of items) {
+      const test = it.contract_id ? await contractIsTest(env, Number(it.contract_id)) : false;
+      const status = test ? 'bloqueado_teste' : 'previa_registrada';
+      const r = await env.DB.prepare(`INSERT INTO collection_events (rule_id,contract_id,invoice_id,channel,scheduled_for,recipient_name,message,status) VALUES (?,?,?,?,?,?,?,?)`)
+        .bind(it.rule_id || null, it.contract_id || null, it.invoice_id || null, it.channel || null,
+          it.scheduled_for || fmtDate(new Date()), it.tenant_name || null, it.message || null, status).run();
+      saved.push({ id: r.meta.last_row_id, status, sent: false });
+    }
+    return json({ ok: true, sending_enabled: false, registered: saved,
+      notice: 'Intencoes registradas. Nenhuma mensagem foi enviada.' }, 201);
+  }
+  if (parts[0] === 'collection-events' && !parts[1] && method === 'GET') {
+    const contractId = url.searchParams.get('contract_id');
+    const sql = contractId ? 'SELECT * FROM collection_events WHERE contract_id=? ORDER BY id DESC LIMIT 200'
+      : 'SELECT * FROM collection_events ORDER BY id DESC LIMIT 200';
+    const stmt = env.DB.prepare(sql);
+    const { results } = contractId ? await stmt.bind(Number(contractId)).all() : await stmt.all();
+    return json(results);
+  }
+  return null;
+}
+
+
 export default { async fetch(req,env){
  if(req.method==='OPTIONS') return new Response(null,{headers:cors});
  const url=new URL(req.url), parts=url.pathname.split('/').filter(Boolean);
  if(parts[0]==='health') return json({ok:true,service:'imovia-api'});
- if(['contracts','invoices','transfers','contract-charges'].includes(parts[0])){const r=await rentalsRoute(req,env,parts,url); if(r) return r;}
+ if(['contracts','invoices','transfers','contract-charges','collection-rules','collection-events','inspections','inspection-photos'].includes(parts[0])){const r=await p1Route(req,env,parts,url); if(r) return r; const r2=await rentalsRoute(req,env,parts,url); if(r2) return r2;}
  if(parts[0]==='public'&&parts[1]==='properties'){
    const {results}=await env.DB.prepare(`SELECT p.*,(SELECT url FROM property_photos ph WHERE ph.property_id=p.id ORDER BY ph.is_cover DESC,ph.sort,ph.id LIMIT 1) cover_photo,a.name agent,a.creci agent_creci,a.whatsapp agent_whatsapp FROM properties p JOIN agents a ON a.id=p.agent_id WHERE p.status='Disponível' AND p.authorized=1 ORDER BY p.id DESC`).all();
    return json(results);
