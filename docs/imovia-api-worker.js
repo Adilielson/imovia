@@ -381,7 +381,7 @@ export default { async fetch(req,env){
  if(req.method==='OPTIONS') return new Response(null,{headers:cors});
  const url=new URL(req.url), parts=url.pathname.split('/').filter(Boolean);
  if(parts[0]==='health') return json({ok:true,service:'imovia-api'});
- if(['contracts','invoices','transfers','contract-charges','collection-rules','collection-events','inspections','inspection-photos'].includes(parts[0])){const r=await p1Route(req,env,parts,url); if(r) return r; const r2=await rentalsRoute(req,env,parts,url); if(r2) return r2;}
+ if(['contracts','invoices','transfers','contract-charges','collection-rules','collection-events','inspections','inspection-photos'].includes(parts[0])){const r=await p1Route(req.clone(),env,parts,url); if(r) return r; const r2=await rentalsRoute(req,env,parts,url); if(r2) return r2;}
  if(parts[0]==='public'&&parts[1]==='properties'){
    const {results}=await env.DB.prepare(`SELECT p.*,(SELECT url FROM property_photos ph WHERE ph.property_id=p.id ORDER BY ph.is_cover DESC,ph.sort,ph.id LIMIT 1) cover_photo,a.name agent,a.creci agent_creci,a.whatsapp agent_whatsapp FROM properties p JOIN agents a ON a.id=p.agent_id WHERE p.status='Disponível' AND p.authorized=1 ORDER BY p.id DESC`).all();
    return json(results);
