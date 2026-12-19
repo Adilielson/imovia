@@ -10,10 +10,10 @@
 <main class="wrap">
 <section class="head">
 <p class="eyebrow">Gestão de aluguéis</p>
-<h1>Contratos, faturas e repasses sem sair da tela.</h1>
+<h1>Contratos, minuta, vistoria, chaves, faturas e repasses sem sair da tela.</h1>
 <p class="sub">Crie o contrato em uma tela só, com imóvel, locador, locatário e fiador criados no próprio fluxo. A prévia financeira mostra a parcela, o repasse líquido e o primeiro vencimento antes de finalizar.</p>
 <div class="indicators" id="indicators" aria-live="polite"></div>
-<div class="actions"><button class="primary big" id="newContractBtn" type="button">Novo contrato</button></div>
+<div class="actions"><button class="primary big" id="newContractBtn" type="button">Novo contrato</button> <button class="ghost big" id="reguaBtn" type="button">Régua de cobrança</button></div>
 </section>
 
 <section id="listSection" class="card">
@@ -90,8 +90,9 @@
 </form>
 </section>
 
+<section id="reguaSection" class="card" hidden><div class="sectitle"><h2>Régua de cobrança</h2><button class="ghost" id="closeRegua" type="button">Fechar</button></div><div id="reguaBody"></div></section>
 <section id="detailSection" class="card" hidden></section>
 </main>
 <footer class="footer"><p><b>Imovia</b> · Gestão de aluguéis do corretor. A negociação e a cobrança são responsabilidade do corretor ou imobiliária do contrato.</p></footer>
-<script src="alugueis.js"></script>
+<script src="alugueis.js"></script><script src="alugueis-p1.js"></script>
 </body></html>

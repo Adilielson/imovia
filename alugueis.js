@@ -226,7 +226,7 @@ function renderDetail(detail) {
     <div><dt>Intermediação</dt><dd>${money(detail.calculation.intermediation)}</dd></div></dl>
     <p class="muted">${esc(detail.calculation.explanation)}</p></aside>
   <div class="tabs" role="tablist">
-    ${['Resumo', 'Lançamentos', 'Faturas', 'Repasses'].map((t, i) => `<button type="button" role="tab" data-tab="${t}" aria-selected="${i === 0}">${t}</button>`).join('')}
+    ${['Resumo', 'Minuta', 'Vistoria e Chaves', 'Régua', 'Lançamentos', 'Faturas', 'Repasses'].map((t, i) => `<button type="button" role="tab" data-tab="${t}" aria-selected="${i === 0}">${t}</button>`).join('')}
   </div>
   <div id="tabBody"></div>
   <div class="grid">
@@ -244,6 +244,15 @@ function renderDetail(detail) {
       body.innerHTML = `<p>Aluguel de ${money(c.rent)}, condomínio de ${money(c.condo_fee)}, IPTU de ${money(c.iptu)} e outras taxas de ${money(c.other_fees)}.<br>
       Multa por atraso de ${c.late_fee_pct}% e juros de ${c.late_interest_pct}% ao mês, proporcionais aos dias de atraso.<br>
       Multa rescisória de ${c.termination_fee_months} meses de aluguel, com dispensa após ${c.termination_waiver_months} meses.</p>`;
+    } else if (name === 'Minuta') {
+      body.innerHTML = '<p class="muted">Carregando minuta…</p>';
+      window.ImoviaP1.renderMinuta(detail, body);
+    } else if (name === 'Vistoria e Chaves') {
+      body.innerHTML = '<p class="muted">Carregando vistoria e chaves…</p>';
+      window.ImoviaP1.renderVistoria(detail, body);
+    } else if (name === 'Régua') {
+      body.innerHTML = '<p class="muted">Carregando régua de cobrança…</p>';
+      window.ImoviaP1.renderRegua(detail, body);
     } else if (name === 'Lançamentos') {
       body.innerHTML = table(['Categoria', 'Responsável', 'Competência', 'Valor'], detail.charges.map((x) =>
         `<tr><td>${esc(x.category)}</td><td>${esc(x.party_role)}</td><td>${esc(x.competence || '·')}</td><td>${money(x.amount)}</td></tr>`).join(''))
@@ -312,6 +321,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   $('#contractForm').addEventListener('submit', submitContract);
   $('#newContractBtn').addEventListener('click', () => { $('#formSection').hidden = false; $('#formSection').scrollIntoView({ behavior: 'smooth' }); });
   $('#closeForm').addEventListener('click', () => { $('#formSection').hidden = true; });
+  $('#reguaBtn').addEventListener('click', () => { $('#reguaSection').hidden = false; $('#reguaSection').scrollIntoView({ behavior: 'smooth' }); window.ImoviaP1.renderRegua(null, $('#reguaBody')); });
+  $('#closeRegua').addEventListener('click', () => { $('#reguaSection').hidden = true; });
   $('#search').addEventListener('input', renderList);
   $('#statusFilter').addEventListener('change', renderList);
   try { await loadContracts(); } catch (e) { $('#contractList').innerHTML = `<p class="error">${esc(e.message)}</p>`; }
