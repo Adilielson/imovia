@@ -1,3 +1,74 @@
+
+// Acesso seguro com papeis. Token opaco, somente o hash fica no banco.
+const ROLES=['administrador','corretor','secretaria','financeiro'];
+const SESSION_DAYS=7;
+const enc=new TextEncoder();
+const b64url=(buf)=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function sha256(text){return b64url(await crypto.subtle.digest('SHA-256',enc.encode(text)));}
+function newToken(){const b=new Uint8Array(32);crypto.getRandomValues(b);return b64url(b.buffer);}
+const isPublic=(method,parts)=>method==='OPTIONS'||parts[0]==='health'||(parts[0]==='public'&&parts[1]==='properties')||(parts[0]==='auth'&&parts[1]==='google'&&method==='POST')||(parts[0]==='photos'&&method==='GET')||(parts[0]==='plans'&&method==='GET');
+function roleAllowed(role,method,parts){
+  if(role==='administrador')return true;
+  const write=method!=='GET';
+  const fin=['invoices','transfers','contract-charges','collection-rules','collection-events'].includes(parts[0]);
+  if(role==='financeiro'){
+    if(fin)return true;
+    if(parts[0]==='contracts')return !write||parts[2]==='late-simulation';
+    return false;
+  }
+  if(role==='secretaria'){
+    if(fin)return false;
+    if(parts[0]==='contracts'&&(parts[2]==='cancel'||method==='DELETE'))return false;
+    if(['agents','plans','users'].includes(parts[0]))return method==='GET'&&parts[0]==='agents';
+    return true;
+  }
+  if(role==='corretor'){
+    if(['agents','plans','users','cities','districts'].includes(parts[0]))return method==='GET';
+    if(parts[0]==='collection-rules')return method==='GET';
+    return true;
+  }
+  return false;
+}
+async function sessionUser(req,env){
+  const h=req.headers.get('Authorization')||'';
+  const token=h.startsWith('Bearer ')?h.slice(7).trim():'';
+  if(!token)return null;
+  const hash=await sha256(token);
+  const row=await env.DB.prepare(`SELECT s.id session_id,s.expires_at,s.revoked_at,u.id,u.email,u.name,u.picture,u.role,u.agent_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?`).bind(hash).first();
+  if(!row||row.revoked_at||new Date(row.expires_at)<=new Date())return null;
+  return {...row,token_hash:hash};
+}
+async function ownerAgentId(env,parts){
+  const q=async(sql,id)=>{const r=await env.DB.prepare(sql).bind(id).first();return r?r.agent_id:null;};
+  if(parts[0]==='contracts'&&parts[1])return q('SELECT agent_id FROM contracts WHERE id=?',Number(parts[1]));
+  if(parts[0]==='properties'&&parts[1])return q('SELECT agent_id FROM properties WHERE id=?',Number(parts[1]));
+  if(['owners','tenants','leads'].includes(parts[0])&&parts[1])return q(`SELECT agent_id FROM ${parts[0]} WHERE id=?`,Number(parts[1]));
+  if(parts[0]==='invoices'&&parts[1])return q('SELECT c.agent_id FROM invoices i JOIN contracts c ON c.id=i.contract_id WHERE i.id=?',Number(parts[1]));
+  if(parts[0]==='transfers'&&parts[1])return q('SELECT c.agent_id FROM transfers t JOIN contracts c ON c.id=t.contract_id WHERE t.id=?',Number(parts[1]));
+  if(parts[0]==='inspections'&&parts[1])return q('SELECT c.agent_id FROM inspections i JOIN contracts c ON c.id=i.contract_id WHERE i.id=?',Number(parts[1]));
+  if(parts[0]==='inspection-photos'&&parts[1])return q('SELECT c.agent_id FROM inspection_photos p JOIN inspections i ON i.id=p.inspection_id JOIN contracts c ON c.id=i.contract_id WHERE p.id=?',Number(parts[1]));
+  if(parts[0]==='photos'&&parts[1])return q('SELECT p.agent_id FROM property_photos ph JOIN properties p ON p.id=ph.property_id WHERE ph.id=?',Number(parts[1]));
+  return undefined;
+}
+async function audit(env,user,method,parts,status){
+  try{await env.DB.prepare('INSERT INTO audit_log (user_id,role,action,resource,resource_id,status) VALUES (?,?,?,?,?,?)')
+    .bind(user.id,user.role,method,parts[0]||'',parts[1]||null,status).run();}catch(e){}
+}
+function filterForUser(user,parts,data){
+  if(!data||typeof data!=='object')return data;
+  if(user.role==='secretaria'&&parts[0]==='contracts'){
+    if(Array.isArray(data.contracts)){data.indicators={active_contracts:data.indicators?.active_contracts||0};}
+    for(const k of ['invoices','transfers','charges','contract_charges'])delete data[k];
+    if(data.contract){for(const k of ['rent','condo_fee','iptu','other_fees','admin_fee_pct','intermediation_pct'])delete data.contract[k];}
+  }
+  if(user.role!=='corretor')return data;
+  const own=(rows)=>Array.isArray(rows)?rows.filter(r=>r.agent_id==null||Number(r.agent_id)===Number(user.agent_id)):rows;
+  if(Array.isArray(data))return own(data);
+  if(Array.isArray(data.contracts))data.contracts=own(data.contracts);
+  if(data.contract&&Number(data.contract.agent_id)!==Number(user.agent_id))return null;
+  return data;
+}
+export const __test={roleAllowed,isPublic,filterForUser,sha256};
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization'};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json',...cors}});
 const TABLES={agents:['name','creci','whatsapp','email','plan','verified'],cities:['name','uf'],districts:['city_id','name'],owners:['agent_id','name','phone','email','document','notes'],tenants:['agent_id','name','phone','email','document','notes'],properties:['agent_id','owner_id','tenant_id','city_id','district_id','title','type','purpose','price','city','district','address','zip','beds','baths','parking','area','condo_fee','iptu','due_day','description','authorized','status','confirmed_at'],leads:['property_id','agent_id','channel'],plans:['name','price_month','max_properties','highlights']};
@@ -377,7 +448,8 @@ async function p1Route(req, env, parts, url) {
 }
 
 
-export default { async fetch(req,env){
+async function handle(req,env){
+
  if(req.method==='OPTIONS') return new Response(null,{headers:cors});
  const url=new URL(req.url), parts=url.pathname.split('/').filter(Boolean);
  if(parts[0]==='health') return json({ok:true,service:'imovia-api'});
@@ -396,7 +468,9 @@ export default { async fetch(req,env){
    if(p.aud!=='813195938308-5s37v5mplhd2cr8f1lpqf1rvkr6ot4to.apps.googleusercontent.com') return json({error:'wrong audience'},401);
    await env.DB.prepare(`INSERT INTO users (google_sub,email,name,picture,last_login_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email,name=excluded.name,picture=excluded.picture,last_login_at=CURRENT_TIMESTAMP`).bind(p.sub,p.email,p.name||null,p.picture||null).run();
    const user=await env.DB.prepare(`SELECT id,email,name,picture,role,agent_id FROM users WHERE google_sub=?`).bind(p.sub).first();
-   return json({ok:true,user});
+   const token=newToken();const expires=new Date(Date.now()+SESSION_DAYS*864e5).toISOString();
+   await env.DB.prepare('INSERT INTO sessions (user_id,token_hash,expires_at) VALUES (?,?,?)').bind(user.id,await sha256(token),expires).run();
+   return json({ok:true,user,session_token:token,expires_at:expires});
  }
 
  if(parts[0]==='photos'&&parts[1]&&req.method==='GET'){
@@ -448,4 +522,37 @@ export default { async fetch(req,env){
  if(req.method==='PUT'&&id){await env.DB.prepare(`UPDATE ${table} SET ${cols.map(c=>c+'=?').join(',')} WHERE id=?`).bind(...cols.map(c=>body[c]),id).run();return json({ok:true});}
  if(req.method==='DELETE'&&id){await env.DB.prepare(`DELETE FROM ${table} WHERE id=?`).bind(id).run();return json({ok:true});}
  return json({error:'method not allowed'},405);
+}
+export default { async fetch(req,env){
+ const url=new URL(req.url), parts=url.pathname.split('/').filter(Boolean);
+ if(isPublic(req.method,parts))return handle(req,env);
+ const user=await sessionUser(req,env).catch(()=>null);
+ if(!user)return json({error:'Sessao invalida ou expirada. Entre novamente.',code:'unauthorized'},401);
+ if(parts[0]==='auth'&&parts[1]==='me'&&req.method==='GET')return json({ok:true,user:{id:user.id,email:user.email,name:user.name,picture:user.picture,role:user.role,agent_id:user.agent_id}});
+ if(parts[0]==='auth'&&parts[1]==='logout'&&req.method==='POST'){
+   await env.DB.prepare('UPDATE sessions SET revoked_at=CURRENT_TIMESTAMP WHERE token_hash=?').bind(user.token_hash).run();
+   await audit(env,user,req.method,parts,200);return json({ok:true});
+ }
+ if(!ROLES.includes(user.role))return json({error:'Acesso aguardando liberacao do administrador.',code:'pending_role'},403);
+ if(!roleAllowed(user.role,req.method,parts))return json({error:'Seu papel nao permite esta acao.',code:'forbidden'},403);
+ if(user.role==='corretor'){
+   const owner=await ownerAgentId(env,parts).catch(()=>undefined);
+   if(owner!==undefined&&owner!==null&&Number(owner)!==Number(user.agent_id))
+     return json({error:'Este registro pertence a outro corretor.',code:'forbidden_owner'},403);
+   // Criacao sempre vinculada ao proprio corretor, mesmo se o corpo disser outro.
+   if(req.method==='POST'&&['contracts','properties','owners','tenants','leads'].includes(parts[0])&&!parts[1]){
+     const body=await req.clone().json().catch(()=>null);
+     if(body){body.agent_id=user.agent_id;req=new Request(req,{body:JSON.stringify(body),headers:{'Content-Type':'application/json',Authorization:req.headers.get('Authorization')||''}});}
+   }
+ }
+ const res=await handle(req,env);
+ if(req.method!=='GET')await audit(env,user,req.method,parts,res.status);
+ const ct=res.headers.get('Content-Type')||'';
+ if(req.method==='GET'&&ct.includes('application/json')&&(user.role==='corretor'||user.role==='secretaria')){
+   const data=await res.clone().json().catch(()=>null);
+   if(data){const filtered=filterForUser(user,parts,data);
+     if(filtered===null)return json({error:'Este registro pertence a outro corretor.',code:'forbidden_owner'},403);
+     return json(filtered,res.status);}
+ }
+ return res;
 }};

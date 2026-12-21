@@ -17,7 +17,7 @@
 .coverTag{position:absolute;top:8px;left:8px;background:var(--green);color:#fff;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:800}
 @media(max-width:640px){.formGrid,.previews{grid-template-columns:1fr 1fr}.full{grid-column:1/-1}}
 </style></head>
-<body><header class="top"><div class="bar"><a class="brand" href="portal.html"><img src="assets/mark.svg" alt="">Imovia<span>.</span></a>
+<body><script src="auth.js"></script><script>ImoviaAuth.guard();</script><header class="top"><div class="bar"><a class="brand" href="portal.html"><img src="assets/mark.svg" alt="">Imovia<span>.</span></a>
 <nav><a href="portal.html">Imóveis</a><a href="login.html">Entrar</a><a href="index.html">Painel</a></nav></div></header>
 <main><section class="hero" style="max-width:820px">
 <p class="eyebrow">Anunciar imóvel</p><h1>Cadastre o imóvel e escolha a foto de capa.</h1>
@@ -71,7 +71,7 @@ document.getElementById('form').addEventListener('submit',async e=>{
  const num=k=>f.get(k)?Number(f.get(k)):null;
  status.textContent='Salvando imóvel...';
  try{
-  const r=await fetch(API+'/properties',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+  const r=await ImoviaAuth.fetch('/properties',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
    agent_id:1,title:f.get('title'),purpose:f.get('purpose'),type:f.get('type'),price:Number(f.get('price')),
    city:f.get('city'),district:f.get('district'),beds:num('beds'),baths:num('baths'),parking:num('parking'),area:num('area'),
    description:f.get('description'),authorized:1,status:'Disponível',confirmed_at:new Date().toISOString()})});
@@ -81,7 +81,7 @@ document.getElementById('form').addEventListener('submit',async e=>{
    const fd=new FormData();
    files.forEach(file=>fd.append('photos',file));
    fd.append('coverIndex',document.querySelector('input[name=cover]:checked')?.value||'0');
-   const up=await fetch(API+'/properties/'+created.id+'/photos',{method:'POST',body:fd});
+   const up=await ImoviaAuth.fetch('/properties/'+created.id+'/photos',{method:'POST',body:fd});
    const upData=await up.json(); if(!up.ok)throw new Error(upData.error||'erro nas fotos');
   }
   status.innerHTML='Imóvel publicado. <a href="portal.html" style="color:var(--green);font-weight:800">Ver na vitrine</a>';
