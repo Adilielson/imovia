@@ -1,7 +1,13 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#005540"><title>Imobri · Imóveis para comprar e alugar</title>
-<meta name="description" content="Encontre imóveis para comprar e alugar e fale direto com o corretor responsável pelo anúncio, identificado com CRECI.">
+<meta name="theme-color" content="#005540"><base href="/"><title>Imóveis para comprar e alugar · Imobri</title>
+<meta name="description" content="Encontre imóveis para comprar e alugar, com fotos, valores e contato direto com o corretor responsável pelo anúncio, identificado com CRECI.">
+<link rel="canonical" href="https://imobri.com.br/portal">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Imobri">
+<meta property="og:title" content="Imóveis para comprar e alugar · Imobri">
+<meta property="og:description" content="Imóveis com fotos, valores e corretor identificado com CRECI em cada anúncio.">
+<meta property="og:url" content="https://imobri.com.br/portal">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Imobri","url":"https://imobri.com.br/portal","inLanguage":"pt-BR"}</script>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/imobri_app_verde.svg"><link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" as="image" href="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1920&q=80">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="imobri-ui.css"></head>
@@ -13,8 +19,8 @@
 <img class="heroImg" src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1920&q=80" alt="Casa moderna de alto padrão com piscina" fetchpriority="high">
 <div class="heroShade" aria-hidden="true"></div>
 <div class="wrap heroInner">
-<h1>Seu próximo imóvel está aqui</h1>
-<p class="heroSub">E o corretor responsável também, identificado com nome e CRECI em cada anúncio.</p>
+<h1 id="heroTitle">Seu próximo imóvel está aqui</h1>
+<p class="heroSub" id="heroSub">E o corretor responsável também, identificado com nome e CRECI em cada anúncio.</p>
 <form id="searchForm" aria-label="Buscar imóveis">
 <div class="searchCapsule">
 <div class="purposeToggle" role="group" aria-label="Finalidade">
@@ -107,6 +113,12 @@
 </div>
 </section>
 
+<section id="seoCidades" class="wrap" hidden>
+<h2 id="seoCidadesTitulo">Imóveis por cidade e bairro</h2>
+<p id="seoCidadesTexto">Busque imóveis para comprar e alugar com fotos, valores claros e contato direto com o corretor responsável pelo anúncio, identificado com CRECI. Escolha uma cidade ou bairro para ver os imóveis disponíveis na região.</p>
+<nav id="seoCidadesLinks" aria-label="Imóveis por cidade e bairro"></nav>
+</section>
+
 <section id="planos" class="wrap"><div class="plans">
 <p class="kicker">Para corretores e imobiliárias</p>
 <h2>Sua carteira inteira em uma vitrine só</h2>
@@ -123,7 +135,7 @@
 <div class="wrap footerGrid">
 <div class="footerBrand"><a class="brand light" href="portal.html" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_reversa.svg" alt="Imobri"></a>
 <p>Plataforma de anúncios classificados. A negociação é feita diretamente com o corretor ou imobiliária responsável por cada anúncio, identificado com seu CRECI.</p></div>
-<nav aria-label="Encontre imóveis"><h3>Encontre imóveis</h3><a href="#imoveis">Comprar</a><a href="#imoveis">Alugar</a><a href="#explorar">Explorar por tipo</a><a href="#confianca">Como funciona</a></nav>
+<nav aria-label="Encontre imóveis"><h3>Encontre imóveis</h3><a href="#imoveis">Comprar</a><a href="#imoveis">Alugar</a><span id="footerCidades"></span><a href="#explorar">Explorar por tipo</a><a href="#confianca">Como funciona</a></nav>
 <nav aria-label="Anuncie e área do corretor"><h3>Anuncie seu imóvel</h3><a href="cadastro.html">Anunciar imóvel</a><a href="meus-imoveis.html">Meus imóveis</a><a href="perfil.html">Meu perfil</a><a href="#planos">Planos para corretores</a><a href="login.html">Entrar</a><a href="index.html">Painel do corretor</a><a href="alugueis.html">Gestão de aluguéis</a></nav>
 </div>
 <div class="wrap footerBase"><p>Imobri · Anúncios com corretor identificado e CRECI no anúncio.</p><p>Fotos de apoio da Unsplash, usadas só como ilustração da vitrine.</p></div>

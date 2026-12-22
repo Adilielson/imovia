@@ -1,7 +1,8 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#005540"><title>Imóvel · Imobri</title>
+<meta name="theme-color" content="#005540"><base href="/"><title>Imóvel · Imobri</title>
 <meta name="description" content="Veja fotos, valores e fale direto com o corretor responsável pelo imóvel, identificado com CRECI.">
+<link rel="canonical" href="https://imobri.com.br/portal">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/imobri_app_verde.svg"><link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="imobri-ui.css">
 <style>
@@ -77,10 +78,50 @@ dialog.lightbox::backdrop{background:rgba(0,25,18,.88)}
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
  const params=new URLSearchParams(location.search);
- const pathId=(location.pathname.match(/\/imovel\/(\d+)/)||[])[1];
+ const pathId=(location.pathname.match(/\/(?:imoveis\/[^/]*-|imovel\/)(\d+)\/?$/)||[])[1];
  const id=Number(params.get('id')||pathId||0);
- const shareUrl='https://imobri.com.br/imovel/'+id;
- const pageUrl='https://imobri.com.br/imovel.html?id='+id;
+ let shareUrl='https://imobri.com.br/imovel/'+id;
+ const slugify=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+ const propertyPathOf=p=>p.path||('/imoveis/'+[slugify(p.type||'imovel'),p.purpose==='Locação'?'para-locacao':'a-venda',slugify(p.district),slugify(p.city),slugify(p.uf)].filter(Boolean).join('-')+'-'+p.id);
+ function setMeta(name,content,attr='name'){
+   let el=document.head.querySelector('meta['+attr+'="'+name+'"]');
+   if(!el){el=document.createElement('meta');el.setAttribute(attr,name);document.head.appendChild(el);}
+   el.setAttribute('content',content);
+ }
+ function applySeo(p,share,photosList,available=true){
+   const path=propertyPathOf(p);
+   shareUrl='https://imobri.com.br'+path;
+   const place=[p.district,p.city?(p.city+(p.uf?' / '+p.uf:'')):null].filter(Boolean).join(', ');
+   document.title=share?.seo_title||[p.title,place,'Imobri'].filter(Boolean).join(' · ');
+   const desc=share?.seo_description||share?.description||'';
+   if(desc)setMeta('description',desc);
+   let canon=document.head.querySelector('link[rel="canonical"]');
+   if(!canon){canon=document.createElement('link');canon.rel='canonical';document.head.appendChild(canon);}
+   canon.href=shareUrl;
+   setMeta('robots',available?'index,follow':'noindex,follow');
+   const image=p.cover_photo?(p.cover_photo.startsWith('http')?p.cover_photo:API+p.cover_photo):'https://imobri.com.br/assets/imobri_app_verde.svg';
+   setMeta('og:type','website','property');setMeta('og:site_name','Imobri','property');
+   setMeta('og:title',document.title,'property');setMeta('og:description',desc,'property');
+   setMeta('og:image',image,'property');setMeta('og:url',shareUrl,'property');
+   setMeta('twitter:card','summary_large_image');setMeta('twitter:title',document.title);
+   setMeta('twitter:description',desc);setMeta('twitter:image',image);
+   if(available&&p.price){
+     const address={'@type':'PostalAddress',addressLocality:p.city,addressRegion:p.uf,addressCountry:'BR'};
+     if(p.district)address.addressNeighborhood=p.district;
+     if(Number(p.show_address)&&p.address)address.streetAddress=[p.address,p.address_number].filter(Boolean).join(', ');
+     const data=[{'@context':'https://schema.org','@type':'RealEstateListing',name:p.title,description:desc,url:shareUrl,
+       image:(photosList||[]).map(ph=>API+ph.url),
+       offers:{'@type':'Offer',price:Number(p.price),priceCurrency:'BRL',availability:'https://schema.org/InStock',url:shareUrl},
+       address,numberOfBedrooms:p.beds?Number(p.beds):undefined,numberOfBathroomsTotal:p.baths?Number(p.baths):undefined,
+       floorSize:p.area?{'@type':'QuantitativeValue',value:Number(p.area),unitCode:'MTK'}:undefined}];
+     let ld=document.getElementById('seoJsonLd');
+     if(!ld){ld=document.createElement('script');ld.type='application/ld+json';ld.id='seoJsonLd';document.head.appendChild(ld);}
+     ld.textContent=JSON.stringify(data);
+   }
+   // Endereco antigo ou slug desatualizado vai para o endereco amigavel atual.
+   if(location.pathname!==path)history.replaceState(null,'',path);
+   return path;
+ }
  let prop=null,photos=[],shareData=null,lbIndex=0;
  const favKey='imobri.favoritos.v1';
  const favs=()=>{try{return JSON.parse(localStorage.getItem(favKey)||'[]')}catch{return[]}};
@@ -99,11 +140,12 @@ dialog.lightbox::backdrop{background:rgba(0,25,18,.88)}
  function similarHtml(list){
    if(!list||!list.length)return '';
    return '<section class="cardBox"><h2>Imóveis parecidos</h2><div class="similar">'
-    +list.map(s=>'<a href="imovel.html?id='+s.id+'">'+(s.cover_photo?'<img src="'+esc(abs(s.cover_photo))+'" alt="Foto de '+esc(s.title)+'" loading="lazy">':'<img alt="">')
+    +list.map(s=>'<a href="'+esc(s.path||propertyPathOf(s))+'">'+(s.cover_photo?'<img src="'+esc(abs(s.cover_photo))+'" alt="Foto de '+esc(s.title)+'" loading="lazy" decoding="async" width="640" height="432">':'<img alt="">')
     +'<div><small>'+esc(s.type||'Imóvel')+' · '+esc(s.district||'')+', '+esc(s.city||'')+'</small><h3>'+esc(s.title)+'</h3><strong>'+money(s.price)+(s.purpose==='Locação'?'/mês':'')+'</strong></div></a>').join('')
     +'</div></section>';
  }
- function unavailable(msg,similar){
+ function unavailable(msg,similar,propInfo){
+   if(propInfo&&propInfo.id)applySeo(propInfo,null,[],false);
    $('#content').innerHTML='<section class="cardBox stateBox"><h1>'+esc(msg)+'</h1><p>Ele pode ter sido alugado, vendido ou retirado da vitrine. Veja opções parecidas ou volte para a busca.</p><p><a class="cta whats" style="max-width:340px;margin:14px auto" href="portal.html#imoveis">Ver imóveis disponíveis</a></p></section>'+similarHtml(similar);
  }
  function openLightbox(i){
@@ -134,11 +176,12 @@ dialog.lightbox::backdrop{background:rgba(0,25,18,.88)}
  },{passive:true});
  function render(data){
    prop=data.property;photos=data.photos||[];shareData=data.share;
-   document.title=shareData.title+' · Imobri';
+   applySeo(prop,shareData,photos,true);
+   if(prop.city_path)$('#backLink').href=prop.city_path;
    const p=prop,rent=p.purpose==='Locação';
    const mosaicPhotos=photos.slice(0,5);
    const mosaic=photos.length?'<section class="mosaic" aria-label="Fotos do imóvel">'
-     +mosaicPhotos.map((ph,i)=>'<button type="button" class="'+(i===0?'main':'')+'" data-photo="'+i+'" aria-label="Ampliar foto '+(i+1)+'"><img src="'+esc(abs(ph.url))+'" alt="Foto '+(i+1)+' de '+esc(p.title)+'">'
+     +mosaicPhotos.map((ph,i)=>'<button type="button" class="'+(i===0?'main':'')+'" data-photo="'+i+'" aria-label="Ampliar foto '+(i+1)+'"><img src="'+esc(abs(ph.url))+'" alt="Foto '+(i+1)+' de '+esc(p.title)+'" '+(i===0?'fetchpriority="high"':'loading="lazy"')+' decoding="async" width="1200" height="800">'
        +(i===mosaicPhotos.length-1&&photos.length>5?'<span class="moreBadge">+'+(photos.length-5)+'</span>':'')
        +(i===0?'<span class="photoCount">'+photos.length+' foto(s)</span>':'')+'</button>').join('')
      +'</section>':'<section class="cardBox stateBox"><h2>Sem fotos ainda</h2><p>O corretor ainda não subiu fotos deste imóvel.</p></section>';
@@ -154,6 +197,7 @@ dialog.lightbox::backdrop{background:rgba(0,25,18,.88)}
    $('#content').innerHTML=mosaic+'<div class="layout"><div>'
      +'<section class="cardBox"><p class="kicker2">'+esc(p.type||'Imóvel')+(p.subtype?' '+esc(String(p.subtype).toLowerCase()):'')+' · '+esc(p.purpose)+'</p><h1>'+esc(p.title)+'</h1>'
      +'<p class="place">'+esc([p.show_address&&p.address?[p.address,p.address_number].filter(Boolean).join(', '):'',p.district,(p.city||'')+(p.uf?' / '+p.uf:'')].filter(Boolean).join(' · '))+'</p>'
+     +(p.city?'<p class="place"><a href="'+esc(p.city_path||('/imoveis-em-'+slugify(p.city)+'-'+slugify(p.uf)))+'">Imóveis em '+esc(p.city)+'</a>'+(p.district?' · <a href="'+esc(p.district_path||('/imoveis-em-'+slugify(p.district)+'-'+slugify(p.city)+'-'+slugify(p.uf)))+'">Imóveis no bairro '+esc(p.district)+'</a>':'')+'</p>':'')
      +(specs.length?'<div class="specs2">'+specs.map(s=>'<span>'+esc(s)+'</span>').join('')+'</div>':'')
      +(p.description?'<h2>Sobre o imóvel</h2><p class="desc">'+esc(p.description)+'</p>':'')
      +(feats.length?'<h2>Diferenciais</h2><div class="feat">'+feats.map(f=>'<span>'+esc(f)+'</span>').join('')+'</div>':'')
@@ -194,7 +238,7 @@ dialog.lightbox::backdrop{background:rgba(0,25,18,.88)}
  if(!id){unavailable('Imóvel não encontrado',[]);}
  else fetch(API+'/public/properties/'+id).then(async r=>{
    const data=await r.json().catch(()=>({}));
-   if(!r.ok){unavailable(data.error||'Este imóvel não está mais disponível.',data.similar||[]);return;}
+   if(!r.ok){unavailable(data.error||'Este imóvel não está mais disponível.',data.similar||[],data.property||null);return;}
    render(data);
  }).catch(()=>unavailable('Não foi possível carregar o imóvel agora.',[]));
 })();
