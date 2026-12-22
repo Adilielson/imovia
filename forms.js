@@ -31,6 +31,7 @@
   }
   function item(kind,id) {return draft[kind].find(r=>r.id===id);}
   function openRecord(kind,id) {
+    if (kind==='properties') { location.href = id ? 'meus-imoveis.html' : 'cadastro.html'; return; }
     if (busy || !Object.hasOwn(titles,kind)) return;
     draft=copy(S);
     const record=id?item(kind,id):null;
@@ -191,7 +192,7 @@
     if (p.status==='Locado') rows.push(['Inquilino',tenant?.name],['Vencimento mensal','Dia '+p.dueDay],['Início do contrato',date(p.start)],['Fim do contrato',date(p.end)]);
     modal(header(p.name,p.type)+'<div class="mf-detail"><dl>'+rows.map(([label,value])=>'<div><dt>'+h(label)+'</dt><dd>'+h(value||'—')+'</dd></div>').join('')+'</dl>'+
       (p.status==='Locado'?links(p):'')+'<footer class="mf-footer"><button class="mf-primary" data-edit>Editar imóvel</button></footer></div>');
-    dlg().querySelector('[data-cancel]').onclick=close; dlg().querySelector('[data-edit]').onclick=()=>openRecord('properties',id);
+    dlg().querySelector('[data-cancel]').onclick=close; dlg().querySelector('[data-edit]').onclick=()=>{location.href='meus-imoveis.html';};
   }
   window.openRecord=openRecord; window.detailProperty=detailProperty;
 })();

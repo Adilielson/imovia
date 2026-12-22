@@ -798,7 +798,7 @@ export default { async fetch(req,env){
  }
  if(parts[0]==='agents'&&req.method!=='GET'&&user.role!=='administrador')
    return json({error:'Perfil de corretor se edita em Meu perfil. Você não edita o perfil de outro corretor.',code:'forbidden'},403);
- if(parts[0]==='properties'&&!parts[1]&&req.method==='POST'){
+ if(parts[0]==='properties'&&((!parts[1]&&req.method==='POST')||(parts[1]&&req.method==='PUT'))){
    const body=await req.clone().json().catch(()=>({}));
    const faltando=[];
    if(!String(body.title||'').trim())faltando.push('título do anúncio');
@@ -815,12 +815,16 @@ export default { async fetch(req,env){
    if(body.description)body.description=String(body.description).slice(0,6000);
    body.subtype=body.subtype?String(body.subtype).trim().slice(0,60):null;
    body.show_address=Number(body.show_address)?1:0;
+   if(req.method==='PUT'&&user.role==='corretor')delete body.agent_id;
    body.monthly_total=body.purpose==='Locação'?Number(body.price||0)+Number(body.condo_fee||0)+Number(body.iptu||0)+Number(body.other_monthly||0):null;
    req=new Request(req,{body:JSON.stringify(body),headers:{'Content-Type':'application/json',Authorization:req.headers.get('Authorization')||''}});
-   const agentId=user.role==='corretor'?Number(user.agent_id):Number(body.agent_id||user.agent_id||1);
-   const agent=await env.DB.prepare('SELECT id,creci FROM agents WHERE id=?').bind(agentId).first();
-   if(!agent||!validCreci(agent.creci))
-     return json({error:'Para anunciar imóvel, o corretor precisa ter o número do CRECI com UF no perfil. Complete em Meu perfil e tente de novo.',code:'creci_required'},400);
+   if(req.method==='POST'||user.role==='administrador'){
+     const agentId=user.role==='corretor'?Number(user.agent_id):Number(body.agent_id||user.agent_id||1);
+     const agent=await env.DB.prepare('SELECT id,creci FROM agents WHERE id=?').bind(agentId).first();
+     if(!agent||!validCreci(agent.creci))
+       return json({error:'Para anunciar imóvel, o corretor precisa ter o número do CRECI com UF no perfil. Complete em Meu perfil e tente de novo.',code:'creci_required'},400);
+   }
+
  }
  if(user.role==='corretor'){
    const owner=await ownerAgentId(env,parts).catch(()=>undefined);

@@ -142,7 +142,8 @@ function desenharGaleria(){
   +'<div><small style="color:var(--brand);font-weight:800;text-transform:uppercase;letter-spacing:.05em">'+esc(atual.type||'Imóvel')+' · '+esc(atual.purpose||'')+' · '+esc(atual.status||'')+'</small>'
   +'<h2 style="margin:4px 0">'+esc(atual.title)+'</h2>'
   +'<p style="color:var(--muted);margin:0">'+esc(atual.district||'')+', '+esc(atual.city||'')+' · '+dinheiro(atual.price)+(atual.purpose==='Locação'?' / mês':'')+'</p></div>'
-  +'<button type="button" id="fecharGaleria" aria-label="Fechar galeria" style="width:46px;height:46px;border-radius:50%;border:1px solid #dfe8e1;background:#fff;font-size:26px;cursor:pointer">×</button></div>'
+  +'<a class="primary" href="cadastro.html?id='+atual.id+'" data-module="cadastro_imovel" data-module-write style="display:inline-flex;align-items:center;text-decoration:none;padding:10px 16px;border-radius:99px">Editar imóvel com fotos</a>'
+    +'<button type="button" id="fecharGaleria" aria-label="Fechar galeria" style="width:46px;height:46px;border-radius:50%;border:1px solid #dfe8e1;background:#fff;font-size:26px;cursor:pointer">×</button></div>'
   +agenteHtml(atual)
   +'<div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">'
   +'<label class="primary" for="novasFotos" style="cursor:pointer;display:inline-block">Adicionar fotos</label>'

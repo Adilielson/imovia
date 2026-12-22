@@ -215,7 +215,9 @@ function fillSubtypes(keep){
  if(keep&&options.includes(keep))sel.value=keep;
 }
 checks('features','features',FEATURES);checks('paymentTerms','payment_terms',PAYMENTS);checks('guarantees','guarantees',GUARANTEES);
-let photos=[]; // {file,url,cover}
+let photos=[]; // {file,url,cover,existingId}
+const editId=Number(new URLSearchParams(location.search).get('id'))||null;
+let removedPhotoIds=[], originalStatus=null;
 let profile=null, agents=[], isAdmin=false;
 const DRAFT_KEY='imobri.cadastro.rascunho.v2';
 
@@ -258,7 +260,7 @@ function renderPhotos(){
  $$('#previews [data-act]').forEach(b=>b.addEventListener('click',()=>{
   const i=Number(b.dataset.i);
   if(b.dataset.act==='cover')photos.forEach((p,j)=>p.cover=j===i);
-  if(b.dataset.act==='remove'){URL.revokeObjectURL(photos[i].url);const was=photos[i].cover;photos.splice(i,1);if(was&&photos[0])photos[0].cover=true;}
+  if(b.dataset.act==='remove'){if(photos[i].existingId)removedPhotoIds.push(photos[i].existingId);else URL.revokeObjectURL(photos[i].url);const was=photos[i].cover;photos.splice(i,1);if(was&&photos[0])photos[0].cover=true;}
   if(b.dataset.act==='left'&&i>0)[photos[i-1],photos[i]]=[photos[i],photos[i-1]];
   if(b.dataset.act==='right'&&i<photos.length-1)[photos[i+1],photos[i]]=[photos[i],photos[i+1]];
   renderPhotos();update();saveDraft();
@@ -307,6 +309,7 @@ function update(){
  $$('.stepNav a').forEach(a=>a.classList.toggle('done',!!done[a.dataset.step]));
 }
 function saveDraft(){
+ if(editId)return;
  try{
   const data={fields:{},checks:{features:checked('features'),payment_terms:checked('payment_terms'),guarantees:checked('guarantees')},purpose:purpose(),photos:[]};
   ['title','category','type','subtype','zip','uf','city','district','address','address_number','complement','beds','suites','baths','parking','area','area_total','price','condo_fee','iptu','other_monthly','description'].forEach(n=>data.fields[n]=val(n));
@@ -409,7 +412,7 @@ form.addEventListener('submit',async e=>{
  e.preventDefault();
  const status=$('#status'),btn=$('#publishBtn');
  if(!validate()){status.textContent='Falta completar os campos marcados em vermelho.';return;}
- btn.disabled=true;status.textContent='Salvando imóvel...';
+ btn.disabled=true;status.textContent=editId?'Salvando alterações...':'Salvando imóvel...';
  const num=n=>val(n)?Number(val(n)):null;
  try{
   const payload={
@@ -425,21 +428,73 @@ form.addEventListener('submit',async e=>{
    features:checked('features'),payment_terms:purpose()==='Venda'?checked('payment_terms'):[],
    guarantees:purpose()==='Locação'?checked('guarantees'):[],
    description:[val('description'),val('category')?'Categoria: '+val('category'):''].filter(Boolean).join('\n\n'),
-   authorized:1,status:'Disponível',confirmed_at:new Date().toISOString()};
-  const r=await ImoviaAuth.fetch('/properties',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   authorized:1,status:originalStatus||'Disponível',confirmed_at:new Date().toISOString()};
+  const r=await ImoviaAuth.fetch(editId?'/properties/'+editId:'/properties',{method:editId?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const created=await r.json();if(!r.ok)throw new Error(created.error||'erro ao salvar');
-  status.textContent='Enviando '+photos.length+' foto(s)...';
-  const fd=new FormData();photos.forEach(p=>fd.append('photos',p.file));
-  fd.append('coverIndex',String(Math.max(0,photos.findIndex(p=>p.cover))));
-  const up=await ImoviaAuth.fetch('/properties/'+created.id+'/photos',{method:'POST',body:fd});
-  const upData=await up.json();if(!up.ok)throw new Error(upData.error||'erro nas fotos');
+  const propertyId=editId||created.id;
+  for(const photoId of removedPhotoIds){
+   const del=await ImoviaAuth.fetch('/photos/'+photoId,{method:'DELETE'});
+   if(!del.ok)throw new Error('erro ao remover foto antiga');
+  }
+  removedPhotoIds=[];
+  const novas=photos.filter(p=>!p.existingId);
+  if(novas.length){
+   status.textContent='Enviando '+novas.length+' foto(s) nova(s)...';
+   const fd=new FormData();novas.forEach(p=>fd.append('photos',p.file));
+   const coverNew=novas.findIndex(p=>p.cover);
+   if(coverNew>=0)fd.append('coverIndex',String(coverNew));
+   const up=await ImoviaAuth.fetch('/properties/'+propertyId+'/photos',{method:'POST',body:fd});
+   const upData=await up.json();if(!up.ok)throw new Error(upData.error||'erro nas fotos');
+  }
+  const coverExisting=photos.find(p=>p.cover&&p.existingId);
+  if(coverExisting){
+   const cv=await ImoviaAuth.fetch('/photos/'+coverExisting.existingId+'/cover',{method:'PUT'});
+   if(!cv.ok)throw new Error('erro ao marcar a foto de capa');
+  }
   localStorage.removeItem(DRAFT_KEY);
-  status.innerHTML='Imóvel publicado. <a href="meus-imoveis.html" style="color:var(--brand);font-weight:800">Ver em Meus imóveis</a> ou <a href="portal.html" style="color:var(--brand);font-weight:800">na vitrine</a>.';
-  form.reset();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];renderPhotos();update();
- }catch(err){status.textContent='Não consegui publicar: '+err.message;}
+  status.innerHTML=(editId?'Alterações salvas, sem duplicar o imóvel. ':'Imóvel publicado. ')+'<a href="meus-imoveis.html" style="color:var(--brand);font-weight:800">Ver em Meus imóveis</a> ou <a href="portal.html" style="color:var(--brand);font-weight:800">na vitrine</a>.';
+  if(!editId){form.reset();photos.forEach(p=>{if(!p.existingId)URL.revokeObjectURL(p.url);});photos=[];renderPhotos();update();}
+ }catch(err){status.textContent=(editId?'Não consegui salvar: ':'Não consegui publicar: ')+err.message;}
  finally{btn.disabled=false;}
 });
 form.elements.type.addEventListener('change',()=>{fillSubtypes('');update();saveDraft();});
 fillSubtypes('');
-restoreDraft().then(()=>{update();loadContext();});
+async function loadEdit(){
+ if(!editId)return false;
+ document.title='Editar imóvel · Imobri';
+ document.querySelector('.eyebrow').textContent='Editar imóvel';
+ document.querySelector('.cadHead h1').textContent='Edite o imóvel completo, com fotos e capa.';
+ $('#publishBtn').textContent='Salvar alterações';
+ $('#clearDraft').hidden=true;
+ $('#draftNote').textContent='Editando o imóvel já cadastrado. Salvar não duplica o anúncio.';
+ try{
+  const r=await ImoviaAuth.fetch('/properties/'+editId);
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'imóvel não encontrado');
+  originalStatus=d.status||null;
+  if(d.type)form.elements.type.value=d.type;
+  fillSubtypes(d.subtype||'');
+  const radio=form.querySelector('input[name=purpose][value="'+d.purpose+'"]');if(radio)radio.checked=true;
+  let desc=String(d.description||'');
+  const cat=desc.match(/\n\nCategoria: (.+)$/);
+  if(cat){form.elements.category.value=cat[1];desc=desc.slice(0,cat.index);}
+  const fields={title:d.title,zip:d.zip,uf:d.uf,city:d.city,district:d.district,address:d.address,address_number:d.address_number,complement:d.complement,beds:d.beds,suites:d.suites,baths:d.baths,parking:d.parking,area:d.area,area_total:d.area_total,description:desc};
+  Object.entries(fields).forEach(([n,v])=>{if(form.elements[n]&&v!==null&&v!==undefined)form.elements[n].value=v;});
+  ['price','condo_fee','iptu','other_monthly'].forEach(n=>{if(d[n])form.elements[n].value=moneyFmt(d[n]);});
+  form.elements.show_address.checked=!!Number(d.show_address);
+  form.elements.authorized.checked=!!Number(d.authorized);
+  const split=v=>String(v||'').split(',').map(s=>s.trim()).filter(Boolean);
+  [['features',d.features],['payment_terms',d.payment_terms],['guarantees',d.guarantees]].forEach(([n,v])=>{
+   const list=split(v);$$('input[name="'+n+'"]').forEach(i=>i.checked=list.includes(i.value));});
+  const pr=await ImoviaAuth.fetch('/properties/'+editId+'/photos');
+  const list=await pr.json().catch(()=>[]);
+  if(Array.isArray(list))photos=list.map(f=>({existingId:f.id,url:API+f.url,cover:!!Number(f.is_cover),file:{name:f.filename||'foto.jpg'}}));
+  if(photos.length&&!photos.some(p=>p.cover))photos[0].cover=true;
+  renderPhotos();
+  if(isAdmin&&form.elements.agent_id&&d.agent_id)form.elements.agent_id.value=String(d.agent_id);
+  $('#status').textContent='Imóvel carregado com '+photos.length+' foto(s). Altere o que precisar e salve.';
+ }catch(err){$('#status').textContent='Não consegui carregar o imóvel: '+err.message;}
+ return true;
+}
+loadContext().then(async()=>{if(!(await loadEdit()))await restoreDraft();update();});
 </script><script src="menu-mobile.js"></script></body></html>
