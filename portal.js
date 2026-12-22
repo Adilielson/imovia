@@ -4,7 +4,16 @@
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
  const city=id=>data.cities.find(c=>c.id===id), district=id=>data.districts.find(d=>d.id===id);
- let listings=data.properties.filter(p=>p.status==='Disponível'&&p.authorized!==false);
+ let listings=data.properties.filter(p=>p.status==='Disponível'&&p.authorized!==false).map(p=>({...p,demo:true}));
+ const demoPhotos={casa:['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80','https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80','https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=1200&q=80'],residencia:['https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=1200&q=80','https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80'],apartamento:['https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=1200&q=80','https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80'],sala:['https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80']};
+ const photoFor=(p,index=0)=>{
+  if(p.cover)return p.cover;
+  const options=demoPhotos[p.img]||['https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80'];
+  const n=parseInt(p.id,10);
+  const seed=(Number.isFinite(n)?n:0)+String(p.name||'').length+index;
+  return options[seed%options.length];
+ };
+ const specsHtml=p=>'<p class="specs">'+[p.beds?p.beds+' quartos':'',p.baths?p.baths+' banhos':'',p.parking?p.parking+' vagas':'',p.area?p.area+' m²':''].filter(Boolean).map(s=>'<span>'+esc(s)+'</span>').join('')+'</p>';
  const form=$('#searchForm');
  const fill=(name,items,label)=>{const s=form.elements[name];items.forEach(i=>s.add(new Option(label(i),i.id??i)));};
  fill('city',data.cities,c=>c.name+' / '+c.uf);
@@ -22,12 +31,12 @@
   const text=encodeURIComponent('Olá, vi o imóvel '+p.name+' no Imobri ('+money(p.price)+(p.purpose==='Locação'?'/mês':'')+') e quero mais informações.');
   return phone?'https://wa.me/'+phone+'?text='+text:'#';
  }
- function card(p){
+ function card(p,index){
   const c=city(p.cityId),d=district(p.districtId);
-  const img=p.cover?'<img src="'+p.cover+'" alt="Foto de '+esc(p.name)+'" loading="lazy">':['casa','apartamento','residencia','sala'].includes(p.img)?'<img src="assets/'+p.img+'.jpg" alt="Foto de '+esc(p.name)+'" loading="lazy">':'';
-  return '<article class="card publicCard"><button class="cardOpen" data-open="'+esc(p.id)+'" aria-label="Ver '+esc(p.name)+'"><div class="photo">'+img+'<span class="badge available"><i></i>'+esc(p.purpose)+'</span></div>'
+  const img='<img src="'+esc(photoFor(p,index))+'" alt="Foto de '+esc(p.name)+'" loading="lazy">';
+  return '<article class="card publicCard"><button class="cardOpen" data-open="'+esc(p.id)+'" aria-label="Ver '+esc(p.name)+'"><div class="photo">'+img+'<span class="badge available"><i></i>'+esc(p.purpose)+'</span>'+(p.demo?'<span class="badge badgeDemo">Demonstração</span>':'')+'</div>'
   +'<div class="cardbody"><small>'+esc(p.type)+' · '+esc(p.districtName||d?.name||'')+', '+esc(p.cityName||c?.name||'')+'</small><h3>'+esc(p.name)+'</h3>'
-  +'<p class="specs">'+[p.beds?p.beds+' quartos':'',p.baths?p.baths+' banhos':'',p.parking?p.parking+' vagas':'',p.area?p.area+' m²':''].filter(Boolean).join(' · ')+'</p>'
+  +specsHtml(p)
   +'<div class="price">'+money(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'</div>'
   +'<p class="agent">'+esc(p.agent||'Corretor responsável')+'<br><span>'+esc(p.agentCreci||'CRECI não informado')+'</span></p></div></button>'
   +'<a class="whats" href="'+wa(p)+'" target="_blank" rel="noopener" data-lead="'+esc(p.id)+'">Falar no WhatsApp</a></article>';
@@ -48,10 +57,10 @@
   const p=listings.find(x=>x.id===id); if(!p)return;
   const c=city(p.cityId),d=district(p.districtId),dlg=$('#detail');
   dlg.innerHTML='<article class="detail"><button class="detailClose" aria-label="Fechar">×</button>'
-  +'<img src="'+(p.cover||('assets/'+esc(p.img)+'.jpg'))+'" alt="Foto de '+esc(p.name)+'">'
-  +'<div class="detailBody"><small>'+esc(p.type)+' · '+esc(p.purpose)+'</small><h2>'+esc(p.name)+'</h2>'
+  +'<img src="'+esc(photoFor(p))+'" alt="Foto de '+esc(p.name)+'">'
+  +'<div class="detailBody"><small>'+esc(p.type)+' · '+esc(p.purpose)+(p.demo?' · Demonstração':'')+'</small><h2>'+esc(p.name)+'</h2>'
   +'<p>'+esc(p.districtName||d?.name||'')+', '+esc(p.cityName||c?.name||'')+' / '+esc(c?.uf||'')+'</p>'
-  +'<p class="specs">'+[p.beds?p.beds+' quartos':'',p.baths?p.baths+' banhos':'',p.parking?p.parking+' vagas':'',p.area?p.area+' m²':''].filter(Boolean).join(' · ')+'</p>'
+  +specsHtml(p)
   +'<p>'+esc(p.description||'')+'</p><div class="price">'+money(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'</div>'
   +'<p class="agent">'+esc(p.agent||'Corretor responsável')+' · Corretor de imóveis<br><span>'+esc(p.agentCreci||'')+'</span></p>'
   +'<a class="whats big" href="'+wa(p)+'" target="_blank" rel="noopener" data-lead="'+esc(p.id)+'">Falar com o corretor no WhatsApp</a></div></article>';
@@ -65,6 +74,22 @@
  });
  form.addEventListener('submit',e=>{e.preventDefault();render();document.getElementById('imoveis').scrollIntoView({behavior:'smooth'});});
  form.addEventListener('change',render);
+ const purposeButtons=[...document.querySelectorAll('[data-purpose]')];
+ const syncPurpose=()=>purposeButtons.forEach(b=>b.setAttribute('aria-pressed',String(form.elements.purpose.value===b.dataset.purpose)));
+ purposeButtons.forEach(b=>b.addEventListener('click',()=>{
+  form.elements.purpose.value=form.elements.purpose.value===b.dataset.purpose?'':b.dataset.purpose;
+  syncPurpose();render();
+ }));
+ form.elements.purpose.addEventListener('change',syncPurpose);
+ document.querySelectorAll('[data-filter-type],[data-filter-purpose]').forEach(el=>el.addEventListener('click',()=>{
+  if(el.dataset.filterType){
+   const s=form.elements.type;
+   s.value=[...s.options].some(o=>o.value===el.dataset.filterType)?el.dataset.filterType:'';
+  }
+  if(el.dataset.filterPurpose)form.elements.purpose.value=el.dataset.filterPurpose;
+  syncPurpose();render();
+  document.getElementById('imoveis').scrollIntoView({behavior:'smooth'});
+ }));
  render();
  fetch('https://imovia-api.adilielson.workers.dev/public/properties').then(r=>r.json()).then(rows=>{
   if(Array.isArray(rows)&&rows.length){
