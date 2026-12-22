@@ -7,7 +7,7 @@ const enc=new TextEncoder();
 const b64url=(buf)=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function sha256(text){return b64url(await crypto.subtle.digest('SHA-256',enc.encode(text)));}
 function newToken(){const b=new Uint8Array(32);crypto.getRandomValues(b);return b64url(b.buffer);}
-const isPublic=(method,parts)=>method==='OPTIONS'||parts[0]==='health'||(parts[0]==='public'&&parts[1]==='properties')||(parts[0]==='auth'&&parts[1]==='google'&&method==='POST')||(parts[0]==='photos'&&method==='GET')||(parts[0]==='plans'&&method==='GET');
+const isPublic=(method,parts)=>method==='OPTIONS'||parts[0]==='health'||(parts[0]==='public'&&parts[1]==='properties')||(parts[0]==='auth'&&parts[1]==='google'&&method==='POST')||(parts[0]==='photos'&&method==='GET')||(parts[0]==='agents'&&parts[2]==='photo'&&method==='GET')||(parts[0]==='plans'&&method==='GET');
 
 // Permissoes por modulo. O papel define o padrao inicial e o administrador ajusta por usuario.
 const MODULES=[
@@ -44,6 +44,7 @@ function moduleFor(parts,method){
   if(['contracts','inspections','inspection-photos'].includes(p))return 'alugueis_contratos';
   if(['owners','tenants'].includes(p))return 'alugueis_contratos';
   if(p==='leads')return 'vitrine_imoveis';
+  if(p==='me')return 'cadastro_imovel';
   if(p==='properties')return method==='GET'?'vitrine_imoveis':'cadastro_imovel';
   if(p==='photos')return 'cadastro_imovel';
   if(['agents','cities','districts','plans'].includes(p))return 'cadastro_imovel';
@@ -124,6 +125,108 @@ function filterForUser(user,parts,data){
   return data;
 }
 
+// Perfil do corretor: foto, CRECI, WhatsApp e e mail de contato.
+// A foto fica em agent_photos, no D1, como as fotos de imovel. Sem R2 e sem custo novo.
+const CRECI_UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+function parseCreci(value){
+  const text=String(value||'').trim().toUpperCase();
+  const m=text.match(/CRECI[-\s]?([A-Z]{2})\s*(\d{3,7})(?:[-\s]?([FJ]))?/)||text.match(/^(\d{3,7})(?:[-\s]?([FJ]))?$/);
+  if(!m)return null;
+  if(m.length===4)return {uf:m[1],number:m[2],type:m[3]||'F'};
+  return {uf:'',number:m[1],type:m[2]||'F'};
+}
+function validCreci(value){
+  const c=parseCreci(value);
+  return !!(c&&CRECI_UFS.includes(c.uf)&&/^\d{3,7}$/.test(c.number));
+}
+function buildCreci(body){
+  const number=String(body.creci_number||'').replace(/\D/g,'');
+  const uf=String(body.creci_uf||'').trim().toUpperCase();
+  const type=String(body.creci_type||'F').trim().toUpperCase()==='J'?'J':'F';
+  if(!number&&!uf&&body.creci)return validCreci(body.creci)?String(body.creci).trim().toUpperCase():null;
+  if(!/^\d{3,7}$/.test(number)||!CRECI_UFS.includes(uf))return null;
+  return 'CRECI-'+uf+' '+number+'-'+type;
+}
+async function agentProfile(env,agentId){
+  const a=await env.DB.prepare('SELECT id,name,creci,whatsapp,email,plan,verified FROM agents WHERE id=?').bind(agentId).first();
+  if(!a)return null;
+  let photo=null;
+  try{photo=await env.DB.prepare('SELECT updated_at FROM agent_photos WHERE agent_id=?').bind(agentId).first();}catch(e){}
+  const c=parseCreci(a.creci)||{uf:'',number:'',type:'F'};
+  return {...a,creci_number:c.number,creci_uf:c.uf,creci_type:c.type,
+    photo_url:photo?'/agents/'+a.id+'/photo?v='+encodeURIComponent(String(photo.updated_at||'')):null};
+}
+async function saveAgentProfile(req,env,agentId){
+  const body=await req.json().catch(()=>({}));
+  const name=String(body.name||'').trim();
+  if(!name)return json({error:'Informe o nome do corretor.',code:'name_required'},400);
+  const creci=buildCreci(body);
+  if(!creci)return json({error:'Informe o número do CRECI e a UF, por exemplo 17956 e ES. Sem CRECI válido o corretor não anuncia imóvel.',code:'creci_invalid'},400);
+  const whatsapp=String(body.whatsapp||'').trim();
+  if(whatsapp&&!/^\d{10,13}$/.test(whatsapp.replace(/\D/g,'')))
+    return json({error:'Confira o WhatsApp com DDD, só números.',code:'whatsapp_invalid'},400);
+  const email=String(body.email||'').trim();
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return json({error:'Confira o e mail de contato.',code:'email_invalid'},400);
+  const exists=await env.DB.prepare('SELECT id FROM agents WHERE id=?').bind(agentId).first();
+  if(!exists)return json({error:'Corretor não encontrado.',code:'not_found'},404);
+  await env.DB.prepare('UPDATE agents SET name=?,creci=?,whatsapp=?,email=? WHERE id=?')
+    .bind(name,creci,whatsapp||null,email||null,agentId).run();
+  return json({ok:true,profile:await agentProfile(env,agentId)});
+}
+async function saveAgentPhoto(req,env,agentId){
+  const exists=await env.DB.prepare('SELECT id FROM agents WHERE id=?').bind(agentId).first();
+  if(!exists)return json({error:'Corretor não encontrado.',code:'not_found'},404);
+  const form=await req.formData().catch(()=>null);
+  const file=form?form.get('photo'):null;
+  if(!file||typeof file!=='object'||!file.size)
+    return json({error:'Envie a foto do corretor.',code:'photo_required'},400);
+  if(file.type&&!String(file.type).startsWith('image/'))
+    return json({error:'O arquivo precisa ser uma imagem.',code:'photo_invalid'},400);
+  const buf=await file.arrayBuffer();
+  if(buf.byteLength>2_000_000)
+    return json({error:'Foto acima de 2 MB. Reduza a foto e tente de novo.',code:'photo_too_large'},400);
+  await env.DB.prepare(`INSERT INTO agent_photos (agent_id,data,mime,filename,updated_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP)
+    ON CONFLICT(agent_id) DO UPDATE SET data=excluded.data,mime=excluded.mime,filename=excluded.filename,updated_at=CURRENT_TIMESTAMP`)
+    .bind(agentId,buf,file.type||'image/jpeg',file.name||'foto.jpg').run();
+  return json({ok:true,profile:await agentProfile(env,agentId)},201);
+}
+async function removeAgentPhoto(env,agentId){
+  await env.DB.prepare('DELETE FROM agent_photos WHERE agent_id=?').bind(agentId).run();
+  return json({ok:true,profile:await agentProfile(env,agentId)});
+}
+// Rotas do proprio corretor. Secretaria e financeiro nao editam perfil de corretor.
+async function meRoute(req,env,parts,user,url){
+  if(parts[1]==='properties'&&!parts[2]&&req.method==='GET'){
+    if(user.role==='financeiro')return json({error:'Seu papel não acessa os imóveis cadastrados.',code:'forbidden'},403);
+    let where='',args=[];
+    if(user.role==='corretor'){where='WHERE p.agent_id=?';args=[user.agent_id];}
+    else if(url.searchParams.get('agent_id')){where='WHERE p.agent_id=?';args=[Number(url.searchParams.get('agent_id'))];}
+    const stmt=env.DB.prepare(`SELECT p.*,
+      (SELECT url FROM property_photos ph WHERE ph.property_id=p.id ORDER BY ph.is_cover DESC,ph.sort,ph.id LIMIT 1) cover_photo,
+      (SELECT COUNT(*) FROM property_photos ph WHERE ph.property_id=p.id) photo_count,
+      a.name agent,a.creci agent_creci,
+      (SELECT '/agents/'||a.id||'/photo?v='||COALESCE(strftime('%s',ap.updated_at),'0') FROM agent_photos ap WHERE ap.agent_id=a.id) agent_photo_url
+      FROM properties p JOIN agents a ON a.id=p.agent_id ${where} ORDER BY p.id DESC`);
+    const {results}=args.length?await stmt.bind(...args).all():await stmt.all();
+    return json({properties:results});
+  }
+  if(parts[1]!=='profile')return json({error:'not found'},404);
+  if(!['administrador','corretor'].includes(user.role))
+    return json({error:'Só o corretor edita o próprio perfil. Secretaria e financeiro não editam perfil de corretor.',code:'forbidden'},403);
+  if(!user.agent_id)
+    return json({error:'Sua conta ainda não está vinculada a um corretor. Fale com o administrador.',code:'agent_not_linked'},400);
+  const agentId=Number(user.agent_id);
+  if(!parts[2]&&req.method==='GET'){
+    const profile=await agentProfile(env,agentId);
+    return profile?json({profile}):json({error:'Corretor não encontrado.',code:'not_found'},404);
+  }
+  if(!parts[2]&&req.method==='PUT')return saveAgentProfile(req,env,agentId);
+  if(parts[2]==='photo'&&req.method==='POST')return saveAgentPhoto(req,env,agentId);
+  if(parts[2]==='photo'&&req.method==='DELETE')return removeAgentPhoto(env,agentId);
+  return json({error:'not found'},404);
+}
+
 // Tela de usuarios: somente administrador lista, libera e troca papel.
 async function adminRoute(req,env,parts,user){
   if(parts[1]==='users'&&!parts[2]&&req.method==='GET'){
@@ -139,8 +242,25 @@ async function adminRoute(req,env,parts,user){
     return json({users:results,modules:MODULES,levels:LEVELS});
   }
   if(parts[1]==='agents'&&!parts[2]&&req.method==='GET'){
-    const {results}=await env.DB.prepare('SELECT id,name,creci,email,plan,verified FROM agents ORDER BY name').all();
-    return json({agents:results});
+    const {results}=await env.DB.prepare('SELECT id,name,creci,whatsapp,email,plan,verified FROM agents ORDER BY name').all();
+    const agents=[];
+    for(const a of results)agents.push(await agentProfile(env,a.id));
+    return json({agents});
+  }
+  if(parts[1]==='agents'&&parts[2]&&parts[3]==='profile'&&req.method==='PUT'){
+    const res=await saveAgentProfile(req,env,Number(parts[2]));
+    await audit(env,user,'PUT',['agents',parts[2]],res.status);
+    return res;
+  }
+  if(parts[1]==='agents'&&parts[2]&&parts[3]==='photo'&&req.method==='POST'){
+    const res=await saveAgentPhoto(req,env,Number(parts[2]));
+    await audit(env,user,'POST',['agents',parts[2]],res.status);
+    return res;
+  }
+  if(parts[1]==='agents'&&parts[2]&&parts[3]==='photo'&&req.method==='DELETE'){
+    const res=await removeAgentPhoto(env,Number(parts[2]));
+    await audit(env,user,'DELETE',['agents',parts[2]],res.status);
+    return res;
   }
   if(parts[1]==='users'&&parts[2]&&req.method==='PUT'){
     const id=Number(parts[2]);
@@ -179,7 +299,7 @@ async function adminRoute(req,env,parts,user){
   return json({error:'not found'},404);
 }
 
-export const __test={roleAllowed,isPublic,filterForUser,sha256,moduleFor,moduleAllowed,defaultPermissions,MODULES};
+export const __test={roleAllowed,isPublic,filterForUser,sha256,moduleFor,moduleAllowed,defaultPermissions,MODULES,parseCreci,validCreci,buildCreci};
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization'};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json',...cors}});
 const TABLES={agents:['name','creci','whatsapp','email','plan','verified'],cities:['name','uf'],districts:['city_id','name'],owners:['agent_id','name','phone','email','document','notes'],tenants:['agent_id','name','phone','email','document','notes'],properties:['agent_id','owner_id','tenant_id','city_id','district_id','title','type','purpose','price','city','district','address','zip','beds','baths','parking','area','condo_fee','iptu','due_day','description','authorized','status','confirmed_at'],leads:['property_id','agent_id','channel'],plans:['name','price_month','max_properties','highlights']};
@@ -566,7 +686,7 @@ async function handle(req,env){
  if(parts[0]==='health') return json({ok:true,service:'imovia-api'});
  if(['contracts','invoices','transfers','contract-charges','collection-rules','collection-events','inspections','inspection-photos'].includes(parts[0])){const r=await p1Route(req.clone(),env,parts,url); if(r) return r; const r2=await rentalsRoute(req,env,parts,url); if(r2) return r2;}
  if(parts[0]==='public'&&parts[1]==='properties'){
-   const {results}=await env.DB.prepare(`SELECT p.*,(SELECT url FROM property_photos ph WHERE ph.property_id=p.id ORDER BY ph.is_cover DESC,ph.sort,ph.id LIMIT 1) cover_photo,a.name agent,a.creci agent_creci,a.whatsapp agent_whatsapp FROM properties p JOIN agents a ON a.id=p.agent_id WHERE p.status='Disponível' AND p.authorized=1 ORDER BY p.id DESC`).all();
+   const {results}=await env.DB.prepare(`SELECT p.*,(SELECT url FROM property_photos ph WHERE ph.property_id=p.id ORDER BY ph.is_cover DESC,ph.sort,ph.id LIMIT 1) cover_photo,a.name agent,a.creci agent_creci,a.whatsapp agent_whatsapp,p.agent_id,(SELECT '/agents/'||a.id||'/photo?v='||COALESCE(strftime('%s',ap.updated_at),'0') FROM agent_photos ap WHERE ap.agent_id=a.id) agent_photo_url FROM properties p JOIN agents a ON a.id=p.agent_id WHERE p.status='Disponível' AND p.authorized=1 ORDER BY p.id DESC`).all();
    return json(results);
  }
 
@@ -585,6 +705,13 @@ async function handle(req,env){
    return json({ok:true,user,session_token:token,expires_at:expires});
  }
 
+ if(parts[0]==='agents'&&parts[1]&&parts[2]==='photo'&&req.method==='GET'){
+   let row=null;
+   try{row=await env.DB.prepare('SELECT data,mime FROM agent_photos WHERE agent_id=?').bind(Number(parts[1])).first();}catch(e){}
+   if(!row||!row.data) return json({error:'Foto do corretor não encontrada.'},404);
+   const bytes=row.data instanceof ArrayBuffer?row.data:new Uint8Array(row.data);
+   return new Response(bytes,{headers:{'Content-Type':row.mime||'image/jpeg','Cache-Control':'public, max-age=86400',...cors}});
+ }
  if(parts[0]==='photos'&&parts[1]&&req.method==='GET'){
    const row=await env.DB.prepare(`SELECT data,mime FROM property_photos WHERE id=?`).bind(Number(parts[1])).first();
    if(!row||!row.data) return json({error:'not found'},404);
@@ -598,16 +725,19 @@ async function handle(req,env){
      const form=await req.formData();
      const files=form.getAll('photos').filter(f=>typeof f==='object'&&f.size>0);
      const coverIndex=Number(form.get('coverIndex')||0);
-     if(!files.length) return json({error:'no photos'},400);
-     await env.DB.prepare(`UPDATE property_photos SET is_cover=0 WHERE property_id=?`).bind(pid).run();
+     if(!files.length) return json({error:'Envie ao menos uma foto.'},400);
+     const hasCoverChoice=form.get('coverIndex')!==null;
+     const before=await env.DB.prepare('SELECT COUNT(*) total,COALESCE(MAX(sort),-1) max_sort FROM property_photos WHERE property_id=?').bind(pid).first();
+     if(hasCoverChoice)await env.DB.prepare(`UPDATE property_photos SET is_cover=0 WHERE property_id=?`).bind(pid).run();
      let saved=[];
      for(let i=0;i<files.length;i++){
        const f=files[i]; const buf=await f.arrayBuffer();
-       if(buf.byteLength>2_000_000) return json({error:'photo over 2MB: '+f.name},400);
-       const r=await env.DB.prepare(`INSERT INTO property_photos (property_id,url,sort,is_cover,mime,filename,data) VALUES (?,?,?,?,?,?,?)`).bind(pid,'',i,i===coverIndex?1:0,f.type||'image/jpeg',f.name,buf).run();
+       if(buf.byteLength>2_000_000) return json({error:'Foto acima de 2 MB: '+f.name+'. Reduza a foto e tente de novo.'},400);
+       const isCover=hasCoverChoice?(i===coverIndex?1:0):(Number(before.total)===0&&i===0?1:0);
+       const r=await env.DB.prepare(`INSERT INTO property_photos (property_id,url,sort,is_cover,mime,filename,data) VALUES (?,?,?,?,?,?,?)`).bind(pid,'',Number(before.max_sort)+1+i,isCover,f.type||'image/jpeg',f.name,buf).run();
        const id=r.meta.last_row_id;
        await env.DB.prepare(`UPDATE property_photos SET url=? WHERE id=?`).bind('/photos/'+id,id).run();
-       saved.push({id,filename:f.name,is_cover:i===coverIndex?1:0,url:'/photos/'+id});
+       saved.push({id,filename:f.name,is_cover:isCover,url:'/photos/'+id});
      }
      return json({ok:true,photos:saved},201);
    }
@@ -620,7 +750,13 @@ async function handle(req,env){
    return json({ok:true});
  }
  if(parts[0]==='photos'&&parts[1]&&req.method==='DELETE'){
+   const row=await env.DB.prepare('SELECT property_id,is_cover FROM property_photos WHERE id=?').bind(Number(parts[1])).first();
+   if(!row) return json({error:'Foto não encontrada.'},404);
    await env.DB.prepare(`DELETE FROM property_photos WHERE id=?`).bind(Number(parts[1])).run();
+   if(row.is_cover){
+     const next=await env.DB.prepare('SELECT id FROM property_photos WHERE property_id=? ORDER BY sort,id LIMIT 1').bind(row.property_id).first();
+     if(next)await env.DB.prepare('UPDATE property_photos SET is_cover=1 WHERE id=?').bind(next.id).run();
+   }
    return json({ok:true});
  }
  const table=parts[0];
@@ -651,6 +787,20 @@ export default { async fetch(req,env){
    return json({error:'Seu papel nao permite cancelar ou excluir contrato.',code:'forbidden'},403);
  if(!moduleAllowed(user.permissions,req.method,parts))return json({error:'Voce nao tem acesso a este modulo ou a esta acao.',code:'forbidden_module'},403);
  if(parts[0]==='admin')return adminRoute(req,env,parts,user);
+ if(parts[0]==='me'){
+   const res=await meRoute(req,env,parts,user,url);
+   if(req.method!=='GET')await audit(env,user,req.method,parts,res.status);
+   return res;
+ }
+ if(parts[0]==='agents'&&req.method!=='GET'&&user.role!=='administrador')
+   return json({error:'Perfil de corretor se edita em Meu perfil. Você não edita o perfil de outro corretor.',code:'forbidden'},403);
+ if(parts[0]==='properties'&&!parts[1]&&req.method==='POST'){
+   const body=await req.clone().json().catch(()=>({}));
+   const agentId=user.role==='corretor'?Number(user.agent_id):Number(body.agent_id||1);
+   const agent=await env.DB.prepare('SELECT id,creci FROM agents WHERE id=?').bind(agentId).first();
+   if(!agent||!validCreci(agent.creci))
+     return json({error:'Para anunciar imóvel, o corretor precisa ter o número do CRECI com UF no perfil. Complete em Meu perfil e tente de novo.',code:'creci_required'},400);
+ }
  if(user.role==='corretor'){
    const owner=await ownerAgentId(env,parts).catch(()=>undefined);
    if(owner!==undefined&&owner!==null&&Number(owner)!==Number(user.agent_id))

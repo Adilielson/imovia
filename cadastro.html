@@ -18,10 +18,11 @@
 @media(max-width:640px){.formGrid,.previews{grid-template-columns:1fr 1fr}.full{grid-column:1/-1}}
 </style><link rel="stylesheet" href="imobri-ui.css"></head>
 <body class="interna"><script src="auth.js"></script><script>ImoviaAuth.guard();</script><header class="top"><div class="bar"><a class="brand" href="portal.html"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
-<nav><a href="portal.html">Imóveis</a><a href="login.html">Entrar</a><a href="usuarios.html" data-module="usuarios">Usuários</a><a href="index.html">Painel</a></nav></div></header>
+<nav><a href="portal.html">Imóveis</a><a href="meus-imoveis.html">Meus imóveis</a><a href="perfil.html">Meu perfil</a><a href="login.html">Entrar</a><a href="usuarios.html" data-module="usuarios">Usuários</a><a href="index.html">Painel</a></nav></div></header>
 <main><section class="hero" style="max-width:820px">
 <p class="eyebrow">Anunciar imóvel</p><h1>Cadastre o imóvel e escolha a foto de capa.</h1>
 <p class="heroSub">As fotos sobem para o banco do Imobri. Toque em <b>Foto de capa</b> na imagem que vai aparecer primeiro na vitrine.</p>
+<div id="avisoCreci" aria-live="polite"></div>
 <form id="form">
 <div class="formGrid">
 <label class="full">Título do anúncio<input name="title" required placeholder="Ex.: Casa com quintal perto da praia"></label>
@@ -64,6 +65,11 @@ input.addEventListener('change',()=>{
   });
  }));
 });
+ImoviaAuth.fetch('/me/profile').then(r=>r.json()).then(d=>{
+ if(d.profile&&!d.profile.creci_number){
+  document.getElementById('avisoCreci').innerHTML='<p style="background:#fff3f3;color:#7a1f1f;border:1px solid #e5b4b4;border-radius:14px;padding:13px 15px;font-weight:700">Para anunciar imóvel, complete o número do CRECI com UF no seu perfil. <a href="perfil.html" style="color:#005540">Completar meu perfil</a></p>';
+ }
+}).catch(()=>{});
 document.getElementById('form').addEventListener('submit',async e=>{
  e.preventDefault();
  const status=document.getElementById('status');
@@ -84,7 +90,7 @@ document.getElementById('form').addEventListener('submit',async e=>{
    const up=await ImoviaAuth.fetch('/properties/'+created.id+'/photos',{method:'POST',body:fd});
    const upData=await up.json(); if(!up.ok)throw new Error(upData.error||'erro nas fotos');
   }
-  status.innerHTML='Imóvel publicado. <a href="portal.html" style="color:var(--green);font-weight:800">Ver na vitrine</a>';
+  status.innerHTML='Imóvel publicado. <a href="meus-imoveis.html" style="color:var(--green);font-weight:800">Ver em Meus imóveis</a> ou <a href="portal.html" style="color:var(--green);font-weight:800">na vitrine</a>';
   e.target.reset(); files=[]; previews.innerHTML='';
  }catch(err){ status.textContent='Não consegui publicar: '+err.message; }
 });
