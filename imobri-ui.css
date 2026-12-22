@@ -1,37 +1,47 @@
-/* Sistema visual Imobri. Glass, raios grandes, sombras suaves e respiro harmonioso.
-   Carregado depois das folhas de cada tela, sem mudar comportamento nem permissoes. */
+/* Design system Imobri, a partir do brandkit do Adilielson.
+   Verde profundo #005540, verde lima #A3D600 como destaque, branco e preto #111111.
+   Manrope de apoio com reserva do sistema. Glass, bento, botoes arredondados. */
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
 :root{
- --deep:#0e3b32;--gold:#c9a45c;
+ --brand:#005540;--brand-dark:#00402f;--lime:#a3d600;--ink:#111111;
+ --green:#005540;--deep:#005540;--gold:#a3d600;--muted:#5c6b62;--line:#dfe8e1;--bg:#f4f8f2;
  --glass:#ffffffd9;--glass-line:#ffffff80;
- --shadow-soft:0 18px 44px #173f3514;--shadow-lift:0 24px 54px #173f3522;
+ --shadow-soft:0 18px 44px #00554014;--shadow-lift:0 24px 54px #00554022;
  --radius-lg:22px;--radius-md:16px;--radius-pill:99px;
+ font-family:Manrope,'Segoe UI',system-ui,sans-serif;
 }
-body{background:linear-gradient(180deg,#f2f6f1 0%,#f7f5ee 52%,#f2f6f1 100%) fixed}
-.top{background:#ffffffe8;backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid #e2eae3;position:sticky;top:0;z-index:30}
+body{font-family:Manrope,'Segoe UI',system-ui,sans-serif;background:linear-gradient(180deg,#f0f6ef 0%,#fbfdf8 52%,#f0f6ef 100%) fixed;color:var(--ink)}
+/* Logo do brandkit: proporcao original, respiro, sem texto duplicado ao lado. */
+.brand{gap:0}
+.brand img.brandLogo{width:auto;height:38px;margin:0;display:block}
+.footerBrand .brand img.brandLogo{height:42px}
+.loginLogo{width:150px;height:auto;display:block;margin:0 auto 22px}
+.top{background:#ffffffe8;backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid #e0eae1;position:sticky;top:0;z-index:30}
 .bar nav a{border-radius:var(--radius-pill)}
-.bar nav a[aria-current],.bar nav a:hover{background:#e7f1e9}
-.primary{border-radius:var(--radius-pill);background:linear-gradient(135deg,#1d6a58,#0e473d);box-shadow:0 12px 26px #0e473d33;padding:13px 24px}
-.primary:hover{filter:brightness(1.06);background:linear-gradient(135deg,#1d6a58,#0e473d)}
+.bar nav a[aria-current],.bar nav a:hover{background:#e7f2e4;color:var(--brand)}
+.primary{border-radius:var(--radius-pill);background:linear-gradient(135deg,#006b52,#005540);box-shadow:0 12px 26px #00554033;padding:13px 24px;color:#fff}
+.primary:hover{filter:brightness(1.07);background:linear-gradient(135deg,#006b52,#005540)}
 button,.ghost{border-radius:var(--radius-pill)}
-input,select,textarea{border-radius:13px!important}
-input:focus,select:focus,textarea:focus{border-color:var(--green)!important;outline:none;box-shadow:0 0 0 3px #18594c26}
+input,select,textarea{border-radius:13px!important;font-family:inherit}
+input:focus,select:focus,textarea:focus{border-color:var(--brand)!important;outline:none;box-shadow:0 0 0 3px #a3d60045}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
 .card,.userCard,.plans article{border-radius:var(--radius-lg);box-shadow:var(--shadow-soft)}
 .card:hover{box-shadow:var(--shadow-lift)}
 .portfolio{border-radius:26px;box-shadow:var(--shadow-lift)}
 .metrics>div strong{letter-spacing:-.04em}
-dialog{border-radius:24px;box-shadow:0 32px 76px #04150f59}
-.eyebrow{color:var(--green)}
-/* Telas internas que tambem carregam portal.css voltam ao respiro do painel. */
+dialog{border-radius:24px;box-shadow:0 32px 76px #00241a59}
+.eyebrow{color:var(--brand)}
+.badgeDemo{background:#ffffffeb!important;color:var(--brand)!important}
 body.interna main{max-width:1304px;margin:auto;padding:35px clamp(22px,4.7vw,76px) 70px}
 body.interna .hero{padding:10px 0 8px;max-width:900px;background:none;color:inherit;overflow:visible}
 body.interna .heroSub{color:var(--muted)}
 body.interna .footer{max-width:1304px;margin:auto;padding:28px clamp(22px,4.7vw,76px) 96px;background:none;color:var(--muted)}
-/* Painel, alugueis e usuarios: blocos em vidro sobre o fundo suave. */
 .indicators>*,.filters,.contractList,.preview,.head .card{background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--glass-line);border-radius:var(--radius-lg);box-shadow:var(--shadow-soft)}
-.userCard{border:1px solid #e3eae4}
+.userCard{border:1px solid #e0eae1}
 .modules label,.modules .module{border-radius:var(--radius-md)}
 @media(max-width:760px){
  .bar nav{overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
  .bar nav::-webkit-scrollbar{display:none}
+ .brand img.brandLogo{height:32px}
  body.interna main{padding-left:20px;padding-right:20px}
 }
