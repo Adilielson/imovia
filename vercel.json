@@ -75,5 +75,12 @@
       "source": "/:head-em-:place",
       "destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/:head-em-:place"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "destination": "/portal",
+      "permanent": false
+    }
   ]
 }
