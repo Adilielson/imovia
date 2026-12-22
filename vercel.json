@@ -19,6 +19,15 @@
           "value": "DENY"
         }
       ]
+    },
+    {
+      "source": "/imoveis/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300"
+        }
+      ]
     }
   ],
   "rewrites": [
@@ -35,8 +44,36 @@
       "destination": "/alugueis.html"
     },
     {
+      "source": "/robots.txt",
+      "destination": "https://imovia-api.adilielson.workers.dev/public/robots.txt"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "https://imovia-api.adilielson.workers.dev/public/sitemap.xml"
+    },
+    {
       "source": "/imovel/:id",
       "destination": "https://imovia-api.adilielson.workers.dev/public/properties/:id/share"
+    },
+    {
+      "source": "/imoveis/:slug",
+      "destination": "https://imovia-api.adilielson.workers.dev/public/seo/imovel/:slug"
+    },
+    {
+      "source": "/imoveis-em-:place",
+      "destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/imoveis-em-:place"
+    },
+    {
+      "source": "/:head-para-alugar-em-:place",
+      "destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/:head-para-alugar-em-:place"
+    },
+    {
+      "source": "/:head-a-venda-em-:place",
+      "destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/:head-a-venda-em-:place"
+    },
+    {
+      "source": "/:head-em-:place",
+      "destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/:head-em-:place"
     }
   ]
 }

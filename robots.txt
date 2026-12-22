@@ -1,0 +1,16 @@
+User-agent: *
+Allow: /
+Allow: /portal
+Allow: /imoveis/
+Allow: /imoveis-em-
+Disallow: /painel
+Disallow: /index.html
+Disallow: /login.html
+Disallow: /cadastro.html
+Disallow: /meus-imoveis.html
+Disallow: /perfil.html
+Disallow: /usuarios.html
+Disallow: /alugueis
+Disallow: /alugueis.html
+
+Sitemap: https://imobri.com.br/sitemap.xml
