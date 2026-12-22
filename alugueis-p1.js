@@ -157,7 +157,7 @@ async function p1RenderVistoria(detail, body) {
       <h3>Vistoria de ${ins.kind === 'entrada' ? 'entrada' : 'saída'} · ${fmtDate(ins.inspection_date)}</h3>
       <p class="muted">Responsável: ${esc(ins.responsible || '·')} · Água: ${esc(ins.water_meter || '·')} · Luz: ${esc(ins.electricity_meter || '·')} · Gás: ${esc(ins.gas_meter || '·')}<br>
       ${(ins.items || []).map((i) => `${esc(i.room)}: ${esc(i.condition || '·')}${i.notes ? ', ' + esc(i.notes) : ''}`).join('<br>')}</p>
-      <div>${(ins.photos || []).map((p) => `<img class="thumb" src="${API}${esc(p.url)}" alt="Foto da vistoria ${esc(p.filename || '')}">`).join('')}</div></div>
+      <div>${(ins.photos || []).map((p) => `<img class="thumb" data-auth-src="${esc(p.url)}" alt="Foto da vistoria ${esc(p.filename || '')}">`).join('')}</div></div>
       <div><button class="smallBtn" type="button" data-print-inspection="${ins.id}">PDF da vistoria</button></div></article>`).join('')
       : '<p class="muted">Nenhuma vistoria ainda. Registre a vistoria de entrada na entrega do imóvel.</p>'}
     ${entrada && saida ? `<h3>Comparativo entrada e saída</h3><div class="tableWrap"><table>
@@ -218,7 +218,7 @@ async function p1RenderVistoria(detail, body) {
       <table><thead><tr><th>Ambiente</th><th>Estado</th><th>Observação</th></tr></thead><tbody>
       ${(ins.items || []).map((i) => `<tr><td>${esc(i.room)}</td><td>${esc(i.condition || '·')}</td><td>${esc(i.notes || '')}</td></tr>`).join('')}</tbody></table>
       <p>${esc(ins.notes || '')}</p>
-      <div>${(ins.photos || []).map((p) => `<img src="${API}${esc(p.url)}" alt="Foto da vistoria">`).join('')}</div>
+      <div>${(ins.photos || []).map((p) => `<img data-auth-src="${esc(p.url)}" alt="Foto da vistoria">`).join('')}</div>
       <div class="sign"><div>Locador</div><div>Locatário</div></div>`);
   }));
   body.querySelectorAll('[data-print-keys]').forEach((b) => b.addEventListener('click', () => {
@@ -248,7 +248,7 @@ async function p1RenderVistoria(detail, body) {
       if (files.length) {
         const form = new FormData();
         for (const file of files) form.append('photos', await p1CompressPhoto(file));
-        const up = await fetch(`${API}/inspections/${r.id}/photos`, { method: 'POST', body: form });
+        const up = await ImoviaAuth.fetch(`/inspections/${r.id}/photos`, { method: 'POST', body: form });
         const data = await up.json().catch(() => ({}));
         if (!up.ok) throw new Error(data.error || 'A vistoria foi registrada, mas as fotos não subiram.');
       }

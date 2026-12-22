@@ -18,7 +18,7 @@ function formatMoneyInput(input) {
   input.value = n ? n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
 }
 async function api(path, options = {}) {
-  const r = await fetch(API + path, { headers: { 'Content-Type': 'application/json' }, ...options });
+  const r = await ImoviaAuth.fetch(path, { ...options, headers: { 'Content-Type': 'application/json', ...(options && options.headers) } });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || 'Não foi possível concluir. Tente novamente.');
   return data;
