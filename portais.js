@@ -10,7 +10,7 @@ function generate(p,city,district,v){
  const t=(tag,value,attrs='')=>'<'+tag+attrs+'>'+xml(value)+'</'+tag+'>';
  const contact=t('Name',v.agent)+t('Email',v.email)+t('Telephone',v.phone);
  return '<?xml version="1.0" encoding="UTF-8"?>\n<ListingDataFeed xmlns="http://www.vivareal.com/schemas/1.0/VRSync" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.vivareal.com/schemas/1.0/VRSync http://xml.vivareal.com/vrsync.xsd"><Header>'+
- t('Provider','Imovia')+t('Email',v.email)+t('ContactName',v.agent)+t('PublishDate',new Date().toISOString().slice(0,19))+t('Telephone',v.phone)+'</Header><Listings><Listing>'+
+ t('Provider','Imobri')+t('Email',v.email)+t('ContactName',v.agent)+t('PublishDate',new Date().toISOString().slice(0,19))+t('Telephone',v.phone)+'</Header><Listings><Listing>'+
  t('ListingID',p.id)+t('Title',v.title)+t('TransactionType',sale?'For Sale':'For Rent')+t('PublicationType','STANDARD')+'<Media>'+
  images.map((url,i)=>t('Item',url,' medium="image"'+(!i?' primary="true"':''))).join('')+'</Media><Details>'+
  t('UsageType',type.split(' ')[0])+t('PropertyType',type)+t('Description',v.description)+
