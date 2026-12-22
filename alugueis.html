@@ -6,14 +6,14 @@
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="alugueis.css"></head>
 <body>
 <header class="top"><div class="bar"><a class="brand" href="portal.html" aria-label="Imobri, início"><img src="assets/mark.svg" alt="">Imobri<span>.</span></a>
-<nav aria-label="Navegação"><a href="index.html">Painel</a><a href="portal.html">Vitrine</a><a href="cadastro.html" data-roles="administrador,corretor,secretaria">Anunciar imóvel</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
+<nav aria-label="Navegação"><a href="index.html">Painel</a><a href="portal.html">Vitrine</a><a href="cadastro.html" data-module="cadastro_imovel">Anunciar imóvel</a><a href="usuarios.html" data-module="usuarios">Usuários</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
 <main class="wrap">
 <section class="head">
 <p class="eyebrow">Gestão de aluguéis</p>
 <h1>Contratos, minuta, vistoria, chaves, faturas e repasses sem sair da tela.</h1>
 <p class="sub">Crie o contrato em uma tela só, com imóvel, locador, locatário e fiador criados no próprio fluxo. A prévia financeira mostra a parcela, o repasse líquido e o primeiro vencimento antes de finalizar.</p>
 <div class="indicators" id="indicators" aria-live="polite"></div>
-<div class="actions"><button class="primary big" data-roles="administrador,corretor,secretaria" id="newContractBtn" type="button">Novo contrato</button> <button class="ghost big" data-roles="administrador,corretor,financeiro" id="reguaBtn" type="button">Régua de cobrança</button></div>
+<div class="actions"><button class="primary big" data-module="alugueis_contratos" data-module-write id="newContractBtn" type="button">Novo contrato</button> <button class="ghost big" data-module="regua_cobranca" id="reguaBtn" type="button">Régua de cobrança</button></div>
 </section>
 
 <section id="listSection" class="card">
