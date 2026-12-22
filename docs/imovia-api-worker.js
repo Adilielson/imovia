@@ -302,7 +302,7 @@ async function adminRoute(req,env,parts,user){
 export const __test={roleAllowed,isPublic,filterForUser,sha256,moduleFor,moduleAllowed,defaultPermissions,MODULES,parseCreci,validCreci,buildCreci};
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization'};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json',...cors}});
-const TABLES={agents:['name','creci','whatsapp','email','plan','verified'],cities:['name','uf'],districts:['city_id','name'],owners:['agent_id','name','phone','email','document','notes'],tenants:['agent_id','name','phone','email','document','notes'],properties:['agent_id','owner_id','tenant_id','city_id','district_id','title','type','purpose','price','city','district','address','zip','beds','baths','parking','area','condo_fee','iptu','due_day','description','authorized','status','confirmed_at'],leads:['property_id','agent_id','channel'],plans:['name','price_month','max_properties','highlights']};
+const TABLES={agents:['name','creci','whatsapp','email','plan','verified'],cities:['name','uf'],districts:['city_id','name'],owners:['agent_id','name','phone','email','document','notes'],tenants:['agent_id','name','phone','email','document','notes'],properties:['agent_id','owner_id','tenant_id','city_id','district_id','title','type','purpose','price','city','district','address','zip','beds','baths','parking','area','condo_fee','iptu','due_day','description','authorized','status','confirmed_at','uf','address_number','complement','show_address','suites','area_total','features','payment_terms','guarantees','other_monthly'],leads:['property_id','agent_id','channel'],plans:['name','price_month','max_properties','highlights']};
 // Modulo de gestao de alugueis do Imovia (P0). Inserido no Worker imovia-api.
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const parseDate = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
@@ -687,6 +687,10 @@ async function handle(req,env){
  if(['contracts','invoices','transfers','contract-charges','collection-rules','collection-events','inspections','inspection-photos'].includes(parts[0])){const r=await p1Route(req.clone(),env,parts,url); if(r) return r; const r2=await rentalsRoute(req,env,parts,url); if(r2) return r2;}
  if(parts[0]==='public'&&parts[1]==='properties'){
    const {results}=await env.DB.prepare(`SELECT p.*,(SELECT url FROM property_photos ph WHERE ph.property_id=p.id ORDER BY ph.is_cover DESC,ph.sort,ph.id LIMIT 1) cover_photo,a.name agent,a.creci agent_creci,a.whatsapp agent_whatsapp,p.agent_id,(SELECT '/agents/'||a.id||'/photo?v='||COALESCE(strftime('%s',ap.updated_at),'0') FROM agent_photos ap WHERE ap.agent_id=a.id) agent_photo_url FROM properties p JOIN agents a ON a.id=p.agent_id WHERE p.status='Disponível' AND p.authorized=1 ORDER BY p.id DESC`).all();
+   for(const r of results){
+     r.monthly_total=r.purpose==='Locação'?Number(r.price||0)+Number(r.condo_fee||0)+Number(r.iptu||0)+Number(r.other_monthly||0):null;
+     if(!Number(r.show_address)){r.address=null;r.address_number=null;r.complement=null;r.zip=null;}
+   }
    return json(results);
  }
 
@@ -796,7 +800,21 @@ export default { async fetch(req,env){
    return json({error:'Perfil de corretor se edita em Meu perfil. Você não edita o perfil de outro corretor.',code:'forbidden'},403);
  if(parts[0]==='properties'&&!parts[1]&&req.method==='POST'){
    const body=await req.clone().json().catch(()=>({}));
-   const agentId=user.role==='corretor'?Number(user.agent_id):Number(body.agent_id||1);
+   const faltando=[];
+   if(!String(body.title||'').trim())faltando.push('título do anúncio');
+   if(!['Venda','Locação'].includes(body.purpose))faltando.push('finalidade, venda ou locação');
+   if(!String(body.type||'').trim())faltando.push('tipo de imóvel');
+   if(!(Number(body.price)>0))faltando.push('preço maior que zero');
+   if(!String(body.city||'').trim())faltando.push('cidade');
+   if(!String(body.district||'').trim())faltando.push('bairro');
+   if(!Number(body.authorized))faltando.push('confirmação da autorização escrita do proprietário');
+   if(body.purpose==='Locação'&&!String(Array.isArray(body.guarantees)?body.guarantees.join(', '):body.guarantees||'').trim())faltando.push('garantia aceita na locação');
+   if(faltando.length)return json({error:'Complete antes de publicar: '+faltando.join(', ')+'.',code:'property_invalid',fields:faltando},400);
+   for(const k of ['features','payment_terms','guarantees'])if(Array.isArray(body[k]))body[k]=body[k].map(v=>String(v).trim()).filter(Boolean).join(', ');
+   body.show_address=Number(body.show_address)?1:0;
+   body.monthly_total=body.purpose==='Locação'?Number(body.price||0)+Number(body.condo_fee||0)+Number(body.iptu||0)+Number(body.other_monthly||0):null;
+   req=new Request(req,{body:JSON.stringify(body),headers:{'Content-Type':'application/json',Authorization:req.headers.get('Authorization')||''}});
+   const agentId=user.role==='corretor'?Number(user.agent_id):Number(body.agent_id||user.agent_id||1);
    const agent=await env.DB.prepare('SELECT id,creci FROM agents WHERE id=?').bind(agentId).first();
    if(!agent||!validCreci(agent.creci))
      return json({error:'Para anunciar imóvel, o corretor precisa ter o número do CRECI com UF no perfil. Complete em Meu perfil e tente de novo.',code:'creci_required'},400);
