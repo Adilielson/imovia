@@ -1,14 +1,69 @@
 
 // Acesso seguro com papeis. Token opaco, somente o hash fica no banco.
 const ROLES=['administrador','corretor','secretaria','financeiro'];
+const ALL_ROLES=[...ROLES,'pendente'];
 const SESSION_DAYS=7;
 const enc=new TextEncoder();
 const b64url=(buf)=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function sha256(text){return b64url(await crypto.subtle.digest('SHA-256',enc.encode(text)));}
 function newToken(){const b=new Uint8Array(32);crypto.getRandomValues(b);return b64url(b.buffer);}
 const isPublic=(method,parts)=>method==='OPTIONS'||parts[0]==='health'||(parts[0]==='public'&&parts[1]==='properties')||(parts[0]==='auth'&&parts[1]==='google'&&method==='POST')||(parts[0]==='photos'&&method==='GET')||(parts[0]==='plans'&&method==='GET');
+
+// Permissoes por modulo. O papel define o padrao inicial e o administrador ajusta por usuario.
+const MODULES=[
+ {key:'vitrine_imoveis',label:'Vitrine e imóveis'},
+ {key:'cadastro_imovel',label:'Cadastro de imóvel'},
+ {key:'alugueis_contratos',label:'Aluguéis e contratos'},
+ {key:'financeiro',label:'Financeiro, faturas e repasses'},
+ {key:'regua_cobranca',label:'Régua de cobrança'},
+ {key:'relatorios_inteligencia',label:'Relatórios e inteligência'},
+ {key:'usuarios',label:'Usuários'}];
+const LEVELS=['sem_acesso','ver','editar'];
+const ROLE_DEFAULTS={
+ administrador:{vitrine_imoveis:'editar',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'editar',regua_cobranca:'editar',relatorios_inteligencia:'editar',usuarios:'editar'},
+ corretor:{vitrine_imoveis:'editar',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'ver',regua_cobranca:'ver',relatorios_inteligencia:'ver',usuarios:'sem_acesso'},
+ secretaria:{vitrine_imoveis:'ver',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'ver',usuarios:'sem_acesso'},
+ financeiro:{vitrine_imoveis:'ver',cadastro_imovel:'sem_acesso',alugueis_contratos:'ver',financeiro:'editar',regua_cobranca:'editar',relatorios_inteligencia:'ver',usuarios:'sem_acesso'},
+ pendente:{vitrine_imoveis:'sem_acesso',cadastro_imovel:'sem_acesso',alugueis_contratos:'sem_acesso',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'sem_acesso',usuarios:'sem_acesso'}};
+function defaultPermissions(role){return {...(ROLE_DEFAULTS[role]||ROLE_DEFAULTS.pendente)};}
+async function loadPermissions(env,user){
+  const perms=defaultPermissions(user.role);
+  if(user.role==='administrador')return perms;
+  try{
+    const {results}=await env.DB.prepare('SELECT module,level FROM user_module_permissions WHERE user_id=?').bind(user.id).all();
+    for(const r of results)if(perms[r.module]!==undefined&&LEVELS.includes(r.level))perms[r.module]=r.level;
+  }catch(e){/* tabela ainda nao criada: vale o padrao do papel */}
+  perms.usuarios='sem_acesso';
+  return perms;
+}
+function moduleFor(parts,method){
+  const p=parts[0];
+  if(p==='admin'||p==='users')return 'usuarios';
+  if(p==='collection-rules'||p==='collection-events')return 'regua_cobranca';
+  if(['invoices','transfers','contract-charges'].includes(p))return 'financeiro';
+  if(['contracts','inspections','inspection-photos'].includes(p))return 'alugueis_contratos';
+  if(['owners','tenants'].includes(p))return 'alugueis_contratos';
+  if(p==='leads')return 'vitrine_imoveis';
+  if(p==='properties')return method==='GET'?'vitrine_imoveis':'cadastro_imovel';
+  if(p==='photos')return 'cadastro_imovel';
+  if(['agents','cities','districts','plans'].includes(p))return 'cadastro_imovel';
+  return null;
+}
+function moduleAllowed(perms,method,parts){
+  const mod=moduleFor(parts,method);
+  if(!mod)return false;
+  // Listas de apoio para montar telas: leitura liberada para quem usa cadastro ou alugueis.
+  if(method==='GET'&&['agents','cities','districts'].includes(parts[0]))
+    return ['cadastro_imovel','alugueis_contratos','financeiro'].some(m=>perms[m]&&perms[m]!=='sem_acesso');
+  const level=perms[mod]||'sem_acesso';
+  if(level==='sem_acesso')return false;
+  const readOnly=method==='GET'||parts[2]==='late-simulation';
+  return readOnly||level==='editar';
+}
+
 function roleAllowed(role,method,parts){
   if(role==='administrador')return true;
+  if(parts[0]==='admin'||parts[0]==='users')return false;
   const write=method!=='GET';
   const fin=['invoices','transfers','contract-charges','collection-rules','collection-events'].includes(parts[0]);
   if(role==='financeiro'){
@@ -56,7 +111,7 @@ async function audit(env,user,method,parts,status){
 }
 function filterForUser(user,parts,data){
   if(!data||typeof data!=='object')return data;
-  if(user.role==='secretaria'&&parts[0]==='contracts'){
+  if(user.role==='secretaria'&&parts[0]==='contracts'&&(!user.permissions||user.permissions.financeiro==='sem_acesso')){
     if(Array.isArray(data.contracts)){data.indicators={active_contracts:data.indicators?.active_contracts||0};}
     for(const k of ['invoices','transfers','charges','contract_charges'])delete data[k];
     if(data.contract){for(const k of ['rent','condo_fee','iptu','other_fees','admin_fee_pct','intermediation_pct'])delete data.contract[k];}
@@ -68,7 +123,63 @@ function filterForUser(user,parts,data){
   if(data.contract&&Number(data.contract.agent_id)!==Number(user.agent_id))return null;
   return data;
 }
-export const __test={roleAllowed,isPublic,filterForUser,sha256};
+
+// Tela de usuarios: somente administrador lista, libera e troca papel.
+async function adminRoute(req,env,parts,user){
+  if(parts[1]==='users'&&!parts[2]&&req.method==='GET'){
+    const {results}=await env.DB.prepare(`SELECT u.id,u.name,u.email,u.picture,u.role,u.agent_id,u.last_login_at,u.created_at,a.name agent_name,a.creci agent_creci FROM users u LEFT JOIN agents a ON a.id=u.agent_id ORDER BY CASE WHEN u.role='pendente' THEN 0 ELSE 1 END,u.name,u.email`).all();
+    let overrides=[];
+    try{overrides=(await env.DB.prepare('SELECT user_id,module,level FROM user_module_permissions').all()).results;}catch(e){}
+    for(const u of results){
+      u.permissions=defaultPermissions(u.role);
+      if(u.role!=='administrador')for(const o of overrides)if(Number(o.user_id)===Number(u.id)&&u.permissions[o.module]!==undefined&&LEVELS.includes(o.level))u.permissions[o.module]=o.level;
+      if(u.role!=='administrador')u.permissions.usuarios='sem_acesso';
+    }
+    await audit(env,user,'GET',['users',null],200);
+    return json({users:results,modules:MODULES,levels:LEVELS});
+  }
+  if(parts[1]==='agents'&&!parts[2]&&req.method==='GET'){
+    const {results}=await env.DB.prepare('SELECT id,name,creci,email,plan,verified FROM agents ORDER BY name').all();
+    return json({agents:results});
+  }
+  if(parts[1]==='users'&&parts[2]&&req.method==='PUT'){
+    const id=Number(parts[2]);
+    const body=await req.json().catch(()=>({}));
+    const role=String(body.role||'');
+    const agentId=(body.agent_id===null||body.agent_id===undefined||body.agent_id==='')?null:Number(body.agent_id);
+    if(!ALL_ROLES.includes(role))return json({error:'Escolha um papel valido.',code:'invalid_role'},400);
+    const target=await env.DB.prepare('SELECT id,role,agent_id FROM users WHERE id=?').bind(id).first();
+    if(!target)return json({error:'Usuario nao encontrado.',code:'not_found'},404);
+    if(id===Number(user.id)&&role!=='administrador')
+      return json({error:'Voce nao pode rebaixar o seu proprio acesso de administrador.',code:'self_demote'},403);
+    if(target.role==='administrador'&&role!=='administrador'){
+      const c=await env.DB.prepare("SELECT COUNT(*) total FROM users WHERE role='administrador'").first();
+      if(Number(c.total)<=1)return json({error:'O sistema precisa de pelo menos um administrador.',code:'last_admin'},403);
+    }
+    if(role==='corretor'&&!agentId)
+      return json({error:'Escolha o corretor vinculado para liberar este usuario como corretor.',code:'agent_required'},400);
+    if(agentId){
+      const agent=await env.DB.prepare('SELECT id FROM agents WHERE id=?').bind(agentId).first();
+      if(!agent)return json({error:'Corretor vinculado nao encontrado.',code:'agent_not_found'},400);
+    }
+    await env.DB.prepare('UPDATE users SET role=?,agent_id=? WHERE id=?').bind(role,agentId,id).run();
+    if(body.permissions&&typeof body.permissions==='object'&&role!=='administrador'){
+      for(const m of MODULES){
+        if(m.key==='usuarios')continue;
+        const level=body.permissions[m.key];
+        if(!LEVELS.includes(level))continue;
+        await env.DB.prepare('INSERT INTO user_module_permissions (user_id,module,level) VALUES (?,?,?) ON CONFLICT(user_id,module) DO UPDATE SET level=excluded.level').bind(id,m.key,level).run();
+      }
+    }
+    await audit(env,user,'PUT',['users',String(id)],200);
+    const updated=await env.DB.prepare(`SELECT u.id,u.name,u.email,u.picture,u.role,u.agent_id,u.last_login_at,u.created_at,a.name agent_name,a.creci agent_creci FROM users u LEFT JOIN agents a ON a.id=u.agent_id WHERE u.id=?`).bind(id).first();
+    updated.permissions=await loadPermissions(env,updated);
+    return json({ok:true,user:updated});
+  }
+  return json({error:'not found'},404);
+}
+
+export const __test={roleAllowed,isPublic,filterForUser,sha256,moduleFor,moduleAllowed,defaultPermissions,MODULES};
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization'};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json',...cors}});
 const TABLES={agents:['name','creci','whatsapp','email','plan','verified'],cities:['name','uf'],districts:['city_id','name'],owners:['agent_id','name','phone','email','document','notes'],tenants:['agent_id','name','phone','email','document','notes'],properties:['agent_id','owner_id','tenant_id','city_id','district_id','title','type','purpose','price','city','district','address','zip','beds','baths','parking','area','condo_fee','iptu','due_day','description','authorized','status','confirmed_at'],leads:['property_id','agent_id','channel'],plans:['name','price_month','max_properties','highlights']};
@@ -466,10 +577,11 @@ async function handle(req,env){
    if(!r.ok) return json({error:'invalid token'},401);
    const p=await r.json();
    if(p.aud!=='813195938308-5s37v5mplhd2cr8f1lpqf1rvkr6ot4to.apps.googleusercontent.com') return json({error:'wrong audience'},401);
-   await env.DB.prepare(`INSERT INTO users (google_sub,email,name,picture,last_login_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP) ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email,name=excluded.name,picture=excluded.picture,last_login_at=CURRENT_TIMESTAMP`).bind(p.sub,p.email,p.name||null,p.picture||null).run();
+   await env.DB.prepare(`INSERT INTO users (google_sub,email,name,picture,role,last_login_at) VALUES (?,?,?,?,'pendente',CURRENT_TIMESTAMP) ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email,name=excluded.name,picture=excluded.picture,last_login_at=CURRENT_TIMESTAMP`).bind(p.sub,p.email,p.name||null,p.picture||null).run();
    const user=await env.DB.prepare(`SELECT id,email,name,picture,role,agent_id FROM users WHERE google_sub=?`).bind(p.sub).first();
    const token=newToken();const expires=new Date(Date.now()+SESSION_DAYS*864e5).toISOString();
    await env.DB.prepare('INSERT INTO sessions (user_id,token_hash,expires_at) VALUES (?,?,?)').bind(user.id,await sha256(token),expires).run();
+   user.permissions=await loadPermissions(env,user);
    return json({ok:true,user,session_token:token,expires_at:expires});
  }
 
@@ -528,13 +640,17 @@ export default { async fetch(req,env){
  if(isPublic(req.method,parts))return handle(req,env);
  const user=await sessionUser(req,env).catch(()=>null);
  if(!user)return json({error:'Sessao invalida ou expirada. Entre novamente.',code:'unauthorized'},401);
- if(parts[0]==='auth'&&parts[1]==='me'&&req.method==='GET')return json({ok:true,user:{id:user.id,email:user.email,name:user.name,picture:user.picture,role:user.role,agent_id:user.agent_id}});
+ if(parts[0]==='auth'&&parts[1]==='me'&&req.method==='GET')return json({ok:true,user:{id:user.id,email:user.email,name:user.name,picture:user.picture,role:user.role,agent_id:user.agent_id,permissions:await loadPermissions(env,user)}});
  if(parts[0]==='auth'&&parts[1]==='logout'&&req.method==='POST'){
    await env.DB.prepare('UPDATE sessions SET revoked_at=CURRENT_TIMESTAMP WHERE token_hash=?').bind(user.token_hash).run();
    await audit(env,user,req.method,parts,200);return json({ok:true});
  }
  if(!ROLES.includes(user.role))return json({error:'Acesso aguardando liberacao do administrador.',code:'pending_role'},403);
- if(!roleAllowed(user.role,req.method,parts))return json({error:'Seu papel nao permite esta acao.',code:'forbidden'},403);
+ user.permissions=await loadPermissions(env,user);
+ if(parts[0]==='contracts'&&(parts[2]==='cancel'||req.method==='DELETE')&&!['administrador','corretor'].includes(user.role))
+   return json({error:'Seu papel nao permite cancelar ou excluir contrato.',code:'forbidden'},403);
+ if(!moduleAllowed(user.permissions,req.method,parts))return json({error:'Voce nao tem acesso a este modulo ou a esta acao.',code:'forbidden_module'},403);
+ if(parts[0]==='admin')return adminRoute(req,env,parts,user);
  if(user.role==='corretor'){
    const owner=await ownerAgentId(env,parts).catch(()=>undefined);
    if(owner!==undefined&&owner!==null&&Number(owner)!==Number(user.agent_id))

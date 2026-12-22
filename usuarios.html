@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#164f45"><title>Imobri · Usuários e permissões</title>
+<meta name="description" content="Libere usuários e ajuste o acesso de cada pessoa por módulo do Imobri.">
+<link rel="icon" href="assets/mark.svg"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="alugueis.css">
+<style>
+.userCard{background:#fff;border:1px solid #dfe7e2;border-radius:20px;padding:18px;margin:16px 0}
+.userCard.pendente{border-color:#e8c15a;background:#fffaf0}
+.userHead{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.userHead img{width:48px;height:48px;border-radius:50%;object-fit:cover}
+.userHead h3{margin:0;font-size:19px}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:800;background:#eef6f2;color:#164f45}
+.badge.alerta{background:#fdeec3;color:#7a5b00}
+.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.modules label{font-size:14px}
+.msg{border-radius:14px;padding:13px 15px;margin:12px 0;font-weight:700}
+.msg.ok{background:#eef6f2;color:#164f45;border:1px solid #bcd8c9}
+.msg.erro{background:#fff3f3;color:#7a1f1f;border:1px solid #e5b4b4}
+</style></head>
+<body><script src="auth.js"></script><script>ImoviaAuth.guard();</script>
+<header class="top"><div class="bar"><a class="brand" href="portal.html" aria-label="Imobri, início"><img src="assets/mark.svg" alt="">Imobri<span>.</span></a>
+<nav aria-label="Navegação"><a href="index.html">Painel</a><a href="portal.html" data-module="vitrine_imoveis">Vitrine</a><a href="alugueis.html" data-module="alugueis_contratos">Aluguéis</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
+<main class="wrap">
+<section class="head">
+<p class="eyebrow">Usuários e permissões</p>
+<h1>Quem entra, com qual papel e em quais módulos.</h1>
+<p class="sub">Usuário novo entra pendente e só acessa depois que você liberar aqui. O papel traz o acesso padrão de cada módulo e você ajusta pessoa por pessoa: sem acesso, só ver, ou ver, criar e editar.</p>
+</section>
+<div id="msg" aria-live="polite"></div>
+<section class="card">
+<div class="filters">
+<label>Buscar usuário<input id="busca" type="search" placeholder="Nome ou e mail"></label>
+</div>
+<div id="lista"><p class="muted">Carregando usuários…</p></div>
+</section>
+</main>
+<script>
+const PAPEIS=[['pendente','Pendente, aguardando liberação'],['administrador','Administrador'],['corretor','Corretor'],['secretaria','Secretaria'],['financeiro','Financeiro']];
+const NIVEIS=[['sem_acesso','Sem acesso'],['ver','Só ver'],['editar','Ver, criar e editar']];
+let usuarios=[],corretores=[],modulos=[];
+const esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function aviso(texto,ok){
+  document.getElementById('msg').innerHTML='<div class="msg '+(ok?'ok':'erro')+'" role="alert">'+esc(texto)+'</div>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function dataHora(v){
+  if(!v)return 'nunca entrou';
+  const d=new Date(String(v).replace(' ','T')+(String(v).includes('T')?'':'Z'));
+  return isNaN(d)?v:d.toLocaleString('pt-BR');
+}
+function papelNome(r){const p=PAPEIS.find(x=>x[0]===r);return p?p[1]:r;}
+function render(){
+  const q=document.getElementById('busca').value.trim().toLowerCase();
+  const visiveis=usuarios.filter(u=>!q||String(u.name||'').toLowerCase().includes(q)||String(u.email||'').toLowerCase().includes(q));
+  const box=document.getElementById('lista');
+  if(!visiveis.length){box.innerHTML='<p class="muted">Nenhum usuário encontrado.</p>';return;}
+  box.innerHTML=visiveis.map(u=>{
+    const pendente=u.role==='pendente';
+    const admin=u.role==='administrador';
+    return '<article class="userCard'+(pendente?' pendente':'')+'" data-user="'+u.id+'">'
+    +'<div class="userHead">'+(u.picture?'<img src="'+esc(u.picture)+'" alt="">':'')
+    +'<div><h3>'+esc(u.name||'Sem nome')+'</h3><div class="muted">'+esc(u.email)+'</div>'
+    +'<div class="muted">Último acesso: '+esc(dataHora(u.last_login_at))+'</div></div>'
+    +'<span class="badge'+(pendente?' alerta':'')+'">'+esc(papelNome(u.role))+'</span></div>'
+    +(pendente?'<p><strong>Aguardando liberação.</strong> Escolha o papel e os módulos e toque em salvar para liberar o acesso.</p>':'')
+    +'<div class="filters"><label>Papel<select data-campo="role">'
+    +PAPEIS.map(p=>'<option value="'+p[0]+'"'+(u.role===p[0]?' selected':'')+'>'+p[1]+'</option>').join('')
+    +'</select></label>'
+    +'<label data-agente>Corretor vinculado<select data-campo="agent_id"><option value="">Escolha o corretor</option>'
+    +corretores.map(a=>'<option value="'+a.id+'"'+(Number(u.agent_id)===Number(a.id)?' selected':'')+'>'+esc(a.name)+(a.creci?' · '+esc(a.creci):'')+'</option>').join('')
+    +'</select></label></div>'
+    +(admin?'<p class="muted">Administrador tem acesso total a todos os módulos. Isso não pode ser reduzido aqui, para ninguém se trancar fora do sistema.</p>'
+      :'<h4>Acesso por módulo</h4><div class="modules">'
+      +modulos.filter(m=>m.key!=='usuarios').map(m=>'<label>'+esc(m.label)+'<select data-modulo="'+m.key+'">'
+        +NIVEIS.map(n=>'<option value="'+n[0]+'"'+((u.permissions||{})[m.key]===n[0]?' selected':'')+'>'+n[1]+'</option>').join('')
+        +'</select></label>').join('')
+      +'</div><p class="muted">O módulo Usuários é só do administrador.</p>')
+    +'<button class="primary big" type="button" data-salvar="'+u.id+'">Salvar acesso de '+esc(u.name||u.email)+'</button>'
+    +'</article>';
+  }).join('');
+  box.querySelectorAll('[data-user]').forEach(card=>{
+    const papel=card.querySelector('[data-campo="role"]');
+    const agente=card.querySelector('[data-agente]');
+    const sync=()=>{agente.style.display=papel.value==='corretor'?'':'none';};
+    papel.addEventListener('change',sync);sync();
+  });
+  box.querySelectorAll('[data-salvar]').forEach(btn=>btn.addEventListener('click',()=>salvar(Number(btn.dataset.salvar),btn)));
+}
+async function salvar(id,btn){
+  const card=document.querySelector('[data-user="'+id+'"]');
+  const u=usuarios.find(x=>Number(x.id)===id);
+  const role=card.querySelector('[data-campo="role"]').value;
+  const agentId=card.querySelector('[data-campo="agent_id"]').value;
+  if(role==='corretor'&&!agentId){aviso('Escolha o corretor vinculado para liberar como corretor.',false);return;}
+  const permissions={};
+  card.querySelectorAll('[data-modulo]').forEach(sel=>{permissions[sel.dataset.modulo]=sel.value;});
+  const texto='Salvar '+(u.name||u.email)+' como '+papelNome(role)+'?';
+  if(!confirm(texto))return;
+  btn.disabled=true;btn.textContent='Salvando…';
+  try{
+    const r=await ImoviaAuth.fetch('/admin/users/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({role,agent_id:agentId?Number(agentId):null,permissions})});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(data.error||'Não foi possível salvar. Tente de novo.');
+    const i=usuarios.findIndex(x=>Number(x.id)===id);
+    if(i>=0)usuarios[i]=data.user;
+    render();
+    aviso('Acesso de '+(data.user.name||data.user.email)+' salvo como '+papelNome(data.user.role)+'.',true);
+  }catch(e){
+    aviso(e.message||'Não foi possível salvar. Tente de novo.',false);
+    btn.disabled=false;render();
+  }
+}
+async function carregar(){
+  const eu=ImoviaAuth.user()||{};
+  if(eu.role!=='administrador'){
+    document.getElementById('lista').innerHTML='<p><strong>Acesso negado.</strong> A tela de usuários é só do administrador.</p>';
+    return;
+  }
+  try{
+    const [ru,ra]=await Promise.all([ImoviaAuth.fetch('/admin/users'),ImoviaAuth.fetch('/admin/agents')]);
+    if(ru.status===403||ra.status===403){
+      document.getElementById('lista').innerHTML='<p><strong>Acesso negado.</strong> A tela de usuários é só do administrador.</p>';
+      return;
+    }
+    const du=await ru.json(),da=await ra.json();
+    usuarios=du.users||[];modulos=du.modules||[];corretores=da.agents||[];
+    render();
+  }catch(e){
+    document.getElementById('lista').innerHTML='<p>Não foi possível carregar os usuários. Confira a conexão e recarregue a página.</p>';
+  }
+}
+document.getElementById('busca').addEventListener('input',render);
+carregar();
+</script>
+</body></html>
