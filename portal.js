@@ -19,7 +19,7 @@
  });
  function wa(p){
   const phone=String(p.agentPhone||'').replace(/\D/g,'');
-  const text=encodeURIComponent('Olá, vi o imóvel '+p.name+' no Imovia ('+money(p.price)+(p.purpose==='Locação'?'/mês':'')+') e quero mais informações.');
+  const text=encodeURIComponent('Olá, vi o imóvel '+p.name+' no Imobri ('+money(p.price)+(p.purpose==='Locação'?'/mês':'')+') e quero mais informações.');
   return phone?'https://wa.me/'+phone+'?text='+text:'#';
  }
  function card(p){

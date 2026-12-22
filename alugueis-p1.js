@@ -17,7 +17,7 @@ function p1PrintWindow(title, bodyHtml) {
   .sign div{border-top:1px solid #333;padding-top:8px;text-align:center;font-size:14px}
   table{width:100%;border-collapse:collapse;font-family:Arial,sans-serif;font-size:13px}td,th{border:1px solid #bbb;padding:7px;text-align:left}
   img{max-width:220px;margin:6px;border-radius:8px}@media print{body{margin:0}}</style></head>
-  <body><header><b>Imovia.</b><div>Gestão de aluguéis</div></header>${bodyHtml}
+  <body><header><b>Imobri.</b><div>Gestão de aluguéis</div></header>${bodyHtml}
   <script>window.onload=function(){setTimeout(function(){window.print()},350)}<\/script></body></html>`);
   w.document.close();
 }
@@ -118,7 +118,7 @@ async function p1RenderMinuta(detail, body) {
       const locador = p1Party(detail, 'locador'); const locatario = p1Party(detail, 'locatario'); const fiador = p1Party(detail, 'fiador');
       p1PrintWindow('Minuta de contrato de locação', `
         <h1>Contrato de locação ${esc(c.kind.toLowerCase())}</h1>
-        <p>Minuta versão ${version}, gerada pelo Imovia em ${new Date().toLocaleDateString('pt-BR')}. Imóvel: ${esc(c.property_title)}.</p>
+        <p>Minuta versão ${version}, gerada pelo Imobri em ${new Date().toLocaleDateString('pt-BR')}. Imóvel: ${esc(c.property_title)}.</p>
         ${clauses.map((cl) => `<h2>${esc(cl.title)}</h2><p>${p1HighlightMissing(cl.text)}</p>`).join('')}
         <div class="sign"><div>${esc(locador.name || 'Locador')}<br>Locador</div>
         <div>${esc(locatario.name || 'Locatário')}<br>Locatário</div>

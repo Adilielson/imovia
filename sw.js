@@ -1,4 +1,4 @@
-const CACHE='imovia-shell-v1';
+const CACHE='imovia-shell-v2';
 const SHELL=['.','index.html','style.css','forms.css','mercado.css','insights.css','seed.js','repo.js','mercado.js','portais.js','insights.js','app.js','forms.js','manifest.webmanifest','assets/mark.svg','assets/skyline.svg'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));
