@@ -15,7 +15,7 @@
  };
  const inicial=n=>(String(n||'?').trim()[0]||'?').toUpperCase();
  const agentHtml=(p,extra='')=>'<p class="agent">'+(p.agentPhoto?'<img class="agentAvatar" src="'+esc(p.agentPhoto)+'" alt="Foto de '+esc(p.agent||'corretor')+'" loading="lazy">':'<span class="agentAvatar agentInicial" aria-hidden="true">'+esc(inicial(p.agent))+'</span>')+'<span>'+esc(p.agent||'Corretor responsável')+extra+'<br><span>'+esc(p.agentCreci||'CRECI ainda não informado')+'</span></span></p>';
- const specsHtml=p=>'<p class="specs">'+[p.beds?p.beds+' quartos':'',p.baths?p.baths+' banhos':'',p.parking?p.parking+' vagas':'',p.area?p.area+' m²':''].filter(Boolean).map(s=>'<span>'+esc(s)+'</span>').join('')+'</p>';
+ const specsHtml=p=>'<p class="specs">'+[p.beds?p.beds+' quartos':'',p.suites?p.suites+' suítes':'',p.baths?p.baths+' banhos':'',p.parking?p.parking+' vagas':'',p.area?p.area+' m² úteis':'',p.area_total?p.area_total+' m² totais':''].filter(Boolean).map(s=>'<span>'+esc(s)+'</span>').join('')+'</p>';
  const form=$('#searchForm');
  const fill=(name,items,label)=>{const s=form.elements[name];items.forEach(i=>s.add(new Option(label(i),i.id??i)));};
  fill('city',data.cities,c=>c.name+' / '+c.uf);
@@ -61,9 +61,14 @@
   dlg.innerHTML='<article class="detail"><button class="detailClose" aria-label="Fechar">×</button>'
   +'<img src="'+esc(photoFor(p))+'" alt="Foto de '+esc(p.name)+'">'
   +'<div class="detailBody"><small>'+esc(p.type)+' · '+esc(p.purpose)+(p.demo?' · Demonstração':'')+'</small><h2>'+esc(p.name)+'</h2>'
-  +'<p>'+esc(p.districtName||d?.name||'')+', '+esc(p.cityName||c?.name||'')+' / '+esc(c?.uf||'')+'</p>'
+  +'<p>'+esc([p.showAddress&&p.address?[p.address,p.address_number].filter(Boolean).join(', '):'',p.districtName||d?.name||'',(p.cityName||c?.name||'')+(p.uf||c?.uf?' / '+(p.uf||c?.uf):'')].filter(Boolean).join(' · '))+'</p>'
   +specsHtml(p)
+  +(p.features?'<p class="specs">'+String(p.features).split(',').map(f=>f.trim()).filter(Boolean).map(f=>'<span>'+esc(f)+'</span>').join('')+'</p>':'')
   +'<p>'+esc(p.description||'')+'</p><div class="price">'+money(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'</div>'
+  +(p.purpose==='Locação'&&p.monthly_total?'<p><strong>Custo mensal total '+money(p.monthly_total)+'</strong>'+[p.condo_fee?'condomínio '+money(p.condo_fee):'',p.iptu?'IPTU '+money(p.iptu):'',p.other_monthly?'outros custos '+money(p.other_monthly):''].filter(Boolean).map(x=>' · '+esc(x)).join('')+'</p>':'')
+  +(p.purpose!=='Locação'&&(p.condo_fee||p.iptu)?'<p>'+[p.condo_fee?'Condomínio '+money(p.condo_fee)+' por mês':'',p.iptu?'IPTU '+money(p.iptu)+' por mês':''].filter(Boolean).map(esc).join(' · ')+'</p>':'')
+  +(p.payment_terms?'<p><strong>Pagamento:</strong> '+esc(p.payment_terms)+'</p>':'')
+  +(p.guarantees?'<p><strong>Garantias aceitas:</strong> '+esc(p.guarantees)+'</p>':'')
   +agentHtml(p,' · Corretor de imóveis')
   +'<a class="whats big" href="'+wa(p)+'" target="_blank" rel="noopener" data-lead="'+esc(p.id)+'">Falar com o corretor no WhatsApp</a></div></article>';
   dlg.showModal();
@@ -95,7 +100,7 @@
  render();
  fetch('https://imovia-api.adilielson.workers.dev/public/properties').then(r=>r.json()).then(rows=>{
   if(Array.isArray(rows)&&rows.length){
-   listings=rows.map(p=>({id:String(p.id),name:p.title,type:p.type,purpose:p.purpose,price:p.price,cityId:'',districtId:'',cityName:p.city,districtName:p.district,beds:p.beds,baths:p.baths,parking:p.parking,area:p.area,description:p.description,agent:p.agent,agentCreci:p.agent_creci,agentPhone:p.agent_whatsapp,agentPhoto:p.agent_photo_url?'https://imovia-api.adilielson.workers.dev'+p.agent_photo_url:null,cover:p.cover_photo?'https://imovia-api.adilielson.workers.dev'+p.cover_photo:null,img:'casa'}));
+   listings=rows.map(p=>({id:String(p.id),name:p.title,type:p.type,purpose:p.purpose,price:p.price,cityId:'',districtId:'',cityName:p.city,districtName:p.district,uf:p.uf,address:p.address,address_number:p.address_number,showAddress:Number(p.show_address),beds:p.beds,suites:p.suites,baths:p.baths,parking:p.parking,area:p.area,area_total:p.area_total,condo_fee:p.condo_fee,iptu:p.iptu,other_monthly:p.other_monthly,monthly_total:p.monthly_total,features:p.features,payment_terms:p.payment_terms,guarantees:p.guarantees,description:p.description,agent:p.agent,agentCreci:p.agent_creci,agentPhone:p.agent_whatsapp,agentPhoto:p.agent_photo_url?'https://imovia-api.adilielson.workers.dev'+p.agent_photo_url:null,cover:p.cover_photo?'https://imovia-api.adilielson.workers.dev'+p.cover_photo:null,img:'casa'}));
    render();
   }
  }).catch(()=>{});
