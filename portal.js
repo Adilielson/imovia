@@ -13,6 +13,8 @@
   const seed=(Number.isFinite(n)?n:0)+String(p.name||'').length+index;
   return options[seed%options.length];
  };
+ const inicial=n=>(String(n||'?').trim()[0]||'?').toUpperCase();
+ const agentHtml=(p,extra='')=>'<p class="agent">'+(p.agentPhoto?'<img class="agentAvatar" src="'+esc(p.agentPhoto)+'" alt="Foto de '+esc(p.agent||'corretor')+'" loading="lazy">':'<span class="agentAvatar agentInicial" aria-hidden="true">'+esc(inicial(p.agent))+'</span>')+'<span>'+esc(p.agent||'Corretor responsável')+extra+'<br><span>'+esc(p.agentCreci||'CRECI ainda não informado')+'</span></span></p>';
  const specsHtml=p=>'<p class="specs">'+[p.beds?p.beds+' quartos':'',p.baths?p.baths+' banhos':'',p.parking?p.parking+' vagas':'',p.area?p.area+' m²':''].filter(Boolean).map(s=>'<span>'+esc(s)+'</span>').join('')+'</p>';
  const form=$('#searchForm');
  const fill=(name,items,label)=>{const s=form.elements[name];items.forEach(i=>s.add(new Option(label(i),i.id??i)));};
@@ -38,7 +40,7 @@
   +'<div class="cardbody"><small>'+esc(p.type)+' · '+esc(p.districtName||d?.name||'')+', '+esc(p.cityName||c?.name||'')+'</small><h3>'+esc(p.name)+'</h3>'
   +specsHtml(p)
   +'<div class="price">'+money(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'</div>'
-  +'<p class="agent">'+esc(p.agent||'Corretor responsável')+'<br><span>'+esc(p.agentCreci||'CRECI não informado')+'</span></p></div></button>'
+  +agentHtml(p)+'</div></button>'
   +'<a class="whats" href="'+wa(p)+'" target="_blank" rel="noopener" data-lead="'+esc(p.id)+'">Falar no WhatsApp</a></article>';
  }
  function render(){
@@ -62,7 +64,7 @@
   +'<p>'+esc(p.districtName||d?.name||'')+', '+esc(p.cityName||c?.name||'')+' / '+esc(c?.uf||'')+'</p>'
   +specsHtml(p)
   +'<p>'+esc(p.description||'')+'</p><div class="price">'+money(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'</div>'
-  +'<p class="agent">'+esc(p.agent||'Corretor responsável')+' · Corretor de imóveis<br><span>'+esc(p.agentCreci||'')+'</span></p>'
+  +agentHtml(p,' · Corretor de imóveis')
   +'<a class="whats big" href="'+wa(p)+'" target="_blank" rel="noopener" data-lead="'+esc(p.id)+'">Falar com o corretor no WhatsApp</a></div></article>';
   dlg.showModal();
   dlg.querySelector('.detailClose').onclick=()=>dlg.close();
@@ -93,7 +95,7 @@
  render();
  fetch('https://imovia-api.adilielson.workers.dev/public/properties').then(r=>r.json()).then(rows=>{
   if(Array.isArray(rows)&&rows.length){
-   listings=rows.map(p=>({id:String(p.id),name:p.title,type:p.type,purpose:p.purpose,price:p.price,cityId:'',districtId:'',cityName:p.city,districtName:p.district,beds:p.beds,baths:p.baths,parking:p.parking,area:p.area,description:p.description,agent:p.agent,agentCreci:p.agent_creci,agentPhone:p.agent_whatsapp,cover:p.cover_photo?'https://imovia-api.adilielson.workers.dev'+p.cover_photo:null,img:'casa'}));
+   listings=rows.map(p=>({id:String(p.id),name:p.title,type:p.type,purpose:p.purpose,price:p.price,cityId:'',districtId:'',cityName:p.city,districtName:p.district,beds:p.beds,baths:p.baths,parking:p.parking,area:p.area,description:p.description,agent:p.agent,agentCreci:p.agent_creci,agentPhone:p.agent_whatsapp,agentPhoto:p.agent_photo_url?'https://imovia-api.adilielson.workers.dev'+p.agent_photo_url:null,cover:p.cover_photo?'https://imovia-api.adilielson.workers.dev'+p.cover_photo:null,img:'casa'}));
    render();
   }
  }).catch(()=>{});

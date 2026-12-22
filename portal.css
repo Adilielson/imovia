@@ -52,7 +52,10 @@ main{max-width:none;margin:0;padding:0}
 .specs span{background:#f1f5f1;border:1px solid #e3eae4;border-radius:9px;padding:6px 10px;font-size:13px;font-weight:700;color:#3d554b}
 .price{font-size:27px;font-weight:800;letter-spacing:-.04em;color:var(--deep);margin-top:16px}
 .price em{font-style:normal;font-size:14px;color:var(--muted);font-weight:700;letter-spacing:0}
-.agent{margin-top:12px;padding-top:13px;border-top:1px solid #edf1ed;font-weight:800;font-size:14px;line-height:1.45}
+.agent{margin-top:12px;padding-top:13px;border-top:1px solid #edf1ed;font-weight:800;font-size:14px;line-height:1.45;display:flex;gap:11px;align-items:center}
+.agentAvatar{width:46px;height:46px;border-radius:50%;object-fit:cover;flex:0 0 auto;border:2px solid #e7f2e4;background:#005540}
+.agentInicial{display:grid;place-items:center;color:#fff;font-size:19px;font-weight:800}
+.detail .agentAvatar{width:58px;height:58px}
 .agent span{color:var(--muted);font-weight:700;font-size:13px}
 .whats{display:flex;justify-content:center;align-items:center;gap:9px;min-height:52px;margin:14px;background:linear-gradient(135deg,#22b45e,#178a45);color:#fff;border-radius:13px;font-weight:800;font-size:15px;box-shadow:0 10px 22px #178a4533}
 .whats:hover{filter:brightness(1.05)}
