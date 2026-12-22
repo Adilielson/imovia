@@ -36,11 +36,11 @@
  function card(p,index){
   const c=city(p.cityId),d=district(p.districtId);
   const img='<img src="'+esc(photoFor(p,index))+'" alt="Foto de '+esc(p.name)+'" loading="lazy">';
-  return '<article class="card publicCard"><button class="cardOpen" data-open="'+esc(p.id)+'" aria-label="Ver '+esc(p.name)+'"><div class="photo">'+img+'<span class="badge available"><i></i>'+esc(p.purpose)+'</span>'+(p.demo?'<span class="badge badgeDemo">Demonstração</span>':'')+'</div>'
+  return '<article class="card publicCard"><a class="cardOpen" href="imovel.html?id='+esc(p.id)+'" aria-label="Ver '+esc(p.name)+'"><div class="photo">'+img+'<span class="badge available"><i></i>'+esc(p.purpose)+'</span>'+(p.demo?'<span class="badge badgeDemo">Demonstração</span>':'')+'</div>'
   +'<div class="cardbody"><small>'+esc(p.type)+(p.subtype?' '+esc(String(p.subtype).toLowerCase()):'')+' · '+esc(p.districtName||d?.name||'')+', '+esc(p.cityName||c?.name||'')+'</small><h3>'+esc(p.name)+'</h3>'
   +specsHtml(p)
   +'<div class="price">'+money(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'</div>'
-  +agentHtml(p)+'</div></button>'
+  +agentHtml(p)+'</div></a>'
   +'<a class="whats" href="'+wa(p)+'" target="_blank" rel="noopener" data-lead="'+esc(p.id)+'">Falar no WhatsApp</a></article>';
  }
  function render(){
@@ -55,27 +55,7 @@
   $('#results').innerHTML=list.length?list.map(card).join(''):'<div class="empty">Nenhum imóvel com esses filtros. Ajuste a busca ou fale com um corretor da região.</div>';
   $('#resultCount').textContent=list.length+' imóvel(is)';
  }
- function detail(id){
-  const p=listings.find(x=>x.id===id); if(!p)return;
-  const c=city(p.cityId),d=district(p.districtId),dlg=$('#detail');
-  dlg.innerHTML='<article class="detail"><button class="detailClose" aria-label="Fechar">×</button>'
-  +'<img src="'+esc(photoFor(p))+'" alt="Foto de '+esc(p.name)+'">'
-  +'<div class="detailBody"><small>'+esc(p.type)+(p.subtype?' '+esc(String(p.subtype).toLowerCase()):'')+' · '+esc(p.purpose)+(p.demo?' · Demonstração':'')+'</small><h2>'+esc(p.name)+'</h2>'
-  +'<p>'+esc([p.showAddress&&p.address?[p.address,p.address_number].filter(Boolean).join(', '):'',p.districtName||d?.name||'',(p.cityName||c?.name||'')+(p.uf||c?.uf?' / '+(p.uf||c?.uf):'')].filter(Boolean).join(' · '))+'</p>'
-  +specsHtml(p)
-  +(p.features?'<p class="specs">'+String(p.features).split(',').map(f=>f.trim()).filter(Boolean).map(f=>'<span>'+esc(f)+'</span>').join('')+'</p>':'')
-  +'<p>'+esc(p.description||'')+'</p><div class="price">'+money(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'</div>'
-  +(p.purpose==='Locação'&&p.monthly_total?'<p><strong>Custo mensal total '+money(p.monthly_total)+'</strong>'+[p.condo_fee?'condomínio '+money(p.condo_fee):'',p.iptu?'IPTU '+money(p.iptu):'',p.other_monthly?'outros custos '+money(p.other_monthly):''].filter(Boolean).map(x=>' · '+esc(x)).join('')+'</p>':'')
-  +(p.purpose!=='Locação'&&(p.condo_fee||p.iptu)?'<p>'+[p.condo_fee?'Condomínio '+money(p.condo_fee)+' por mês':'',p.iptu?'IPTU '+money(p.iptu)+' por mês':''].filter(Boolean).map(esc).join(' · ')+'</p>':'')
-  +(p.payment_terms?'<p><strong>Pagamento:</strong> '+esc(p.payment_terms)+'</p>':'')
-  +(p.guarantees?'<p><strong>Garantias aceitas:</strong> '+esc(p.guarantees)+'</p>':'')
-  +agentHtml(p,' · Corretor de imóveis')
-  +'<a class="whats big" href="'+wa(p)+'" target="_blank" rel="noopener" data-lead="'+esc(p.id)+'">Falar com o corretor no WhatsApp</a></div></article>';
-  dlg.showModal();
-  dlg.querySelector('.detailClose').onclick=()=>dlg.close();
- }
  document.addEventListener('click',e=>{
-  const open=e.target.closest('[data-open]'); if(open)detail(open.dataset.open);
   const lead=e.target.closest('[data-lead]');
   if(lead){try{const k='imovia.leads.v1',log=JSON.parse(localStorage.getItem(k)||'[]');log.push({property:lead.dataset.lead,at:new Date().toISOString()});localStorage.setItem(k,JSON.stringify(log.slice(-200)));}catch{}}
  });

@@ -7,7 +7,7 @@ const enc=new TextEncoder();
 const b64url=(buf)=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function sha256(text){return b64url(await crypto.subtle.digest('SHA-256',enc.encode(text)));}
 function newToken(){const b=new Uint8Array(32);crypto.getRandomValues(b);return b64url(b.buffer);}
-const isPublic=(method,parts)=>method==='OPTIONS'||parts[0]==='health'||(parts[0]==='public'&&parts[1]==='properties')||(parts[0]==='auth'&&parts[1]==='google'&&method==='POST')||(parts[0]==='photos'&&method==='GET')||(parts[0]==='agents'&&parts[2]==='photo'&&method==='GET')||(parts[0]==='plans'&&method==='GET');
+const isPublic=(method,parts)=>method==='OPTIONS'||parts[0]==='health'||(parts[0]==='public'&&parts[1]==='properties'&&(method==='GET'||(method==='POST'&&parts[3]==='visit')))||(parts[0]==='auth'&&parts[1]==='google'&&method==='POST')||(parts[0]==='photos'&&method==='GET')||(parts[0]==='agents'&&parts[2]==='photo'&&method==='GET')||(parts[0]==='plans'&&method==='GET');
 
 // Permissoes por modulo. O papel define o padrao inicial e o administrador ajusta por usuario.
 const MODULES=[
@@ -679,12 +679,80 @@ async function p1Route(req, env, parts, url) {
 }
 
 
+// Pagina propria do imovel: detalhe publico, previa de compartilhamento e lead de visita.
+const escHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const moneyBR=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+function publicPropertyRow(r){
+  if(!r)return null;
+  r.monthly_total=r.purpose==='Locação'?Number(r.price||0)+Number(r.condo_fee||0)+Number(r.iptu||0)+Number(r.other_monthly||0):null;
+  if(!Number(r.show_address)){r.address=null;r.address_number=null;r.complement=null;r.zip=null;}
+  delete r.owner_id;delete r.tenant_id;delete r.due_day;
+  return r;
+}
+async function fetchPublicProperty(env,id){
+  const row=await env.DB.prepare(`SELECT p.*,(SELECT url FROM property_photos ph WHERE ph.property_id=p.id ORDER BY ph.is_cover DESC,ph.sort,ph.id LIMIT 1) cover_photo,a.name agent,a.creci agent_creci,a.whatsapp agent_whatsapp,(SELECT '/agents/'||a.id||'/photo?v='||COALESCE(strftime('%s',ap.updated_at),'0') FROM agent_photos ap WHERE ap.agent_id=a.id) agent_photo_url FROM properties p JOIN agents a ON a.id=p.agent_id WHERE p.id=?`).bind(id).first();
+  if(!row)return null;
+  const available=row.status==='Disponível'&&Number(row.authorized)===1;
+  const photos=(await env.DB.prepare('SELECT id,filename,mime,is_cover,sort FROM property_photos WHERE property_id=? ORDER BY is_cover DESC,sort,id').bind(id).all()).results.map(ph=>({...ph,url:'/photos/'+ph.id}));
+  const similar=(await env.DB.prepare(`SELECT p.id,p.title,p.type,p.subtype,p.purpose,p.price,p.city,p.district,p.beds,p.baths,p.parking,p.area,(SELECT url FROM property_photos ph WHERE ph.property_id=p.id ORDER BY ph.is_cover DESC,ph.sort,ph.id LIMIT 1) cover_photo FROM properties p WHERE p.status='Disponível' AND p.authorized=1 AND p.id<>? AND (p.purpose=? OR p.type=? OR p.city=?) ORDER BY (p.purpose=?) DESC,(p.city=?) DESC,p.id DESC LIMIT 6`).bind(id,row.purpose,row.type,row.city,row.purpose,row.city).all()).results;
+  return {property:publicPropertyRow(row),photos,similar,available};
+}
+function shareSummary(p){
+  const price=moneyBR(p.price)+(p.purpose==='Locação'?'/mês':'');
+  const place=[p.district,p.city].filter(Boolean).join(', ');
+  const specs=[p.beds?p.beds+' quartos':'',p.baths?p.baths+' banheiros':'',p.area?p.area+' m²':''].filter(Boolean).join(' · ');
+  return {title:p.title+' · '+price,description:[place,specs,p.purpose==='Locação'&&p.monthly_total?'Custo mensal total '+moneyBR(p.monthly_total):'',String(p.description||'').slice(0,140)].filter(Boolean).join(' · ')};
+}
+async function publicPropertyRoute(req,env,parts,url){
+  const id=Number(parts[2]);
+  if(!id)return json({error:'Imóvel não encontrado.',code:'not_found'},404);
+  const data=await fetchPublicProperty(env,id);
+  if(parts[3]==='visit'&&req.method==='POST'){
+    if(!data||!data.available)return json({error:'Este imóvel não está disponível para visita.',code:'unavailable'},404);
+    const body=await req.json().catch(()=>({}));
+    const name=String(body.name||'').trim().slice(0,120);
+    const phone=String(body.phone||'').replace(/\D/g,'').slice(0,15);
+    const when=String(body.preferred_when||'').trim().slice(0,120);
+    if(name.length<2||phone.length<10)return json({error:'Informe seu nome e um telefone válido com DDD.',code:'lead_invalid'},400);
+    let leadId=null;
+    try{
+      const r=await env.DB.prepare('INSERT INTO leads (property_id,agent_id,channel,name,phone,preferred_when,origin) VALUES (?,?,?,?,?,?,?)').bind(id,data.property.agent_id,'agendar_visita',name,phone,when||null,String(body.origin||'pagina_do_imovel').slice(0,60)).run();
+      leadId=r.meta.last_row_id;
+    }catch(e){
+      const r=await env.DB.prepare('INSERT INTO leads (property_id,agent_id,channel) VALUES (?,?,?)').bind(id,data.property.agent_id,'agendar_visita').run();
+      leadId=r.meta.last_row_id;
+    }
+    return json({ok:true,lead_id:leadId,agent_whatsapp:data.property.agent_whatsapp||null},201);
+  }
+  if(!data)return json({error:'Imóvel não encontrado.',code:'not_found',similar:[]},404);
+  if(parts[3]==='share'&&req.method==='GET'){
+    const p=data.property,sum=shareSummary(p);
+    const page='https://imobri.com.br/imovel.html?id='+id;
+    const image=p.cover_photo?url.origin+p.cover_photo:'https://imobri.com.br/assets/imobri_app_verde.svg';
+    const html='<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>'+escHtml(sum.title)+' · Imobri</title>'
+      +'<meta name="description" content="'+escHtml(sum.description)+'">'
+      +'<meta property="og:type" content="website"><meta property="og:site_name" content="Imobri">'
+      +'<meta property="og:title" content="'+escHtml(sum.title)+'">'
+      +'<meta property="og:description" content="'+escHtml(sum.description)+'">'
+      +'<meta property="og:image" content="'+escHtml(image)+'">'
+      +'<meta property="og:url" content="https://imobri.com.br/imovel/'+id+'">'
+      +'<meta name="twitter:card" content="summary_large_image">'
+      +'<meta http-equiv="refresh" content="0;url='+page+'"></head>'
+      +'<body><p>Abrindo o imóvel no Imobri. <a href="'+page+'">Continuar</a></p>'
+      +'<script>location.replace('+JSON.stringify(page)+')<\/script></body></html>';
+    return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=300',...cors}});
+  }
+  if(!data.available)return json({error:'Este imóvel não está mais disponível.',code:'unavailable',similar:data.similar},404);
+  return json({property:data.property,photos:data.photos,similar:data.similar,share:shareSummary(data.property)});
+}
+
 async function handle(req,env){
 
  if(req.method==='OPTIONS') return new Response(null,{headers:cors});
  const url=new URL(req.url), parts=url.pathname.split('/').filter(Boolean);
  if(parts[0]==='health') return json({ok:true,service:'imovia-api'});
  if(['contracts','invoices','transfers','contract-charges','collection-rules','collection-events','inspections','inspection-photos'].includes(parts[0])){const r=await p1Route(req.clone(),env,parts,url); if(r) return r; const r2=await rentalsRoute(req,env,parts,url); if(r2) return r2;}
+ if(parts[0]==='public'&&parts[1]==='properties'&&parts[2])return publicPropertyRoute(req,env,parts,url);
  if(parts[0]==='public'&&parts[1]==='properties'){
    const {results}=await env.DB.prepare(`SELECT p.*,(SELECT url FROM property_photos ph WHERE ph.property_id=p.id ORDER BY ph.is_cover DESC,ph.sort,ph.id LIMIT 1) cover_photo,a.name agent,a.creci agent_creci,a.whatsapp agent_whatsapp,p.agent_id,(SELECT '/agents/'||a.id||'/photo?v='||COALESCE(strftime('%s',ap.updated_at),'0') FROM agent_photos ap WHERE ap.agent_id=a.id) agent_photo_url FROM properties p JOIN agents a ON a.id=p.agent_id WHERE p.status='Disponível' AND p.authorized=1 ORDER BY p.id DESC`).all();
    for(const r of results){
