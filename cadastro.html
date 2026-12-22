@@ -79,6 +79,9 @@ label.invalid .err{display:block}
 #status{margin:13px 0 0;color:var(--muted);font-weight:700}
 #avisoCreci p{background:#fff3f3;color:#7a1f1f;border:1px solid #e5b4b4;border-radius:16px;padding:14px 16px;font-weight:700}
 .draftNote{color:var(--muted);font-size:13px;font-weight:700}
+.fieldHint{color:var(--muted);font-size:13px;font-weight:600}
+.charCount{color:var(--muted);font-size:13px;font-weight:700;text-align:right}
+.charCount.full{color:var(--brand)}
 @media(max-width:1100px){.cadGrid{grid-template-columns:1fr}.review{position:static;order:2}}
 @media(max-width:760px){.formGrid{grid-template-columns:1fr 1fr}.span2,.span3{grid-column:1/-1}.previews{grid-template-columns:1fr 1fr}.section{padding:20px 16px;border-radius:22px}.cadHead{align-items:stretch}.progressBox{min-width:100%}}
 @media(max-width:430px){.formGrid{grid-template-columns:1fr}.previews{grid-template-columns:1fr}}
@@ -107,12 +110,13 @@ label.invalid .err{display:block}
 <section class="section" id="tipo"><h2>Tipo e finalidade</h2>
 <p class="hint">Como o imóvel será anunciado na vitrine.</p>
 <div class="formGrid">
-<label class="full">Título do anúncio <span class="req">*</span><input name="title" maxlength="90" placeholder="Exemplo Casa com quintal perto da praia"><span class="err">Escreva um título curto para o anúncio.</span></label>
+<label class="full">Título do anúncio <span class="req">*</span><input name="title" maxlength="90" placeholder="Exemplo Apartamento 3 quartos no Centro com varanda"><span class="fieldHint">Dica: inclua o tipo do imóvel, o bairro e os quartos. É o que o comprador lê primeiro na busca.</span><span class="charCount" id="titleCount">0 de 90 caracteres</span><span class="err">Escreva um título curto para o anúncio.</span></label>
 <div class="field span2"><span>Finalidade <span class="req">*</span></span><div class="choiceGrid">
 <label class="choice"><input type="radio" name="purpose" value="Venda" checked><span>Venda</span></label>
 <label class="choice"><input type="radio" name="purpose" value="Locação"><span>Locação</span></label></div></div>
 <label class="span2">Categoria<select name="category"><option>Residencial</option><option>Comercial</option><option>Rural</option><option>Terreno e lote</option><option>Industrial</option></select></label>
 <label class="span2">Tipo de imóvel <span class="req">*</span><select name="type"><option>Casa</option><option>Apartamento</option><option>Cobertura</option><option>Kitnet</option><option>Terreno</option><option>Sala comercial</option><option>Loja</option><option>Galpão</option><option>Chácara</option><option>Sítio</option></select></label>
+<label class="span2">Subtipo do imóvel<select name="subtype"></select><span class="fieldHint">Opcional. Ajuda o comprador a entender o formato do imóvel.</span></label>
 <label class="span2" id="agentField" hidden>Corretor responsável<select name="agent_id"></select><span class="err">Escolha o corretor responsável pelo anúncio.</span></label>
 </div></section>
 
@@ -157,7 +161,7 @@ label.invalid .err{display:block}
 
 <section class="section" id="descricao"><h2>Descrição</h2>
 <p class="hint">Conte o que a foto não mostra: estado de conservação, o que fica no imóvel, vizinhança e condições importantes.</p>
-<div class="formGrid"><label class="full">Descrição do anúncio<textarea name="description" maxlength="4000" placeholder="Exemplo Casa arejada, quintal amplo, cozinha planejada e rua tranquila, perto de escola e mercado."></textarea></label></div>
+<div class="formGrid"><label class="full">Descrição do anúncio<textarea name="description" maxlength="6000" placeholder="Exemplo Casa arejada, quintal amplo, cozinha planejada e rua tranquila, perto de escola e mercado."></textarea><span class="charCount" id="descriptionCount">0 de 6000 caracteres</span></label></div>
 <label class="switchLine" style="margin-top:16px"><input type="checkbox" name="authorized"><span>Tenho autorização escrita do proprietário para anunciar este imóvel. <span class="req">*</span></span></label>
 <p class="err" id="authorizedErr">Confirme a autorização escrita do proprietário para publicar.</p>
 </section>
@@ -190,10 +194,26 @@ const moneyFmt=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency
 const parseMoney=v=>{const d=String(v||'').replace(/\D/g,'');return d?Number(d)/100:0;};
 const UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
 form.elements.uf.innerHTML='<option value="">Escolha</option>'+UFS.map(u=>'<option>'+u+'</option>').join('');
-const FEATURES=['Piscina','Churrasqueira','Varanda','Quintal','Garagem coberta','Portaria','Elevador','Mobiliado','Ar condicionado','Energia solar','Área gourmet','Academia','Playground','Salão de festas','Aceita pet','Acessível','Vista livre','Perto da praia','Escritório','Despensa'];
+const FEATURES=['Academia','Ar condicionado','Armários embutidos','Área de serviço','Área gourmet','Churrasqueira','Condomínio fechado','Despensa','Elevador','Energia solar','Escritório','Garagem coberta','Mobiliado','Piscina','Playground','Portão eletrônico','Portaria','Quintal','Salão de festas','Salão de jogos','Segurança 24 horas','Varanda','Aceita pet','Aceita troca','Acessível','Perto da praia','Permite temporada','Reformado','Vista livre'];
 const PAYMENTS=['À vista','Financiamento bancário','FGTS','Consórcio','Permuta','Parcelamento direto'];
 const GUARANTEES=['Fiador','Caução','Seguro fiança','Título de capitalização','Sem garantia, direto com o proprietário'];
 const checks=(id,name,items)=>{document.getElementById(id).innerHTML=items.map(i=>'<label class="checkItem"><input type="checkbox" name="'+name+'" value="'+esc(i)+'"><span>'+esc(i)+'</span></label>').join('');};
+const SUBTYPES={
+ 'Apartamento':['Padrão','Cobertura','Duplex ou triplex','Kitnet ou loft'],
+ 'Cobertura':['Cobertura padrão','Cobertura duplex','Cobertura triplex'],
+ 'Kitnet':['Kitnet','Loft','Studio'],
+ 'Casa':['Casa térrea','Sobrado','Casa em condomínio','Casa geminada','Duplex'],
+ 'Terreno':['Lote','Terreno em condomínio','Área para incorporação'],
+ 'Sala comercial':['Sala comercial','Conjunto comercial','Coworking'],
+ 'Loja':['Loja de rua','Loja em galeria','Ponto comercial'],
+ 'Galpão':['Galpão logístico','Galpão industrial','Depósito'],
+ 'Chácara':['Chácara de lazer','Chácara produtiva'],
+ 'Sítio':['Sítio','Fazenda','Haras']};
+function fillSubtypes(keep){
+ const sel=form.elements.subtype,options=SUBTYPES[val('type')]||[];
+ sel.innerHTML='<option value="">Não informar</option>'+options.map(o=>'<option>'+esc(o)+'</option>').join('');
+ if(keep&&options.includes(keep))sel.value=keep;
+}
 checks('features','features',FEATURES);checks('paymentTerms','payment_terms',PAYMENTS);checks('guarantees','guarantees',GUARANTEES);
 let photos=[]; // {file,url,cover}
 let profile=null, agents=[], isAdmin=false;
@@ -262,7 +282,9 @@ function update(){
  $('#totalBox').classList.toggle('show',loc);$('#totalValue').textContent=moneyFmt(monthlyTotal());
  const cover=photos.find(p=>p.cover)||photos[0];
  $('#reviewPhoto').innerHTML=cover?'<img src="'+cover.url+'" alt="Foto de capa do anúncio">':'A foto de capa aparece aqui';
- $('#reviewKind').textContent=val('type')+' · '+purpose()+(val('category')?' · '+val('category'):'');
+ $('#reviewKind').textContent=val('type')+(val('subtype')?' '+val('subtype').toLowerCase():'')+' · '+purpose()+(val('category')?' · '+val('category'):'');
+ const tc=$('#titleCount');tc.textContent=val('title').length+' de 90 caracteres';tc.classList.toggle('full',val('title').length>=90);
+ const dc=$('#descriptionCount');dc.textContent=val('description').length+' de 6000 caracteres';dc.classList.toggle('full',val('description').length>=6000);
  $('#reviewTitle').textContent=val('title')||'Título do anúncio';
  $('#reviewPrice').textContent=moneyFmt(parseMoney(val('price')))+(loc?' / mês':'');
  const place=[val('district'),val('city'),val('uf')].filter(Boolean).join(', ');
@@ -287,7 +309,7 @@ function update(){
 function saveDraft(){
  try{
   const data={fields:{},checks:{features:checked('features'),payment_terms:checked('payment_terms'),guarantees:checked('guarantees')},purpose:purpose(),photos:[]};
-  ['title','category','type','zip','uf','city','district','address','address_number','complement','beds','suites','baths','parking','area','area_total','price','condo_fee','iptu','other_monthly','description'].forEach(n=>data.fields[n]=val(n));
+  ['title','category','type','subtype','zip','uf','city','district','address','address_number','complement','beds','suites','baths','parking','area','area_total','price','condo_fee','iptu','other_monthly','description'].forEach(n=>data.fields[n]=val(n));
   data.fields.show_address=form.elements.show_address.checked;data.fields.authorized=form.elements.authorized.checked;
   // Fotos comprimidas em miniatura de rascunho, com limite para nao estourar o aparelho.
   let budget=3500000;
@@ -307,6 +329,8 @@ form.addEventListener('change',()=>{update();saveDraft();});
 async function restoreDraft(){
  try{
   const data=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');if(!data)return;
+  if(data.fields?.type)form.elements.type.value=data.fields.type;
+  fillSubtypes(data.fields?.subtype||'');
   Object.entries(data.fields||{}).forEach(([n,v])=>{if(form.elements[n]){if(form.elements[n].type==='checkbox')form.elements[n].checked=!!v;else form.elements[n].value=v;}});
   const radio=form.querySelector('input[name=purpose][value="'+data.purpose+'"]');if(radio)radio.checked=true;
   Object.entries(data.checks||{}).forEach(([n,list])=>$$('input[name="'+n+'"]').forEach(i=>i.checked=(list||[]).includes(i.value)));
@@ -390,7 +414,7 @@ form.addEventListener('submit',async e=>{
  try{
   const payload={
    agent_id:isAdmin&&form.elements.agent_id.value?Number(form.elements.agent_id.value):(profile?.id||1),
-   title:val('title'),purpose:purpose(),type:val('type'),price:parseMoney(val('price')),
+   title:val('title'),purpose:purpose(),type:val('type'),subtype:val('subtype')||null,price:parseMoney(val('price')),
    zip:val('zip').replace(/\D/g,'')||null,uf:val('uf'),city:val('city'),district:val('district'),
    address:val('address')||null,address_number:val('address_number')||null,complement:val('complement')||null,
    show_address:form.elements.show_address.checked?1:0,
@@ -415,5 +439,7 @@ form.addEventListener('submit',async e=>{
  }catch(err){status.textContent='Não consegui publicar: '+err.message;}
  finally{btn.disabled=false;}
 });
+form.elements.type.addEventListener('change',()=>{fillSubtypes('');update();saveDraft();});
+fillSubtypes('');
 restoreDraft().then(()=>{update();loadContext();});
 </script><script src="menu-mobile.js"></script></body></html>

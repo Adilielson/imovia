@@ -302,7 +302,7 @@ async function adminRoute(req,env,parts,user){
 export const __test={roleAllowed,isPublic,filterForUser,sha256,moduleFor,moduleAllowed,defaultPermissions,MODULES,parseCreci,validCreci,buildCreci};
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization'};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json',...cors}});
-const TABLES={agents:['name','creci','whatsapp','email','plan','verified'],cities:['name','uf'],districts:['city_id','name'],owners:['agent_id','name','phone','email','document','notes'],tenants:['agent_id','name','phone','email','document','notes'],properties:['agent_id','owner_id','tenant_id','city_id','district_id','title','type','purpose','price','city','district','address','zip','beds','baths','parking','area','condo_fee','iptu','due_day','description','authorized','status','confirmed_at','uf','address_number','complement','show_address','suites','area_total','features','payment_terms','guarantees','other_monthly'],leads:['property_id','agent_id','channel'],plans:['name','price_month','max_properties','highlights']};
+const TABLES={agents:['name','creci','whatsapp','email','plan','verified'],cities:['name','uf'],districts:['city_id','name'],owners:['agent_id','name','phone','email','document','notes'],tenants:['agent_id','name','phone','email','document','notes'],properties:['agent_id','owner_id','tenant_id','city_id','district_id','title','type','subtype','purpose','price','city','district','address','zip','beds','baths','parking','area','condo_fee','iptu','due_day','description','authorized','status','confirmed_at','uf','address_number','complement','show_address','suites','area_total','features','payment_terms','guarantees','other_monthly'],leads:['property_id','agent_id','channel'],plans:['name','price_month','max_properties','highlights']};
 // Modulo de gestao de alugueis do Imovia (P0). Inserido no Worker imovia-api.
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const parseDate = (s) => { const [y, m, d] = String(s).slice(0, 10).split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)); };
@@ -811,6 +811,9 @@ export default { async fetch(req,env){
    if(body.purpose==='Locação'&&!String(Array.isArray(body.guarantees)?body.guarantees.join(', '):body.guarantees||'').trim())faltando.push('garantia aceita na locação');
    if(faltando.length)return json({error:'Complete antes de publicar: '+faltando.join(', ')+'.',code:'property_invalid',fields:faltando},400);
    for(const k of ['features','payment_terms','guarantees'])if(Array.isArray(body[k]))body[k]=body[k].map(v=>String(v).trim()).filter(Boolean).join(', ');
+   body.title=String(body.title).trim().slice(0,90);
+   if(body.description)body.description=String(body.description).slice(0,6000);
+   body.subtype=body.subtype?String(body.subtype).trim().slice(0,60):null;
    body.show_address=Number(body.show_address)?1:0;
    body.monthly_total=body.purpose==='Locação'?Number(body.price||0)+Number(body.condo_fee||0)+Number(body.iptu||0)+Number(body.other_monthly||0):null;
    req=new Request(req,{body:JSON.stringify(body),headers:{'Content-Type':'application/json',Authorization:req.headers.get('Authorization')||''}});

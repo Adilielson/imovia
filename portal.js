@@ -37,7 +37,7 @@
   const c=city(p.cityId),d=district(p.districtId);
   const img='<img src="'+esc(photoFor(p,index))+'" alt="Foto de '+esc(p.name)+'" loading="lazy">';
   return '<article class="card publicCard"><button class="cardOpen" data-open="'+esc(p.id)+'" aria-label="Ver '+esc(p.name)+'"><div class="photo">'+img+'<span class="badge available"><i></i>'+esc(p.purpose)+'</span>'+(p.demo?'<span class="badge badgeDemo">Demonstração</span>':'')+'</div>'
-  +'<div class="cardbody"><small>'+esc(p.type)+' · '+esc(p.districtName||d?.name||'')+', '+esc(p.cityName||c?.name||'')+'</small><h3>'+esc(p.name)+'</h3>'
+  +'<div class="cardbody"><small>'+esc(p.type)+(p.subtype?' '+esc(String(p.subtype).toLowerCase()):'')+' · '+esc(p.districtName||d?.name||'')+', '+esc(p.cityName||c?.name||'')+'</small><h3>'+esc(p.name)+'</h3>'
   +specsHtml(p)
   +'<div class="price">'+money(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'</div>'
   +agentHtml(p)+'</div></button>'
@@ -60,7 +60,7 @@
   const c=city(p.cityId),d=district(p.districtId),dlg=$('#detail');
   dlg.innerHTML='<article class="detail"><button class="detailClose" aria-label="Fechar">×</button>'
   +'<img src="'+esc(photoFor(p))+'" alt="Foto de '+esc(p.name)+'">'
-  +'<div class="detailBody"><small>'+esc(p.type)+' · '+esc(p.purpose)+(p.demo?' · Demonstração':'')+'</small><h2>'+esc(p.name)+'</h2>'
+  +'<div class="detailBody"><small>'+esc(p.type)+(p.subtype?' '+esc(String(p.subtype).toLowerCase()):'')+' · '+esc(p.purpose)+(p.demo?' · Demonstração':'')+'</small><h2>'+esc(p.name)+'</h2>'
   +'<p>'+esc([p.showAddress&&p.address?[p.address,p.address_number].filter(Boolean).join(', '):'',p.districtName||d?.name||'',(p.cityName||c?.name||'')+(p.uf||c?.uf?' / '+(p.uf||c?.uf):'')].filter(Boolean).join(' · '))+'</p>'
   +specsHtml(p)
   +(p.features?'<p class="specs">'+String(p.features).split(',').map(f=>f.trim()).filter(Boolean).map(f=>'<span>'+esc(f)+'</span>').join('')+'</p>':'')
@@ -100,7 +100,7 @@
  render();
  fetch('https://imovia-api.adilielson.workers.dev/public/properties').then(r=>r.json()).then(rows=>{
   if(Array.isArray(rows)&&rows.length){
-   listings=rows.map(p=>({id:String(p.id),name:p.title,type:p.type,purpose:p.purpose,price:p.price,cityId:'',districtId:'',cityName:p.city,districtName:p.district,uf:p.uf,address:p.address,address_number:p.address_number,showAddress:Number(p.show_address),beds:p.beds,suites:p.suites,baths:p.baths,parking:p.parking,area:p.area,area_total:p.area_total,condo_fee:p.condo_fee,iptu:p.iptu,other_monthly:p.other_monthly,monthly_total:p.monthly_total,features:p.features,payment_terms:p.payment_terms,guarantees:p.guarantees,description:p.description,agent:p.agent,agentCreci:p.agent_creci,agentPhone:p.agent_whatsapp,agentPhoto:p.agent_photo_url?'https://imovia-api.adilielson.workers.dev'+p.agent_photo_url:null,cover:p.cover_photo?'https://imovia-api.adilielson.workers.dev'+p.cover_photo:null,img:'casa'}));
+   listings=rows.map(p=>({id:String(p.id),name:p.title,type:p.type,subtype:p.subtype,purpose:p.purpose,price:p.price,cityId:'',districtId:'',cityName:p.city,districtName:p.district,uf:p.uf,address:p.address,address_number:p.address_number,showAddress:Number(p.show_address),beds:p.beds,suites:p.suites,baths:p.baths,parking:p.parking,area:p.area,area_total:p.area_total,condo_fee:p.condo_fee,iptu:p.iptu,other_monthly:p.other_monthly,monthly_total:p.monthly_total,features:p.features,payment_terms:p.payment_terms,guarantees:p.guarantees,description:p.description,agent:p.agent,agentCreci:p.agent_creci,agentPhone:p.agent_whatsapp,agentPhoto:p.agent_photo_url?'https://imovia-api.adilielson.workers.dev'+p.agent_photo_url:null,cover:p.cover_photo?'https://imovia-api.adilielson.workers.dev'+p.cover_photo:null,img:'casa'}));
    render();
   }
  }).catch(()=>{});
