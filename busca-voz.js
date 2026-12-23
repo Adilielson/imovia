@@ -81,8 +81,8 @@
     if (q.city) chips.push({ key: 'city', label: q.city });
     if (q.district) chips.push({ key: 'district', label: q.district });
     if (q.beds) chips.push({ key: 'beds', label: q.beds + (q.beds==1?' quarto':' quartos') });
-    if (q.baths) chips.push({ key: 'baths', label: q.baths + ' banheiros' });
-    if (q.parking) chips.push({ key: 'parking', label: q.parking + ' vagas' });
+    if (q.baths) chips.push({ key: 'baths', label: q.baths + (q.baths==1?' banheiro':' banheiros') });
+    if (q.parking) chips.push({ key: 'parking', label: q.parking + (q.parking==1?' vaga':' vagas') });
     if (q.priceMax) chips.push({ key: 'priceMax', label: 'até ' + brl(q.priceMax) });
     if (q.priceMin) chips.push({ key: 'priceMin', label: 'a partir de ' + brl(q.priceMin) });
     if (q.furnished) chips.push({ key: 'furnished', label: 'mobiliado' });
@@ -640,7 +640,7 @@
     return '<article class="vozCard">' + (cover ? '<img src="' + esc(cover) + '" alt="">' : '<img alt="">') +
       '<div><h3>' + esc(p.title) + '</h3><div class="vozPrice">' + brl(p.price) + (rent ? ' /mês' : '') + '</div>' + total +
       '<p>' + esc([p.district, p.city].filter(Boolean).join(', ')) + '</p>' +
-      '<p>' + [p.beds ? p.beds + ' quartos' : '', p.area ? p.area + ' m²' : ''].filter(Boolean).join(' · ') + '</p>' +
+      '<p>' + [p.beds ? p.beds + (p.beds==1?' quarto':' quartos') : '', p.area ? p.area + ' m²' : ''].filter(Boolean).join(' · ') + '</p>' +
       '<div class="vozActions"><a class="vozOpen" href="' + esc(path) + '">Ver imóvel</a>' + whats + '</div></div></article>';
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
