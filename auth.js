@@ -36,22 +36,78 @@ const ENDERECOS_INTERNOS = [
   { arquivo: 'meus-imoveis.html', modulo: 'cadastro_imovel' },
   { arquivo: 'cadastro.html', modulo: 'cadastro_imovel', escrever: true }
 ];
+// Sessao persistente no aparelho: localStorage sobrevive ao fechar o
+// navegador e o app instalado. sessionStorage morria junto com a aba,
+// que era a causa de nao ficar logado. A sessao antiga da aba e migrada
+// uma vez, para ninguem precisar entrar de novo na atualizacao.
+const CHAVE_SESSAO = 'imobri.session.v2';
+const CHAVE_USUARIO = 'imobri.user.v3';
+const CHAVE_VENCIMENTO = 'imobri.session.expires.v2';
+function guardarSessao(token, user, expiresAt) {
+  try {
+    if (token) localStorage.setItem(CHAVE_SESSAO, token);
+    if (user) localStorage.setItem(CHAVE_USUARIO, JSON.stringify(user));
+    if (expiresAt) localStorage.setItem(CHAVE_VENCIMENTO, expiresAt);
+  } catch (e) {}
+}
+function migrarSessaoAntiga() {
+  try {
+    if (!localStorage.getItem(CHAVE_SESSAO)) {
+      const antiga = sessionStorage.getItem('imovia.session.v1');
+      const usuarioAntigo = sessionStorage.getItem('imovia.user.v2');
+      if (antiga) {
+        localStorage.setItem(CHAVE_SESSAO, antiga);
+        if (usuarioAntigo) localStorage.setItem(CHAVE_USUARIO, usuarioAntigo);
+      }
+    }
+    sessionStorage.removeItem('imovia.session.v1');
+    sessionStorage.removeItem('imovia.user.v2');
+  } catch (e) {}
+}
+migrarSessaoAntiga();
 const ImoviaAuth = {
-  token() { return sessionStorage.getItem('imovia.session.v1') || ''; },
-  user() { try { return JSON.parse(sessionStorage.getItem('imovia.user.v2') || 'null'); } catch (e) { return null; } },
+  token() { try { return localStorage.getItem(CHAVE_SESSAO) || ''; } catch (e) { return ''; } },
+  user() { try { return JSON.parse(localStorage.getItem(CHAVE_USUARIO) || 'null'); } catch (e) { return null; } },
+  expiresAt() { try { return localStorage.getItem(CHAVE_VENCIMENTO) || ''; } catch (e) { return ''; } },
+  destino() { return this.liberado() ? 'index.html' : (this.cliente() ? 'cliente.html' : 'portal.html'); },
   save(data) {
-    sessionStorage.setItem('imovia.session.v1', data.session_token || '');
-    sessionStorage.setItem('imovia.user.v2', JSON.stringify(data.user || null));
-    localStorage.removeItem('imovia.user.v1');
+    guardarSessao(data.session_token || '', data.user || null, data.expires_at || '');
+    try { localStorage.removeItem('imovia.user.v1'); } catch (e) {}
   },
-  clear() { sessionStorage.removeItem('imovia.session.v1'); sessionStorage.removeItem('imovia.user.v2'); },
+  saveUser(user, expiresAt) { guardarSessao('', user, expiresAt || ''); },
+  clear() {
+    try {
+      localStorage.removeItem(CHAVE_SESSAO);
+      localStorage.removeItem(CHAVE_USUARIO);
+      localStorage.removeItem(CHAVE_VENCIMENTO);
+      sessionStorage.removeItem('imovia.session.v1');
+      sessionStorage.removeItem('imovia.user.v2');
+    } catch (e) {}
+  },
+  // Restaura e renova a sessao ao abrir qualquer tela: confirma na API,
+  // atualiza papel e vencimento e, se a sessao venceu ou foi revogada,
+  // limpa o aparelho. Nao bloqueia a vitrine para visitante.
+  async restaurar() {
+    if (!this.token()) return null;
+    try {
+      const r = await fetch(IMOVIA_API + '/auth/me', { headers: this.headers() });
+      if (r.status === 401) { this.clear(); this.applyMenu(); return null; }
+      const data = await r.json().catch(() => ({}));
+      if (r.ok && data.user) {
+        this.saveUser(data.user, data.expires_at || '');
+        this.applyMenu();
+        return data.user;
+      }
+    } catch (e) { /* sem rede: mantem a sessao guardada para tentar depois */ }
+    return this.user();
+  },
   liberado() { const u = this.user(); return !!(u && PAPEIS_LIBERADOS.includes(u.role)); },
   cliente() { const u = this.user(); return !!(u && this.token() && (u.role === 'cliente' || u.role === 'pendente')); },
   headers(extra) { const h = { ...(extra || {}) }; if (this.token()) h.Authorization = 'Bearer ' + this.token(); return h; },
   async fetch(path, options) {
     const o = options || {};
     const r = await fetch(IMOVIA_API + path, { ...o, headers: this.headers(o.headers) });
-    if (r.status === 401) { this.clear(); location.href = 'login.html'; throw new Error('Sessão expirada. Entre novamente.'); }
+    if (r.status === 401) { this.clear(); location.href = 'login.html?sessao=expirada'; throw new Error('Sua sessão venceu. Entre novamente.'); }
     if (r.status === 403) { this.denied(); }
     return r;
   },
@@ -121,7 +177,7 @@ const ImoviaAuth = {
   // qualquer coisa: pendente ve o aviso, liberado sem o modulo ve o
   // acesso negado, liberado com o modulo entra normalmente.
   guard(modulo, escrever) {
-    if (!this.token()) { location.href = 'login.html'; return false; }
+    if (!this.token()) { location.href = 'login.html?sessao=expirada'; return false; }
     if (!this.liberado()) this.avisoPendente();
     else this.telaDeEspera('Conferindo seu acesso', 'Um instante, estamos confirmando sua liberação.', false);
     this.conferir(modulo, escrever);
@@ -130,11 +186,11 @@ const ImoviaAuth = {
   async conferir(modulo, escrever) {
     try {
       const r = await fetch(IMOVIA_API + '/auth/me', { headers: this.headers() });
-      if (r.status === 401) { this.clear(); location.href = 'login.html'; return; }
+      if (r.status === 401) { this.clear(); location.href = 'login.html?sessao=expirada'; return; }
       const data = await r.json().catch(() => ({}));
       if (!r.ok || !data.user) throw new Error('conferencia falhou');
       const atual = this.user() || {};
-      sessionStorage.setItem('imovia.user.v2', JSON.stringify(data.user));
+      this.saveUser(data.user, data.expires_at || '');
       if (!PAPEIS_LIBERADOS.includes(data.user.role)) { this.avisoPendente(); return; }
       if (!podeAcessar(data.user, modulo, escrever)) { this.avisoNegado(); return; }
       this.liberarTela();
@@ -186,8 +242,9 @@ if (typeof window !== 'undefined') {
   // Aplica ja no que estiver na tela e de novo quando a pagina terminar,
   // para o menu do celular nascer sem item interno para visitante.
   ImoviaAuth.applyMenu();
-  document.addEventListener('DOMContentLoaded', () => ImoviaAuth.applyMenu());
+  document.addEventListener('DOMContentLoaded', () => { ImoviaAuth.applyMenu(); ImoviaAuth.restaurar(); });
+  if (document.readyState !== 'loading') ImoviaAuth.restaurar();
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { PAPEIS_LIBERADOS, permissoesDoUsuario, podeAcessar, ENDERECOS_INTERNOS };
+  module.exports = { PAPEIS_LIBERADOS, permissoesDoUsuario, podeAcessar, ENDERECOS_INTERNOS, CHAVE_SESSAO, CHAVE_USUARIO, CHAVE_VENCIMENTO };
 }

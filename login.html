@@ -37,8 +37,17 @@ async function onCredential(response){
  }catch(e){ status.textContent='Não consegui entrar agora. Tente de novo.'; }
 }
 document.getElementById('sairConta').addEventListener('click',()=>ImoviaAuth.logout());
-if(ImoviaAuth.cliente()){
- document.getElementById('avisoPendente').hidden=false;
+if(new URLSearchParams(location.search).get('sessao')==='expirada'&&!ImoviaAuth.token()){
+ document.getElementById('status').textContent='Sua sessão venceu ou foi encerrada. Entre novamente para continuar de onde parou.';
+}
+if(ImoviaAuth.token()&&ImoviaAuth.user()){
+ // Ja esta logado neste aparelho: nao pede Google de novo.
+ const voltar=new URLSearchParams(location.search).get('voltar');
+ document.getElementById('status').textContent='Você já está logado neste aparelho. Abrindo...';
+ ImoviaAuth.restaurar().then(u=>{
+  if(!u){document.getElementById('status').textContent='Sua sessão venceu ou foi encerrada. Entre novamente para continuar.';return;}
+  location.href=ImoviaAuth.liberado()?'index.html':(voltar&&voltar.startsWith('/')?voltar:'cliente.html');
+ });
  document.getElementById('googleBtn').style.display='none';
 }
 window.onload=()=>{
