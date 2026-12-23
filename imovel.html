@@ -185,7 +185,7 @@ dialog.lightbox::backdrop{background:rgba(0,25,18,.88)}
        +(i===mosaicPhotos.length-1&&photos.length>5?'<span class="moreBadge">+'+(photos.length-5)+'</span>':'')
        +(i===0?'<span class="photoCount">'+photos.length+' foto(s)</span>':'')+'</button>').join('')
      +'</section>':'<section class="cardBox stateBox"><h2>Sem fotos ainda</h2><p>O corretor ainda não subiu fotos deste imóvel.</p></section>';
-   const specs=[p.beds?p.beds+' quartos':'',p.suites?p.suites+' suítes':'',p.baths?p.baths+' banheiros':'',p.parking?p.parking+' vagas':'',p.area?p.area+' m² úteis':'',p.area_total?p.area_total+' m² totais':''].filter(Boolean);
+   const specs=[p.beds?p.beds+(p.beds==1?' quarto':' quartos'):'',p.suites?p.suites+(p.suites==1?' suíte':' suítes'):'',p.baths?p.baths+(p.baths==1?' banheiro':' banheiros'):'',p.parking?p.parking+(p.parking==1?' vaga':' vagas'):'',p.area?p.area+' m² úteis':'',p.area_total?p.area_total+' m² totais':''].filter(Boolean);
    const feats=String(p.features||'').split(',').map(x=>x.trim()).filter(Boolean);
    const vals='<div><span>'+(rent?'Aluguel':'Preço')+'</span><strong>'+money(p.price)+(rent?'/mês':'')+'</strong></div>'
      +(p.condo_fee?'<div><span>Condomínio</span><strong>'+money(p.condo_fee)+'/mês</strong></div>':'')

@@ -15,7 +15,7 @@
  };
  const inicial=n=>(String(n||'?').trim()[0]||'?').toUpperCase();
  const agentHtml=(p,extra='')=>'<p class="agent">'+(p.agentPhoto?'<img class="agentAvatar" src="'+esc(p.agentPhoto)+'" alt="Foto de '+esc(p.agent||'corretor')+'" loading="lazy">':'<span class="agentAvatar agentInicial" aria-hidden="true">'+esc(inicial(p.agent))+'</span>')+'<span>'+esc(p.agent||'Corretor responsável')+extra+'<br><span>'+esc(p.agentCreci||'CRECI ainda não informado')+'</span></span></p>';
- const specsHtml=p=>'<p class="specs">'+[p.beds?p.beds+' quartos':'',p.suites?p.suites+' suítes':'',p.baths?p.baths+' banhos':'',p.parking?p.parking+' vagas':'',p.area?p.area+' m² úteis':'',p.area_total?p.area_total+' m² totais':''].filter(Boolean).map(s=>'<span>'+esc(s)+'</span>').join('')+'</p>';
+ const specsHtml=p=>'<p class="specs">'+[p.beds?p.beds+(p.beds==1?' quarto':' quartos'):'',p.suites?p.suites+(p.suites==1?' suíte':' suítes'):'',p.baths?p.baths+(p.baths==1?' banho':' banhos'):'',p.parking?p.parking+(p.parking==1?' vaga':' vagas'):'',p.area?p.area+' m² úteis':'',p.area_total?p.area_total+' m² totais':''].filter(Boolean).map(s=>'<span>'+esc(s)+'</span>').join('')+'</p>';
 
  const slugify=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
  const typePluralSlug=t=>{const b=slugify(t||'imovel');const map={'sala-comercial':'salas-comerciais','casa':'casas','apartamento':'apartamentos','kitnet':'kitnets','terreno':'terrenos','lote':'lotes','galpao':'galpoes','loja':'lojas','cobertura':'coberturas','sobrado':'sobrados','chacara':'chacaras','sitio':'sitios','fazenda':'fazendas'};return map[b]||(b.endsWith('s')?b:b+'s');};
@@ -113,7 +113,7 @@
   const c=city(p.cityId),d=district(p.districtId);
   const img='<img src="'+esc(photoFor(p,index))+'" alt="Foto de '+esc(p.name)+'" loading="lazy" decoding="async" width="800" height="540">';
   return '<article class="card publicCard"><a class="cardOpen" href="'+esc(propertyPathOf(p))+'" aria-label="Ver '+esc(p.name)+'"><div class="photo">'+img+'<span class="badge available"><i></i>'+esc(p.purpose)+'</span>'+(p.demo?'<span class="badge badgeDemo">Demonstração</span>':'')+'</div>'
-  +'<div class="cardbody"><small>'+esc(p.type)+(p.subtype?' '+esc(String(p.subtype).toLowerCase()):'')+' · '+esc(p.districtName||d?.name||'')+', '+esc(p.cityName||c?.name||'')+'</small><h3>'+esc(p.name)+'</h3>'
+  +'<div class="cardbody"><small>'+esc(p.type)+(p.subtype&&String(p.subtype).toLowerCase()!==String(p.type||'').toLowerCase()?' '+esc(String(p.subtype).toLowerCase()):'')+' · '+esc(p.districtName||d?.name||'')+', '+esc(p.cityName||c?.name||'')+'</small><h3>'+esc(p.name)+'</h3>'
   +specsHtml(p)
   +'<div class="price">'+money(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'</div>'
   +agentHtml(p)+'</div></a>'
