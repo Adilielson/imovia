@@ -20,7 +20,7 @@
 <meta name="twitter:description" content="Eu visito, fotografo e avalio seu imóvel. Divulgação no portal Imobri após autorização assinada.">
 <meta name="twitter:image" content="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&h=630&q=80">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/imobri_app_verde.svg">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="preconnect" href="https://images.unsplash.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -143,7 +143,7 @@ footer img{width:126px;height:auto;margin-bottom:14px}footer p{max-width:620px;m
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{animation:none!important;transition:none!important}.revela{opacity:1;transform:none}}
 .nomeCorretor{font-size:clamp(30px,4vw,46px);line-height:1.05;letter-spacing:-.03em;font-weight:800;margin:22px 0 0}.nomeCorretor small{display:block;font-size:clamp(17px,2vw,22px);letter-spacing:0;color:var(--lima);margin-top:8px}.identidadeForm{margin:0 0 18px;padding:14px 16px;border-radius:18px;background:#edf4ef;font-weight:800}.identidadeForm small{display:block;color:var(--verde);font-size:15px;margin-top:2px}
 </style>
-</head>
+<link rel="manifest" href="manifest.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"></head>
 <body>
 <header class="topo" id="topo">
   <div class="wrap topoInner">
@@ -532,5 +532,5 @@ footer img{width:126px;height:auto;margin-bottom:14px}footer p{max-width:620px;m
   });
 })();
 </script>
-</body>
+<script src="pwa.js"></script><script src="voltar.js"></script></body>
 </html>
