@@ -174,6 +174,8 @@
   var MIC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M12 19v3"/></svg>';
   var SPARK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8Z"/><path d="M19 15l.9 3.1L23 19l-3.1.9L19 23l-.9-3.1L15 19l3.1-.9Z"/></svg>';
   var css = [
+    '.heroInner h1{margin:0 auto 28px!important;line-height:1.08!important;padding-bottom:6px}',
+    '.vozHost{margin:0 auto 22px}',
     '.vozPill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.94);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.7);border-radius:999px;padding:8px 8px 8px 22px;box-shadow:0 22px 50px rgba(0,44,34,.35);max-width:760px;margin:0 auto;font-family:Manrope,system-ui,sans-serif}',
     '.vozPill .vozSpark{flex:0 0 auto;width:24px;height:24px;color:#005540}',
     '.vozInput{flex:1;min-width:0;border:0;background:transparent;font:500 18px Manrope,system-ui,sans-serif;color:#123;padding:14px 6px;outline:none}',
@@ -280,7 +282,7 @@
     var hero = document.querySelector('.heroInner');
     var host;
     if (hero) {
-      host = document.createElement('div');
+      host = document.createElement('div'); host.className='vozHost';
       host.innerHTML = pillHTML() + '<div class="vozOut"></div>';
       var form = hero.querySelector('#searchForm');
       hero.insertBefore(host, form);
