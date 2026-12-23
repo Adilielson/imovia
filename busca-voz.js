@@ -80,7 +80,7 @@
     if (q.type) chips.push({ key: 'type', label: q.type });
     if (q.city) chips.push({ key: 'city', label: q.city });
     if (q.district) chips.push({ key: 'district', label: q.district });
-    if (q.beds) chips.push({ key: 'beds', label: q.beds + ' quartos' });
+    if (q.beds) chips.push({ key: 'beds', label: q.beds + (q.beds==1?' quarto':' quartos') });
     if (q.baths) chips.push({ key: 'baths', label: q.baths + ' banheiros' });
     if (q.parking) chips.push({ key: 'parking', label: q.parking + ' vagas' });
     if (q.priceMax) chips.push({ key: 'priceMax', label: 'até ' + brl(q.priceMax) });
