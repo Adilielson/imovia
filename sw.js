@@ -1,4 +1,4 @@
-const CACHE='imobri-shell-v14';
+const CACHE='imobri-shell-v15';
 const SHELL=['.','index.html','style.css','forms.css','mercado.css','insights.css','seed.js','repo.js','mercado.js','portais.js','insights.js','app.js','forms.js','manifest.webmanifest','cadastro.html','meus-imoveis.html','perfil.html','usuarios.html','login.html','portal.html','imovel.html','alugueis.html','auth.js','cliente.html','cliente.js','anuncie-gratis.html','menu-mobile.js','busca-voz.js','imobri-ui.css','favicon.svg','assets/imobri_horizontal_principal.svg','assets/imobri_app_verde.svg','assets/skyline.svg'];
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting()));
