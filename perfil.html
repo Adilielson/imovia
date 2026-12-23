@@ -25,7 +25,7 @@
 .anuncioPreview .agent{display:flex;gap:12px;align-items:center;border-top:0;margin-top:0;padding-top:0}
 @media(max-width:820px){.perfilGrid{grid-template-columns:1fr}.formGrid{grid-template-columns:1fr}.creciLinha{grid-template-columns:1fr 92px 112px}}
 </style><link rel="stylesheet" href="imobri-ui.css"></head>
-<body class="interna"><script src="auth.js"></script><script>ImoviaAuth.guard();</script>
+<body class="interna"><script src="auth.js"></script><script>ImoviaAuth.guard('perfil_corretor');</script>
 <header class="top"><div class="bar"><a class="brand" href="portal.html" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
 <nav aria-label="Navegação"><a href="portal.html">Vitrine</a><a href="meus-imoveis.html" data-module="cadastro_imovel">Meus imóveis</a><a href="cadastro.html" data-module="cadastro_imovel">Anunciar imóvel</a><a href="perfil.html" aria-current="page">Meu perfil</a><a href="usuarios.html" data-module="usuarios">Usuários</a><a href="index.html">Painel</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
 <main><section class="hero" style="max-width:980px">
