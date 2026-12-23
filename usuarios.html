@@ -35,6 +35,12 @@
 <div id="lista"><p class="muted">Carregando usuários…</p></div>
 </section>
 <section class="head" style="margin-top:34px">
+<p class="eyebrow">Proprietários interessados</p>
+<h2>Quem pediu para anunciar grátis.</h2>
+<p class="sub">Leads da página de captura de proprietários, com cidade, bairro, tipo do imóvel, finalidade e origem da campanha. Chame no WhatsApp e ajude a completar o anúncio com fotos.</p>
+</section>
+<section class="card"><div id="listaProprietarios"><p class="muted">Carregando proprietários…</p></div></section>
+<section class="head" style="margin-top:34px">
 <p class="eyebrow">Corretores cadastrados</p>
 <h2>Foto e CRECI de cada corretor.</h2>
 <p class="sub">Como administrador, você vê e edita a foto, o número do CRECI, o WhatsApp e o e mail de contato de qualquer corretor. É isso que aparece nos anúncios dele na vitrine.</p>
@@ -205,6 +211,27 @@ async function salvarCorretor(id,btn){
   }catch(e){aviso(e.message,false);btn.disabled=false;renderCorretores();}
 }
 
+function campanhaTexto(v){
+  let c={};
+  try{c=typeof v==='string'?JSON.parse(v||'{}'):(v||{});}catch(e){c={};}
+  const partes=[c.utm_source,c.utm_medium,c.utm_campaign].filter(Boolean);
+  return partes.length?partes.join(' · '):'sem parâmetros de campanha';
+}
+function renderProprietarios(leads){
+  const box=document.getElementById('listaProprietarios');
+  if(!leads||!leads.length){box.innerHTML='<p class="muted">Nenhum proprietário captado ainda. Quando alguém enviar o formulário da página de anúncio grátis, aparece aqui.</p>';return;}
+  box.innerHTML=leads.map(l=>{
+    const fone=String(l.phone||'').replace(/\D/g,'');
+    const preco=l.desired_price?Number(l.desired_price).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}):'preço não informado';
+    const msg=encodeURIComponent('Olá, '+String(l.name||'').split(' ')[0]+'. Recebi seu cadastro no Imobri para anunciar seu imóvel. Posso te ajudar a completar o anúncio com fotos?');
+    return '<article class="userCard"><div class="userHead"><div><h3>'+esc(l.name||'Sem nome')+'</h3>'
+      +'<div class="muted">'+esc(l.property_type||'Imóvel')+' para '+esc(l.purpose==='Locação'?'alugar':'vender')+' · '+esc(l.district||'')+', '+esc(l.city||'')+' · '+esc(preco)+'</div>'
+      +'<div class="muted">Origem: '+esc(l.origin||'anuncie_gratis')+' · Campanha: '+esc(campanhaTexto(l.campaign_params||l.campaign))+' · '+esc(dataHora(l.created_at))+'</div></div>'
+      +'<span class="badge">'+esc(l.status||'novo')+'</span></div>'
+      +(fone?'<p><a class="primary" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+fone+'?text='+msg+'">Chamar no WhatsApp</a></p>':'')
+      +'</article>';
+  }).join('');
+}
 async function carregar(){
   const eu=ImoviaAuth.user()||{};
   if(eu.role!=='administrador'){
@@ -212,14 +239,14 @@ async function carregar(){
     return;
   }
   try{
-    const [ru,ra]=await Promise.all([ImoviaAuth.fetch('/admin/users'),ImoviaAuth.fetch('/admin/agents')]);
+    const [ru,ra,rl]=await Promise.all([ImoviaAuth.fetch('/admin/users'),ImoviaAuth.fetch('/admin/agents'),ImoviaAuth.fetch('/admin/client-activity')]);
     if(ru.status===403||ra.status===403){
       document.getElementById('lista').innerHTML='<p><strong>Acesso negado.</strong> A tela de usuários é só do administrador.</p>';
       return;
     }
-    const du=await ru.json(),da=await ra.json();
+    const du=await ru.json(),da=await ra.json(),dl=await rl.json().catch(()=>({}));
     usuarios=du.users||[];modulos=du.modules||[];corretores=da.agents||[];
-    render();renderCorretores();
+    render();renderCorretores();renderProprietarios(dl.owner_leads||[]);
   }catch(e){
     document.getElementById('lista').innerHTML='<p>Não foi possível carregar os usuários. Confira a conexão e recarregue a página.</p>';
   }
