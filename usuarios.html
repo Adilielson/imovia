@@ -25,7 +25,7 @@
 <section class="head">
 <p class="eyebrow">Usuários e permissões</p>
 <h1>Quem entra, com qual papel e em quais módulos.</h1>
-<p class="sub">Usuário novo entra pendente e só acessa depois que você liberar aqui. O papel traz o acesso padrão de cada módulo e você ajusta pessoa por pessoa: sem acesso, só ver, ou ver, criar e editar.</p>
+<p class="sub">Quem entra com Google nasce cliente, com área própria e sem painel. Para virar equipe, você libera aqui como corretor, secretaria ou financeiro. Clientes ficam separados da equipe nesta tela.</p>
 </section>
 <div id="msg" aria-live="polite"></div>
 <section class="card">
@@ -42,7 +42,7 @@
 <section class="card"><div id="listaCorretores"><p class="muted">Carregando corretores…</p></div></section>
 </main>
 <script>
-const PAPEIS=[['pendente','Pendente, aguardando liberação'],['administrador','Administrador'],['corretor','Corretor'],['secretaria','Secretaria'],['financeiro','Financeiro']];
+const PAPEIS=[['cliente','Cliente, área do cliente'],['administrador','Administrador'],['corretor','Corretor'],['secretaria','Secretaria'],['financeiro','Financeiro']];
 const NIVEIS=[['sem_acesso','Sem acesso'],['ver','Só ver'],['editar','Ver, criar e editar']];
 let usuarios=[],corretores=[],modulos=[];
 const esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -61,15 +61,17 @@ function render(){
   const visiveis=usuarios.filter(u=>!q||String(u.name||'').toLowerCase().includes(q)||String(u.email||'').toLowerCase().includes(q));
   const box=document.getElementById('lista');
   if(!visiveis.length){box.innerHTML='<p class="muted">Nenhum usuário encontrado.</p>';return;}
-  box.innerHTML=visiveis.map(u=>{
-    const pendente=u.role==='pendente';
+  const equipe=visiveis.filter(u=>u.role!=='cliente'&&u.role!=='pendente');
+  const clientes=visiveis.filter(u=>u.role==='cliente'||u.role==='pendente');
+  const cartao=u=>{
+    const pendente=u.role==='cliente'||u.role==='pendente';
     const admin=u.role==='administrador';
     return '<article class="userCard'+(pendente?' pendente':'')+'" data-user="'+u.id+'">'
     +'<div class="userHead">'+(u.picture?'<img src="'+esc(u.picture)+'" alt="">':'')
     +'<div><h3>'+esc(u.name||'Sem nome')+'</h3><div class="muted">'+esc(u.email)+'</div>'
     +'<div class="muted">Último acesso: '+esc(dataHora(u.last_login_at))+'</div></div>'
     +'<span class="badge'+(pendente?' alerta':'')+'">'+esc(papelNome(u.role))+'</span></div>'
-    +(pendente?'<p><strong>Aguardando liberação.</strong> Escolha o papel e os módulos e toque em salvar para liberar o acesso.</p>':'')
+    +(pendente?'<p><strong>Cliente.</strong> Vê imóveis, favorita, agenda visita e envia proposta na área dele, sem painel. Para virar equipe, escolha o papel e salve.</p>':'')
     +'<div class="filters"><label>Papel<select data-campo="role">'
     +PAPEIS.map(p=>'<option value="'+p[0]+'"'+(u.role===p[0]?' selected':'')+'>'+p[1]+'</option>').join('')
     +'</select></label>'
@@ -84,7 +86,9 @@ function render(){
       +'</div><p class="muted">O módulo Usuários é só do administrador.</p>')
     +'<button class="primary big" type="button" data-salvar="'+u.id+'">Salvar acesso de '+esc(u.name||u.email)+'</button>'
     +'</article>';
-  }).join('');
+  };
+  box.innerHTML='<h2>Equipe liberada</h2>'+(equipe.length?equipe.map(cartao).join(''):'<p class="muted">Nenhuma pessoa da equipe encontrada.</p>')
+    +'<h2 style="margin-top:28px">Clientes</h2>'+(clientes.length?clientes.map(cartao).join(''):'<p class="muted">Nenhum cliente encontrado.</p>');
   box.querySelectorAll('[data-user]').forEach(card=>{
     const papel=card.querySelector('[data-campo="role"]');
     const agente=card.querySelector('[data-agente]');
