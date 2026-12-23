@@ -25,7 +25,7 @@
 <section class="head">
 <p class="eyebrow">Usuários e permissões</p>
 <h1>Quem entra, com qual papel e em quais módulos.</h1>
-<p class="sub">Quem entra com Google nasce cliente, com área própria e sem painel. Para virar equipe, você libera aqui como corretor, secretaria ou financeiro. Clientes ficam separados da equipe nesta tela.</p>
+<p class="sub">Quem entra com Google nasce cliente, com área própria e sem painel. Para cadastrar um secretário, mande o link <strong>imobri.com.br/cadastro.html</strong> para a pessoa entrar com Google. Depois ela aparece aqui em Clientes aguardando liberação e você libera como Secretário em um clique, já com as permissões padrão da rotina. Ajuste fino por módulo e revogação ficam no cartão da pessoa.</p>
 </section>
 <div id="msg" aria-live="polite"></div>
 <section class="card">
@@ -48,7 +48,7 @@
 <section class="card"><div id="listaCorretores"><p class="muted">Carregando corretores…</p></div></section>
 </main>
 <script>
-const PAPEIS=[['cliente','Cliente, área do cliente'],['administrador','Administrador'],['corretor','Corretor'],['secretaria','Secretaria'],['financeiro','Financeiro']];
+const PAPEIS=[['cliente','Cliente, área do cliente'],['administrador','Administrador'],['corretor','Corretor'],['secretaria','Secretário'],['financeiro','Financeiro']];
 const NIVEIS=[['sem_acesso','Sem acesso'],['ver','Só ver'],['editar','Ver, criar e editar']];
 let usuarios=[],corretores=[],modulos=[];
 const esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -67,7 +67,9 @@ function render(){
   const visiveis=usuarios.filter(u=>!q||String(u.name||'').toLowerCase().includes(q)||String(u.email||'').toLowerCase().includes(q));
   const box=document.getElementById('lista');
   if(!visiveis.length){box.innerHTML='<p class="muted">Nenhum usuário encontrado.</p>';return;}
-  const equipe=visiveis.filter(u=>u.role!=='cliente'&&u.role!=='pendente');
+  const administradores=visiveis.filter(u=>u.role==='administrador');
+  const secretarios=visiveis.filter(u=>u.role==='secretaria');
+  const equipe=visiveis.filter(u=>!['cliente','pendente','administrador','secretaria'].includes(u.role));
   const clientes=visiveis.filter(u=>u.role==='cliente'||u.role==='pendente');
   const cartao=u=>{
     const pendente=u.role==='cliente'||u.role==='pendente';
@@ -90,11 +92,17 @@ function render(){
         +NIVEIS.map(n=>'<option value="'+n[0]+'"'+((u.permissions||{})[m.key]===n[0]?' selected':'')+'>'+n[1]+'</option>').join('')
         +'</select></label>').join('')
       +'</div><p class="muted">O módulo Usuários é só do administrador.</p>')
+    +(pendente?'<button class="primary big" type="button" data-secretario="'+u.id+'">Liberar '+esc(u.name||u.email)+' como Secretário</button>'
+      +'<p class="muted">Permissões padrão: imóveis com fotos, proprietários, inquilinos, leads, visitas, documentos e aluguéis no operacional. Sem excluir, sem planos e cobrança, sem configurações e sem gerenciar usuários.</p>':'')
+    +(u.role==='secretaria'?'<button type="button" data-revogar="'+u.id+'">Revogar Secretário, voltar a cliente</button>':'')
     +'<button class="primary big" type="button" data-salvar="'+u.id+'">Salvar acesso de '+esc(u.name||u.email)+'</button>'
     +'</article>';
   };
-  box.innerHTML='<h2>Equipe liberada</h2>'+(equipe.length?equipe.map(cartao).join(''):'<p class="muted">Nenhuma pessoa da equipe encontrada.</p>')
-    +'<h2 style="margin-top:28px">Clientes</h2>'+(clientes.length?clientes.map(cartao).join(''):'<p class="muted">Nenhum cliente encontrado.</p>');
+  const secao=(titulo,lista,vazio)=>'<h2 style="margin-top:28px">'+titulo+'</h2>'+(lista.length?lista.map(cartao).join(''):'<p class="muted">'+vazio+'</p>');
+  box.innerHTML=secao('Clientes aguardando liberação',clientes,'Nenhum cliente aguardando liberação. Quem entrar pelo cadastro com Google aparece aqui.')
+    +secao('Secretários',secretarios,'Nenhum secretário liberado ainda.')
+    +secao('Administradores',administradores,'Nenhum administrador encontrado.')
+    +secao('Outra equipe',equipe,'Nenhuma outra pessoa da equipe encontrada.');
   box.querySelectorAll('[data-user]').forEach(card=>{
     const papel=card.querySelector('[data-campo="role"]');
     const agente=card.querySelector('[data-agente]');
@@ -102,6 +110,32 @@ function render(){
     papel.addEventListener('change',sync);sync();
   });
   box.querySelectorAll('[data-salvar]').forEach(btn=>btn.addEventListener('click',()=>salvar(Number(btn.dataset.salvar),btn)));
+  box.querySelectorAll('[data-secretario]').forEach(btn=>btn.addEventListener('click',()=>liberarSecretario(Number(btn.dataset.secretario),btn)));
+  box.querySelectorAll('[data-revogar]').forEach(btn=>btn.addEventListener('click',()=>revogarSecretario(Number(btn.dataset.revogar),btn)));
+}
+async function trocarPapel(id,body,btn,confirmacao,sucesso){
+  const u=usuarios.find(x=>Number(x.id)===id);
+  if(!confirm(confirmacao.replace('{nome}',u.name||u.email)))return;
+  btn.disabled=true;
+  try{
+    const r=await ImoviaAuth.fetch('/admin/users/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(data.error||'Não foi possível salvar. Tente de novo.');
+    const i=usuarios.findIndex(x=>Number(x.id)===id);
+    if(i>=0)usuarios[i]=data.user;
+    render();
+    aviso(sucesso.replace('{nome}',data.user.name||data.user.email),true);
+  }catch(e){aviso(e.message||'Não foi possível salvar. Tente de novo.',false);render();}
+}
+function liberarSecretario(id,btn){
+  trocarPapel(id,{role:'secretaria',preset:true,agent_id:null},btn,
+    'Liberar {nome} como Secretário, com as permissões padrão da rotina?',
+    '{nome} liberado como Secretário. Já pode entrar no painel com a rotina operacional.');
+}
+function revogarSecretario(id,btn){
+  trocarPapel(id,{role:'cliente',agent_id:null},btn,
+    'Revogar o acesso de Secretário de {nome} e voltar a cliente? As sessões abertas dela serão encerradas.',
+    'Acesso de {nome} revogado. Voltou a cliente, sem painel.');
 }
 async function salvar(id,btn){
   const card=document.querySelector('[data-user="'+id+'"]');
