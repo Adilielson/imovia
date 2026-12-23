@@ -6,14 +6,14 @@
 <body class="interna"><header class="top"><div class="bar"><a class="brand" href="portal.html"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
 <nav><a href="portal.html">Imóveis</a></nav></div></header>
 <main><section class="hero" style="max-width:560px;margin:auto;text-align:center">
-<img class="loginLogo" src="assets/imobri_vertical_principal.svg" alt="Imobri"><p class="eyebrow">Área do corretor</p><h1>Entre com sua conta Google</h1>
-<p class="heroSub" style="margin-inline:auto">Sem senha nova. Seu acesso fica protegido pela sua conta Google.</p>
+<img class="loginLogo" src="assets/imobri_vertical_principal.svg" alt="Imobri"><p class="eyebrow">Minha área e equipe</p><h1>Entre com sua conta Google</h1>
+<p class="heroSub" style="margin-inline:auto">Sem senha nova. Quem busca imóvel ganha a área do cliente com favoritos, alertas, visitas e propostas. A equipe liberada entra no painel.</p>
 <div id="googleBtn" style="display:flex;justify-content:center;margin-top:28px;min-height:44px"></div>
 <p id="status" role="status" style="margin-top:18px;color:var(--muted)"></p>
 <div id="avisoPendente" hidden style="margin-top:22px;background:rgba(0,85,64,.07);border:1px solid rgba(0,85,64,.25);border-radius:20px;padding:22px;text-align:center">
-<h2 style="margin:0 0 8px;font-size:21px">Acesso aguardando liberação</h2>
-<p style="margin:0;color:var(--muted);line-height:1.55">Sua conta entrou, mas o painel é só para a equipe liberada pelo administrador. Enquanto isso, você pode ver os imóveis e chamar o corretor no WhatsApp.</p>
-<a href="portal.html" style="display:block;margin-top:18px;background:#005540;color:#fff;text-decoration:none;font-weight:800;border-radius:999px;padding:14px 22px">Ver imóveis</a>
+<h2 style="margin:0 0 8px;font-size:21px">Sua área do cliente está pronta</h2>
+<p style="margin:0;color:var(--muted);line-height:1.55">Favoritos, alertas, visitas e propostas ficam salvos na sua conta. O painel continua só para a equipe liberada pelo administrador.</p>
+<a href="cliente.html" style="display:block;margin-top:18px;background:#005540;color:#fff;text-decoration:none;font-weight:800;border-radius:999px;padding:14px 22px">Abrir minha área</a>
 <button type="button" id="sairConta" style="display:block;width:100%;margin-top:10px;background:transparent;border:2px solid #005540;color:#005540;font-weight:800;border-radius:999px;padding:12px 22px;cursor:pointer">Sair desta conta</button>
 </div>
 </section></main>
@@ -27,9 +27,9 @@ async function onCredential(response){
   if(!r.ok) throw new Error(data.error||'Falha no login');
   ImoviaAuth.save(data);
   if(!ImoviaAuth.liberado()){
-   status.textContent='Bem-vindo, '+(data.user.name||data.user.email)+'.';
-   document.getElementById('avisoPendente').hidden=false;
-   document.getElementById('googleBtn').style.display='none';
+   const voltar=new URLSearchParams(location.search).get('voltar');
+   status.textContent='Bem-vindo, '+(data.user.name||data.user.email)+'. Abrindo sua área...';
+   setTimeout(()=>location.href=(voltar&&voltar.startsWith('/')?voltar:'cliente.html'),500);
    return;
   }
   status.textContent='Bem-vindo, '+(data.user.name||data.user.email)+'. Abrindo seu painel...';
@@ -37,7 +37,7 @@ async function onCredential(response){
  }catch(e){ status.textContent='Não consegui entrar agora. Tente de novo.'; }
 }
 document.getElementById('sairConta').addEventListener('click',()=>ImoviaAuth.logout());
-if(ImoviaAuth.token()&&ImoviaAuth.user()&&!ImoviaAuth.liberado()){
+if(ImoviaAuth.cliente()){
  document.getElementById('avisoPendente').hidden=false;
  document.getElementById('googleBtn').style.display='none';
 }

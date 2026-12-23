@@ -1,7 +1,8 @@
 
 // Acesso seguro com papeis. Token opaco, somente o hash fica no banco.
 const ROLES=['administrador','corretor','secretaria','financeiro'];
-const ALL_ROLES=[...ROLES,'pendente'];
+const ALL_ROLES=[...ROLES,'cliente','pendente'];
+const CLIENT_ROLES=['cliente','pendente'];
 const SESSION_DAYS=7;
 const enc=new TextEncoder();
 const b64url=(buf)=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -24,7 +25,8 @@ const ROLE_DEFAULTS={
  corretor:{vitrine_imoveis:'editar',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'ver',regua_cobranca:'ver',relatorios_inteligencia:'ver',usuarios:'sem_acesso'},
  secretaria:{vitrine_imoveis:'ver',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'ver',usuarios:'sem_acesso'},
  financeiro:{vitrine_imoveis:'ver',cadastro_imovel:'sem_acesso',alugueis_contratos:'ver',financeiro:'editar',regua_cobranca:'editar',relatorios_inteligencia:'ver',usuarios:'sem_acesso'},
- pendente:{vitrine_imoveis:'sem_acesso',cadastro_imovel:'sem_acesso',alugueis_contratos:'sem_acesso',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'sem_acesso',usuarios:'sem_acesso'}};
+ pendente:{vitrine_imoveis:'sem_acesso',cadastro_imovel:'sem_acesso',alugueis_contratos:'sem_acesso',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'sem_acesso',usuarios:'sem_acesso'},
+ cliente:{vitrine_imoveis:'sem_acesso',cadastro_imovel:'sem_acesso',alugueis_contratos:'sem_acesso',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'sem_acesso',usuarios:'sem_acesso'}};
 function defaultPermissions(role){return {...(ROLE_DEFAULTS[role]||ROLE_DEFAULTS.pendente)};}
 async function loadPermissions(env,user){
   const perms=defaultPermissions(user.role);
@@ -90,9 +92,9 @@ async function sessionUser(req,env){
   const token=h.startsWith('Bearer ')?h.slice(7).trim():'';
   if(!token)return null;
   const hash=await sha256(token);
-  const row=await env.DB.prepare(`SELECT s.id session_id,s.expires_at,s.revoked_at,u.id,u.email,u.name,u.picture,u.role,u.agent_id FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?`).bind(hash).first();
+  const row=await env.DB.prepare(`SELECT s.id session_id,s.expires_at,s.revoked_at,u.id,u.email,u.name,u.picture,u.role,u.agent_id,u.phone FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?`).bind(hash).first();
   if(!row||row.revoked_at||new Date(row.expires_at)<=new Date())return null;
-  return {...row,token_hash:hash};
+  return {...row,role:row.role==='pendente'?'cliente':row.role,token_hash:hash};
 }
 async function ownerAgentId(env,parts){
   const q=async(sql,id)=>{const r=await env.DB.prepare(sql).bind(id).first();return r?r.agent_id:null;};
@@ -227,10 +229,173 @@ async function meRoute(req,env,parts,user,url){
   return json({error:'not found'},404);
 }
 
+
+// Area do cliente: quem busca imovel. So os dados do proprio cliente,
+// conferidos pelo dono em cada rota. Painel continua so para a equipe.
+const CLIENT_PROP_COLS="p.id,p.title,p.type,p.subtype,p.purpose,p.price,p.city,p.district,p.uf,p.beds,p.suites,p.baths,p.parking,p.area,p.condo_fee,p.iptu,p.other_monthly,p.status,p.agent_id,(SELECT url FROM property_photos ph WHERE ph.property_id=p.id ORDER BY ph.is_cover DESC,ph.sort,ph.id LIMIT 1) cover_photo,a.name agent,a.creci agent_creci,a.whatsapp agent_whatsapp";
+async function clientProperties(env,where,args,extra){
+  const {results}=await env.DB.prepare(`SELECT ${CLIENT_PROP_COLS}${extra||''} FROM properties p JOIN agents a ON a.id=p.agent_id ${where}`).bind(...args).all();
+  for(const r of results){r.monthly_total=r.purpose==='Locação'?Number(r.price||0)+Number(r.condo_fee||0)+Number(r.iptu||0)+Number(r.other_monthly||0):null;try{enrichPublic(r);}catch(e){}}
+  return results;
+}
+function alertWhere(a){
+  const cond=["p.status='Disponível'","p.authorized=1"],args=[];
+  const like=(col,val)=>{if(val){cond.push(`LOWER(COALESCE(p.${col},'')) LIKE LOWER(?)`);args.push('%'+val+'%');}};
+  like('city',a.city);like('district',a.district);like('type',a.type);
+  if(a.purpose){cond.push('p.purpose=?');args.push(a.purpose);}
+  if(a.min_beds){cond.push('COALESCE(p.beds,0)>=?');args.push(Number(a.min_beds));}
+  if(a.max_price){cond.push('p.price<=?');args.push(Number(a.max_price));}
+  return {where:'WHERE '+cond.join(' AND '),args};
+}
+async function clientSummary(env,user){
+  const uid=user.id;
+  const favorites=await clientProperties(env,'JOIN client_favorites f ON f.property_id=p.id WHERE f.user_id=? ORDER BY f.created_at DESC,p.id DESC',[uid],',f.created_at favorited_at');
+  const alerts=(await env.DB.prepare('SELECT * FROM client_alerts WHERE user_id=? AND active=1 ORDER BY id DESC').bind(uid).all()).results;
+  for(const a of alerts){
+    const {where,args}=alertWhere(a);
+    a.matches=await clientProperties(env,where+' ORDER BY p.id DESC LIMIT 20',args);
+    for(const m of a.matches)m.is_new=Number(m.id)>Number(a.baseline_property_id||0);
+    a.new_count=a.matches.filter(m=>m.is_new).length;
+  }
+  const visits=(await env.DB.prepare(`SELECT v.*,p.title property_title,p.city,p.district,p.price,p.purpose FROM client_visits v LEFT JOIN properties p ON p.id=v.property_id WHERE v.user_id=? ORDER BY v.id DESC`).bind(uid).all()).results;
+  const proposals=(await env.DB.prepare(`SELECT pr.*,p.title property_title,p.city,p.district,p.price property_price,p.purpose FROM client_proposals pr LEFT JOIN properties p ON p.id=pr.property_id WHERE pr.user_id=? ORDER BY pr.id DESC`).bind(uid).all()).results;
+  for(const pr of proposals)pr.documents=(await env.DB.prepare('SELECT id,proposal_id,filename,mime,created_at FROM client_documents WHERE proposal_id=? AND user_id=? ORDER BY id DESC').bind(pr.id,uid).all()).results;
+  const views=await clientProperties(env,'JOIN client_views v ON v.property_id=p.id WHERE v.user_id=? ORDER BY v.viewed_at DESC LIMIT 30',[uid],',v.viewed_at');
+  const conversations=(await env.DB.prepare(`SELECT c.*,p.title property_title,p.city,p.district FROM client_conversations c LEFT JOIN properties p ON p.id=c.property_id WHERE c.user_id=? ORDER BY c.id DESC LIMIT 30`).bind(uid).all()).results;
+  return {user:{id:user.id,name:user.name,email:user.email,picture:user.picture,role:'cliente',phone:user.phone||null},favorites,alerts,visits,proposals,views,conversations};
+}
+async function clientRoute(req,env,parts,user,url){
+  const uid=user.id,method=req.method;
+  const body=(method==='POST'||method==='PUT')&&!(req.headers.get('content-type')||'').includes('multipart')?await req.json().catch(()=>({})): {};
+  if((!parts[1]||parts[1]==='me')&&method==='GET')return json(await clientSummary(env,user));
+  if(parts[1]==='profile'&&method==='PUT'){
+    const phone=String(body.phone||'').replace(/\D/g,'').slice(0,15);
+    if(phone&&phone.length<10)return json({error:'Confira o telefone com DDD.',code:'phone_invalid'},400);
+    await env.DB.prepare('UPDATE users SET phone=? WHERE id=?').bind(phone||null,uid).run();
+    return json({ok:true,phone:phone||null});
+  }
+  if(parts[1]==='favorites'&&parts[2]&&(method==='POST'||method==='DELETE')){
+    const pid=Number(parts[2]);
+    if(method==='POST'){
+      const prop=await env.DB.prepare("SELECT id FROM properties WHERE id=? AND status='Disponível' AND authorized=1").bind(pid).first();
+      if(!prop)return json({error:'Imóvel não disponível para favoritar.',code:'unavailable'},404);
+      await env.DB.prepare('INSERT OR IGNORE INTO client_favorites (user_id,property_id) VALUES (?,?)').bind(uid,pid).run();
+    }else await env.DB.prepare('DELETE FROM client_favorites WHERE user_id=? AND property_id=?').bind(uid,pid).run();
+    return json({ok:true,favorited:method==='POST',property_id:pid});
+  }
+  if(parts[1]==='favorites'&&method==='GET')return json({favorites:(await clientSummary(env,user)).favorites});
+  if(parts[1]==='alerts'&&!parts[2]&&method==='POST'){
+    const alert={city:String(body.city||'').trim().slice(0,80)||null,district:String(body.district||'').trim().slice(0,80)||null,
+      purpose:['Venda','Locação'].includes(body.purpose)?body.purpose:null,type:String(body.type||'').trim().slice(0,40)||null,
+      min_beds:body.min_beds?Math.max(0,Number(body.min_beds)):null,max_price:body.max_price?Number(body.max_price):null};
+    if(!alert.city&&!alert.district&&!alert.purpose&&!alert.type)return json({error:'Escolha ao menos cidade, bairro, finalidade ou tipo para o alerta.',code:'alert_invalid'},400);
+    const base=await env.DB.prepare('SELECT COALESCE(MAX(id),0) m FROM properties').first();
+    const r=await env.DB.prepare('INSERT INTO client_alerts (user_id,city,district,purpose,type,min_beds,max_price,baseline_property_id) VALUES (?,?,?,?,?,?,?,?)')
+      .bind(uid,alert.city,alert.district,alert.purpose,alert.type,alert.min_beds,alert.max_price,Number(base.m)||0).run();
+    const summary=await clientSummary(env,user);
+    return json({ok:true,alert:summary.alerts.find(a=>Number(a.id)===Number(r.meta.last_row_id))},201);
+  }
+  if(parts[1]==='alerts'&&parts[2]&&method==='DELETE'){
+    await env.DB.prepare('UPDATE client_alerts SET active=0 WHERE id=? AND user_id=?').bind(Number(parts[2]),uid).run();
+    return json({ok:true});
+  }
+  if(parts[1]==='alerts'&&method==='GET')return json({alerts:(await clientSummary(env,user)).alerts});
+  if(parts[1]==='visits'&&!parts[2]&&method==='POST'){
+    const pid=Number(body.property_id);
+    const prop=await env.DB.prepare("SELECT id,agent_id FROM properties WHERE id=? AND status='Disponível' AND authorized=1").bind(pid).first();
+    if(!prop)return json({error:'Este imóvel não está disponível para visita.',code:'unavailable'},404);
+    const name=String(body.name||user.name||'').trim().slice(0,120);
+    const phone=String(body.phone||user.phone||'').replace(/\D/g,'').slice(0,15);
+    const when=String(body.preferred_when||'').trim().slice(0,120);
+    if(name.length<2||phone.length<10)return json({error:'Informe seu nome e um telefone válido com DDD.',code:'visit_invalid'},400);
+    const lead=await env.DB.prepare('INSERT INTO leads (property_id,agent_id,channel,name,phone,preferred_when,origin,user_id,status) VALUES (?,?,?,?,?,?,?,?,?)')
+      .bind(pid,prop.agent_id,'agendar_visita',name,phone,when||null,'area_do_cliente',uid,'solicitada').run();
+    const r=await env.DB.prepare('INSERT INTO client_visits (user_id,lead_id,property_id,agent_id,name,phone,preferred_when,status) VALUES (?,?,?,?,?,?,?,?)')
+      .bind(uid,lead.meta.last_row_id,pid,prop.agent_id,name,phone,when||null,'solicitada').run();
+    if(phone)await env.DB.prepare('UPDATE users SET phone=? WHERE id=?').bind(phone,uid).run();
+    return json({ok:true,visit_id:r.meta.last_row_id,lead_id:lead.meta.last_row_id,status:'solicitada'},201);
+  }
+  if(parts[1]==='visits'&&parts[2]&&method==='PUT'){
+    const visit=await env.DB.prepare('SELECT * FROM client_visits WHERE id=? AND user_id=?').bind(Number(parts[2]),uid).first();
+    if(!visit)return json({error:'Visita não encontrada na sua área.',code:'not_found'},404);
+    const action=String(body.action||'');
+    const map={confirmar:'confirmada',remarcar:'remarcada',cancelar:'cancelada'};
+    if(!map[action])return json({error:'Escolha confirmar, remarcar ou cancelar.',code:'invalid_action'},400);
+    const when=action==='remarcar'?String(body.preferred_when||'').trim().slice(0,120):visit.preferred_when;
+    if(action==='remarcar'&&!when)return json({error:'Informe o novo dia e horário.',code:'when_required'},400);
+    await env.DB.prepare('UPDATE client_visits SET status=?,preferred_when=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND user_id=?').bind(map[action],when||null,visit.id,uid).run();
+    if(visit.lead_id)await env.DB.prepare('UPDATE leads SET status=?,preferred_when=? WHERE id=?').bind(map[action],when||null,visit.lead_id).run().catch(()=>{});
+    return json({ok:true,visit_id:visit.id,status:map[action],preferred_when:when||null});
+  }
+  if(parts[1]==='proposals'&&!parts[2]&&method==='POST'){
+    const pid=Number(body.property_id),amount=Number(body.amount);
+    const prop=await env.DB.prepare("SELECT id,agent_id FROM properties WHERE id=? AND status='Disponível' AND authorized=1").bind(pid).first();
+    if(!prop)return json({error:'Este imóvel não está disponível para proposta.',code:'unavailable'},404);
+    if(!(amount>0))return json({error:'Informe o valor da proposta.',code:'amount_required'},400);
+    const conditions=String(body.conditions||'').trim().slice(0,2000)||null;
+    const r=await env.DB.prepare('INSERT INTO client_proposals (user_id,property_id,agent_id,amount,conditions,status) VALUES (?,?,?,?,?,?)')
+      .bind(uid,pid,prop.agent_id,amount,conditions,'enviada').run();
+    await env.DB.prepare('INSERT INTO leads (property_id,agent_id,channel,name,phone,origin,user_id,status) VALUES (?,?,?,?,?,?,?,?)')
+      .bind(pid,prop.agent_id,'proposta',user.name||null,user.phone||null,'area_do_cliente',uid,'proposta_enviada').run().catch(()=>{});
+    return json({ok:true,proposal_id:r.meta.last_row_id,status:'enviada'},201);
+  }
+  if(parts[1]==='proposals'&&parts[2]&&parts[3]==='documents'&&method==='POST'){
+    const proposal=await env.DB.prepare('SELECT id FROM client_proposals WHERE id=? AND user_id=?').bind(Number(parts[2]),uid).first();
+    if(!proposal)return json({error:'Proposta não encontrada na sua área.',code:'not_found'},404);
+    const form=await req.formData().catch(()=>null);
+    const file=form?(form.get('document')||form.get('file')):null;
+    if(!file||typeof file!=='object'||!file.size)return json({error:'Envie o documento.',code:'document_required'},400);
+    if(file.size>5_000_000)return json({error:'Documento acima de 5 MB. Envie um arquivo menor.',code:'document_too_large'},400);
+    const okType=/^(application\/pdf|image\/)/.test(String(file.type||''));
+    if(!okType)return json({error:'Envie documento em PDF ou imagem.',code:'document_invalid'},400);
+    const buf=await file.arrayBuffer();
+    const r=await env.DB.prepare('INSERT INTO client_documents (user_id,proposal_id,filename,mime,data) VALUES (?,?,?,?,?)')
+      .bind(uid,proposal.id,String(file.name||'documento').slice(0,160),file.type||'application/octet-stream',buf).run();
+    return json({ok:true,document_id:r.meta.last_row_id,filename:file.name},201);
+  }
+  if(parts[1]==='documents'&&parts[2]&&method==='GET'){
+    const doc=user.role==='administrador'
+      ?await env.DB.prepare('SELECT * FROM client_documents WHERE id=?').bind(Number(parts[2])).first()
+      :await env.DB.prepare('SELECT * FROM client_documents WHERE id=? AND user_id=?').bind(Number(parts[2]),uid).first();
+    if(!doc||!doc.data)return json({error:'Documento não encontrado.',code:'not_found'},404);
+    const bytes=doc.data instanceof ArrayBuffer?doc.data:new Uint8Array(doc.data);
+    return new Response(bytes,{headers:{'Content-Type':doc.mime||'application/octet-stream','Content-Disposition':'attachment; filename="'+String(doc.filename||'documento').replace(/"/g,'')+'"','Cache-Control':'private, no-store',...cors}});
+  }
+  if(parts[1]==='views'&&method==='POST'){
+    const pid=Number(body.property_id);
+    if(pid)await env.DB.prepare('INSERT INTO client_views (user_id,property_id,viewed_at) VALUES (?,?,CURRENT_TIMESTAMP) ON CONFLICT(user_id,property_id) DO UPDATE SET viewed_at=CURRENT_TIMESTAMP').bind(uid,pid).run();
+    return json({ok:true});
+  }
+  if(parts[1]==='conversations'&&method==='POST'){
+    const pid=Number(body.property_id);
+    const prop=pid?await env.DB.prepare('SELECT agent_id FROM properties WHERE id=?').bind(pid).first():null;
+    const r=await env.DB.prepare('INSERT INTO client_conversations (user_id,property_id,agent_id,channel) VALUES (?,?,?,?)').bind(uid,pid||null,prop?prop.agent_id:null,'whatsapp').run();
+    return json({ok:true,conversation_id:r.meta.last_row_id},201);
+  }
+  return json({error:'not found'},404);
+}
+
 // Tela de usuarios: somente administrador lista, libera e troca papel.
 async function adminRoute(req,env,parts,user){
+  if(parts[1]==='client-activity'&&req.method==='GET'){
+    const q=async(sql)=>{try{return (await env.DB.prepare(sql).all()).results;}catch(e){return[];}};
+    const [leads,visits,proposals]=await Promise.all([
+      q("SELECT l.*,p.title property_title,u.name client_name,u.email client_email FROM leads l LEFT JOIN properties p ON p.id=l.property_id LEFT JOIN users u ON u.id=l.user_id ORDER BY l.id DESC LIMIT 200"),
+      q("SELECT v.*,p.title property_title,u.name client_name,u.email client_email FROM client_visits v LEFT JOIN properties p ON p.id=v.property_id LEFT JOIN users u ON u.id=v.user_id ORDER BY v.id DESC LIMIT 200"),
+      q("SELECT pr.*,p.title property_title,u.name client_name,u.email client_email,(SELECT COUNT(*) FROM client_documents d WHERE d.proposal_id=pr.id) document_count FROM client_proposals pr LEFT JOIN properties p ON p.id=pr.property_id LEFT JOIN users u ON u.id=pr.user_id ORDER BY pr.id DESC LIMIT 200")]);
+    await audit(env,user,'GET',['client-activity',null],200);
+    return json({leads,visits,proposals});
+  }
+  if(parts[1]==='proposals'&&parts[2]&&req.method==='PUT'){
+    const body=await req.json().catch(()=>({}));
+    const status=String(body.status||'');
+    if(!['enviada','em análise','aceita','recusada','cancelada'].includes(status))return json({error:'Escolha um status válido para a proposta.',code:'invalid_status'},400);
+    const r=await env.DB.prepare('UPDATE client_proposals SET status=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(status,Number(parts[2])).run();
+    await audit(env,user,'PUT',['proposals',parts[2]],200);
+    return json({ok:true,status});
+  }
   if(parts[1]==='users'&&!parts[2]&&req.method==='GET'){
-    const {results}=await env.DB.prepare(`SELECT u.id,u.name,u.email,u.picture,u.role,u.agent_id,u.last_login_at,u.created_at,a.name agent_name,a.creci agent_creci FROM users u LEFT JOIN agents a ON a.id=u.agent_id ORDER BY CASE WHEN u.role='pendente' THEN 0 ELSE 1 END,u.name,u.email`).all();
+    const {results}=await env.DB.prepare(`SELECT u.id,u.name,u.email,u.picture,u.role,u.agent_id,u.last_login_at,u.created_at,a.name agent_name,a.creci agent_creci FROM users u LEFT JOIN agents a ON a.id=u.agent_id ORDER BY CASE WHEN u.role IN ('cliente','pendente') THEN 1 ELSE 0 END,u.name,u.email`).all();
     let overrides=[];
     try{overrides=(await env.DB.prepare('SELECT user_id,module,level FROM user_module_permissions').all()).results;}catch(e){}
     for(const u of results){
@@ -239,7 +404,8 @@ async function adminRoute(req,env,parts,user){
       if(u.role!=='administrador')u.permissions.usuarios='sem_acesso';
     }
     await audit(env,user,'GET',['users',null],200);
-    return json({users:results,modules:MODULES,levels:LEVELS});
+    for(const u of results)if(u.role==='pendente')u.role='cliente';
+    return json({users:results,team:results.filter(u=>ROLES.includes(u.role)),clients:results.filter(u=>u.role==='cliente'),modules:MODULES,levels:LEVELS});
   }
   if(parts[1]==='agents'&&!parts[2]&&req.method==='GET'){
     const {results}=await env.DB.prepare('SELECT id,name,creci,whatsapp,email,plan,verified FROM agents ORDER BY name').all();
@@ -963,9 +1129,11 @@ async function publicPropertyRoute(req,env,parts,url){
     const when=String(body.preferred_when||'').trim().slice(0,120);
     if(name.length<2||phone.length<10)return json({error:'Informe seu nome e um telefone válido com DDD.',code:'lead_invalid'},400);
     let leadId=null;
+    const cliente=await sessionUser(req,env).catch(()=>null);
     try{
-      const r=await env.DB.prepare('INSERT INTO leads (property_id,agent_id,channel,name,phone,preferred_when,origin) VALUES (?,?,?,?,?,?,?)').bind(id,data.property.agent_id,'agendar_visita',name,phone,when||null,String(body.origin||'pagina_do_imovel').slice(0,60)).run();
+      const r=await env.DB.prepare('INSERT INTO leads (property_id,agent_id,channel,name,phone,preferred_when,origin,user_id,status) VALUES (?,?,?,?,?,?,?,?,?)').bind(id,data.property.agent_id,'agendar_visita',name,phone,when||null,String(body.origin||'pagina_do_imovel').slice(0,60),cliente?cliente.id:null,'solicitada').run();
       leadId=r.meta.last_row_id;
+      if(cliente)await env.DB.prepare('INSERT INTO client_visits (user_id,lead_id,property_id,agent_id,name,phone,preferred_when,status) VALUES (?,?,?,?,?,?,?,?)').bind(cliente.id,leadId,id,data.property.agent_id,name,phone,when||null,'solicitada').run();
     }catch(e){
       const r=await env.DB.prepare('INSERT INTO leads (property_id,agent_id,channel) VALUES (?,?,?)').bind(id,data.property.agent_id,'agendar_visita').run();
       leadId=r.meta.last_row_id;
@@ -1004,8 +1172,8 @@ async function handle(req,env){
    if(!r.ok) return json({error:'invalid token'},401);
    const p=await r.json();
    if(p.aud!=='813195938308-5s37v5mplhd2cr8f1lpqf1rvkr6ot4to.apps.googleusercontent.com') return json({error:'wrong audience'},401);
-   await env.DB.prepare(`INSERT INTO users (google_sub,email,name,picture,role,last_login_at) VALUES (?,?,?,?,'pendente',CURRENT_TIMESTAMP) ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email,name=excluded.name,picture=excluded.picture,last_login_at=CURRENT_TIMESTAMP`).bind(p.sub,p.email,p.name||null,p.picture||null).run();
-   const user=await env.DB.prepare(`SELECT id,email,name,picture,role,agent_id FROM users WHERE google_sub=?`).bind(p.sub).first();
+   await env.DB.prepare(`INSERT INTO users (google_sub,email,name,picture,role,last_login_at) VALUES (?,?,?,?,'cliente',CURRENT_TIMESTAMP) ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email,name=excluded.name,picture=excluded.picture,last_login_at=CURRENT_TIMESTAMP`).bind(p.sub,p.email,p.name||null,p.picture||null).run();
+   const user=await env.DB.prepare(`SELECT id,email,name,picture,role,agent_id,phone FROM users WHERE google_sub=?`).bind(p.sub).first();
    const token=newToken();const expires=new Date(Date.now()+SESSION_DAYS*864e5).toISOString();
    await env.DB.prepare('INSERT INTO sessions (user_id,token_hash,expires_at) VALUES (?,?,?)').bind(user.id,await sha256(token),expires).run();
    user.permissions=await loadPermissions(env,user);
@@ -1083,13 +1251,19 @@ export default { async fetch(req,env){
  if(isPublic(req.method,parts))return handle(req,env);
  const user=await sessionUser(req,env).catch(()=>null);
  if(!user)return json({error:'Sessao invalida ou expirada. Entre novamente.',code:'unauthorized'},401);
- if(parts[0]==='auth'&&parts[1]==='me'&&req.method==='GET')return json({ok:true,user:{id:user.id,email:user.email,name:user.name,picture:user.picture,role:user.role,agent_id:user.agent_id,permissions:await loadPermissions(env,user)}});
+ if(parts[0]==='auth'&&parts[1]==='me'&&req.method==='GET')return json({ok:true,user:{id:user.id,email:user.email,name:user.name,picture:user.picture,role:user.role,agent_id:user.agent_id,phone:user.phone||null,permissions:await loadPermissions(env,user)}});
  if(parts[0]==='auth'&&parts[1]==='logout'&&req.method==='POST'){
    await env.DB.prepare('UPDATE sessions SET revoked_at=CURRENT_TIMESTAMP WHERE token_hash=?').bind(user.token_hash).run();
    await audit(env,user,req.method,parts,200);return json({ok:true});
  }
- if(!ROLES.includes(user.role))return json({error:'Acesso aguardando liberacao do administrador.',code:'pending_role'},403);
  user.permissions=await loadPermissions(env,user);
+ if(CLIENT_ROLES.includes(user.role)){
+   if(parts[0]==='client')return clientRoute(req,env,parts,user,url);
+   return json({error:'Sua área é a área do cliente. O painel é só para a equipe liberada pelo administrador.',code:'client_role'},403);
+ }
+ if(parts[0]==='client'&&user.role!=='administrador')return json({error:'Área do cliente é para quem busca imóvel.',code:'forbidden'},403);
+ if(parts[0]==='client')return clientRoute(req,env,parts,user,url);
+ if(!ROLES.includes(user.role))return json({error:'Acesso aguardando liberacao do administrador.',code:'pending_role'},403);
  if(parts[0]==='contracts'&&(parts[2]==='cancel'||req.method==='DELETE')&&!['administrador','corretor'].includes(user.role))
    return json({error:'Seu papel nao permite cancelar ou excluir contrato.',code:'forbidden'},403);
  if(!moduleAllowed(user.permissions,req.method,parts))return json({error:'Voce nao tem acesso a este modulo ou a esta acao.',code:'forbidden_module'},403);

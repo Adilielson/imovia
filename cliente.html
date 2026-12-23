@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#005540"><meta name="robots" content="noindex,nofollow">
+<title>Minha área · Imobri</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="imobri-ui.css">
+<style>
+.wrap{max-width:1120px;margin:auto;padding:20px 16px 90px}
+.heroCliente{background:linear-gradient(150deg,#005540,#003d2e);color:#fff;border-radius:28px;padding:28px 22px;margin:14px 0 18px}
+.heroCliente h1{margin:4px 0 8px;font-size:clamp(26px,6vw,40px);line-height:1.12}
+.heroCliente p{margin:0;color:rgba(255,255,255,.88);line-height:1.55}
+.menuCliente{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none}
+.menuCliente a{flex:0 0 auto;background:rgba(255,255,255,.92);border:1px solid #cfe0d2;color:#005540;font-weight:800;text-decoration:none;border-radius:999px;padding:11px 17px}
+.secao{background:rgba(255,255,255,.94);border:1px solid #dce8de;border-radius:24px;padding:22px;margin:0 0 18px;box-shadow:0 14px 34px rgba(0,61,46,.08)}
+.secao h2{margin:0 0 6px;color:#10240f}.secao .sub{color:#5b6b5e;line-height:1.55;margin:0 0 16px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.cardImovel{border:1px solid #dce8de;border-radius:20px;overflow:hidden;background:#fff}
+.cardImovel img{width:100%;height:150px;object-fit:cover;display:block;background:#e8f1e9}
+.cardImovel div{padding:14px}.cardImovel h3{margin:4px 0;font-size:17px;line-height:1.3}
+.cardImovel small{color:#5b6b5e}.cardImovel strong{color:#005540}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.btn{display:inline-block;background:#005540;color:#fff;border:0;border-radius:999px;padding:11px 18px;font-weight:800;text-decoration:none;cursor:pointer;font:inherit}
+.btn.lima{background:#A3D600;color:#10240f}.btn.claro{background:#fff;color:#005540;border:2px solid #005540}
+.linha{border:1px solid #dce8de;border-radius:18px;padding:16px;margin:0 0 12px;background:#fff}
+.linha h3{margin:0 0 5px}.linha p{margin:3px 0;color:#46564a;line-height:1.5}
+.selo{display:inline-block;background:#eef7d8;color:#33510a;border-radius:999px;padding:4px 11px;font-weight:800;font-size:13px}
+form.gradeForm{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;align-items:end}
+label{font-weight:800;display:block}input,select,textarea{width:100%;box-sizing:border-box;margin-top:6px;border:1px solid #cfe0d2;border-radius:14px;padding:12px;font:inherit;background:#fff}
+.vazio{color:#5b6b5e;line-height:1.55}.msg{min-height:22px;font-weight:700;color:#005540}
+@media(max-width:640px){.secao{padding:18px 15px}.grade{grid-template-columns:1fr}}
+</style>
+<script src="auth.js"></script></head>
+<body>
+<header class="top"><div class="bar"><a class="brand" href="portal.html" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
+<nav aria-label="Navegação do cliente"><a href="portal.html">Imóveis</a><a href="cliente.html">Minha área</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
+<main class="wrap">
+<section class="heroCliente"><p style="font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:13px">Área do cliente</p>
+<h1 id="ola">Sua busca, organizada em um só lugar</h1>
+<p>Favoritos, alertas, visitas, propostas e documentos ficam salvos na sua conta. O corretor continua a um toque no WhatsApp.</p></section>
+<nav class="menuCliente" aria-label="Seções da minha área">
+<a href="#favoritos">Favoritos</a><a href="#alertas">Alertas</a><a href="#visitas">Minhas visitas</a><a href="#propostas">Minhas propostas</a><a href="#historico">Histórico</a>
+</nav>
+<p class="msg" id="msg" role="status"></p>
+
+<section class="secao" id="favoritos"><h2>Favoritos</h2><p class="sub">Imóveis que você salvou na sua conta, em qualquer aparelho.</p><div class="grade" id="listaFavoritos"><p class="vazio">Carregando seus favoritos.</p></div></section>
+
+<section class="secao" id="alertas"><h2>Alertas de novos imóveis</h2>
+<p class="sub">Conte o que você procura. Quando entrar imóvel compatível, ele aparece aqui na sua área, marcado como novo.</p>
+<form class="gradeForm" id="formAlerta">
+<label>Cidade<input name="city" placeholder="Exemplo São Mateus"></label>
+<label>Bairro<input name="district" placeholder="Exemplo Centro"></label>
+<label>Finalidade<select name="purpose"><option value="">Comprar e alugar</option><option value="Venda">Comprar</option><option value="Locação">Alugar</option></select></label>
+<label>Tipo<select name="type"><option value="">Todos os tipos</option><option>Casa</option><option>Apartamento</option><option>Kitnet</option><option>Terreno</option><option>Comercial</option></select></label>
+<label>Quartos no mínimo<input name="min_beds" type="number" min="0" inputmode="numeric"></label>
+<label>Preço máximo<input name="max_price" type="number" min="0" inputmode="numeric" placeholder="Sem limite"></label>
+<button class="btn lima" type="submit">Criar alerta</button>
+</form>
+<div id="listaAlertas" style="margin-top:18px"></div></section>
+
+<section class="secao" id="visitas"><h2>Minhas visitas</h2><p class="sub">Visitas que você agendou, com confirmar, remarcar e cancelar.</p><div id="listaVisitas"><p class="vazio">Carregando suas visitas.</p></div></section>
+
+<section class="secao" id="propostas"><h2>Minhas propostas</h2>
+<p class="sub">Envie uma proposta para um imóvel dos seus favoritos ou do histórico, acompanhe o status e anexe documentos em PDF ou imagem.</p>
+<form class="gradeForm" id="formProposta">
+<label>Imóvel<select name="property_id" id="propostaImovel" required></select></label>
+<label>Valor da proposta<input name="amount" type="number" min="1" inputmode="numeric" required placeholder="Exemplo 1400"></label>
+<label>Condições<input name="conditions" placeholder="Exemplo entrada e prazo que você propõe"></label>
+<button class="btn lima" type="submit">Enviar proposta</button>
+</form>
+<div id="listaPropostas" style="margin-top:18px"><p class="vazio">Carregando suas propostas.</p></div></section>
+
+<section class="secao" id="historico"><h2>Histórico</h2><p class="sub">Imóveis que você viu e conversas que você iniciou pelo WhatsApp.</p>
+<h3>Imóveis vistos</h3><div class="grade" id="listaVistos"></div>
+<h3 style="margin-top:22px">Conversas iniciadas</h3><div id="listaConversas"></div></section>
+</main>
+<script src="cliente.js"></script>
+<script>
+const API='https://imovia-api.adilielson.workers.dev';
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const abs=u=>u?(u.startsWith('http')?u:API+u):'';
+const msg=t=>{document.getElementById('msg').textContent=t||'';};
+let dados=null;
+function cardImovel(p,extra){
+  return '<article class="cardImovel">'+(p.cover_photo?'<img src="'+esc(abs(p.cover_photo))+'" alt="Foto de '+esc(p.title)+'" loading="lazy">':'<img alt="">')
+  +'<div><small>'+esc(p.type||'Imóvel')+' · '+esc(p.district||'')+', '+esc(p.city||'')+'</small><h3>'+esc(p.title)+'</h3>'
+  +'<strong>'+money(p.price)+(p.purpose==='Locação'?'/mês':'')+'</strong>'
+  +(p.monthly_total?'<p><small>Total previsto '+money(p.monthly_total)+'/mês</small></p>':'')
+  +(extra||'')
+  +'<div class="acoes"><a class="btn" href="'+esc(p.path||('imovel.html?id='+p.id))+'">Ver imóvel</a>'
+  +(p.agent_whatsapp?'<a class="btn claro" target="_blank" rel="noopener" href="https://wa.me/'+esc(String(p.agent_whatsapp).replace(/\D/g,''))+'?text='+encodeURIComponent('Olá, vi o imóvel '+p.title+' no Imobri e quero mais informações.')+'">WhatsApp</a>':'')
+  +'</div></div></article>';
+}
+async function chamar(path,options){
+  const r=await fetch(API+path,{...(options||{}),headers:ImoviaAuth.headers((options||{}).headers)});
+  const data=await r.json().catch(()=>({}));
+  if(r.status===401){ImoviaAuth.clear();location.href='login.html?voltar=cliente.html';throw new Error('Entre novamente.');}
+  if(!r.ok)throw new Error(data.error||'Não foi possível concluir agora.');
+  return data;
+}
+function render(){
+  const d=dados;
+  document.getElementById('ola').textContent='Olá, '+((d.user.name||'').split(' ')[0]||'bem vindo');
+  document.getElementById('listaFavoritos').innerHTML=d.favorites.length
+    ?d.favorites.map(p=>cardImovel(p,'<div class="acoes"><button class="btn claro" data-desfavoritar="'+p.id+'">Remover dos favoritos</button></div>')).join('')
+    :'<p class="vazio">Nenhum favorito ainda. Toque em Favoritar em um imóvel da vitrine e ele fica salvo aqui.</p>';
+  document.getElementById('listaAlertas').innerHTML=d.alerts.length?d.alerts.map(a=>{
+    const criterio=[a.purpose==='Venda'?'Comprar':a.purpose==='Locação'?'Alugar':'',a.type,a.district,a.city,a.min_beds?a.min_beds+' quartos ou mais':'',a.max_price?'até '+money(a.max_price):''].filter(Boolean).join(' · ');
+    return '<div class="linha"><h3>'+esc(criterio||'Alerta de imóveis')+'</h3>'
+    +'<p>'+(a.new_count?'<span class="selo">'+a.new_count+' novo(s) no seu perfil</span>':'Nenhum imóvel novo neste perfil por enquanto.')+'</p>'
+    +(a.matches.length?'<div class="grade" style="margin-top:12px">'+a.matches.map(p=>cardImovel(p,p.is_new?'<p><span class="selo">Novo no seu perfil</span></p>':'')).join('')+'</div>':'')
+    +'<div class="acoes"><button class="btn claro" data-apagar-alerta="'+a.id+'">Apagar alerta</button></div></div>';
+  }).join(''):'<p class="vazio">Nenhum alerta criado ainda.</p>';
+  document.getElementById('listaVisitas').innerHTML=d.visits.length?d.visits.map(v=>
+    '<div class="linha"><h3>'+esc(v.property_title||'Imóvel')+'</h3><p>'+esc([v.district,v.city].filter(Boolean).join(', '))+'</p>'
+    +'<p>Melhor dia e horário: <strong>'+esc(v.preferred_when||'a combinar')+'</strong></p><p>Status: <span class="selo">'+esc(v.status)+'</span></p>'
+    +(v.status!=='cancelada'?'<div class="acoes"><button class="btn" data-visita="confirmar" data-id="'+v.id+'">Confirmar</button>'
+      +'<button class="btn claro" data-visita="remarcar" data-id="'+v.id+'">Remarcar</button>'
+      +'<button class="btn claro" data-visita="cancelar" data-id="'+v.id+'">Cancelar</button></div>':'')
+    +'</div>').join(''):'<p class="vazio">Nenhuma visita agendada ainda. Abra um imóvel e toque em Agendar visita.</p>';
+  const opcoes=[...d.favorites,...d.views].filter((p,i,arr)=>arr.findIndex(x=>x.id===p.id)===i);
+  document.getElementById('propostaImovel').innerHTML=opcoes.length
+    ?opcoes.map(p=>'<option value="'+p.id+'">'+esc(p.title)+' · '+money(p.price)+'</option>').join('')
+    :'<option value="">Favorite ou veja um imóvel primeiro</option>';
+  document.getElementById('listaPropostas').innerHTML=d.proposals.length?d.proposals.map(pr=>
+    '<div class="linha"><h3>'+esc(pr.property_title||'Imóvel')+'</h3>'
+    +'<p>Sua proposta: <strong>'+money(pr.amount)+'</strong>'+(pr.conditions?' · '+esc(pr.conditions):'')+'</p>'
+    +'<p>Status: <span class="selo">'+esc(pr.status)+'</span></p>'
+    +(pr.documents&&pr.documents.length?'<p>Documentos enviados: '+pr.documents.map(doc=>esc(doc.filename)).join(', ')+'</p>':'<p>Nenhum documento enviado nesta proposta.</p>')
+    +'<form data-documento="'+pr.id+'" style="margin-top:10px"><label>Enviar documento em PDF ou imagem<input type="file" name="document" accept="application/pdf,image/*" required></label>'
+    +'<div class="acoes"><button class="btn claro" type="submit">Enviar documento</button></div></form></div>').join('')
+    :'<p class="vazio">Nenhuma proposta enviada ainda.</p>';
+  document.getElementById('listaVistos').innerHTML=d.views.length?d.views.map(p=>cardImovel(p)).join(''):'<p class="vazio">Nenhum imóvel visto ainda nesta conta.</p>';
+  document.getElementById('listaConversas').innerHTML=d.conversations.length?d.conversations.map(c=>
+    '<div class="linha"><h3>'+esc(c.property_title||'Conversa no WhatsApp')+'</h3><p>'+esc([c.district,c.city].filter(Boolean).join(', '))+'</p></div>').join('')
+    :'<p class="vazio">Nenhuma conversa iniciada ainda.</p>';
+  ligarAcoes();
+}
+function ligarAcoes(){
+  document.querySelectorAll('[data-desfavoritar]').forEach(b=>b.onclick=async()=>{await chamar('/client/favorites/'+b.dataset.desfavoritar,{method:'DELETE'});msg('Favorito removido.');carregar();});
+  document.querySelectorAll('[data-apagar-alerta]').forEach(b=>b.onclick=async()=>{await chamar('/client/alerts/'+b.dataset.apagarAlerta,{method:'DELETE'});msg('Alerta apagado.');carregar();});
+  document.querySelectorAll('[data-visita]').forEach(b=>b.onclick=async()=>{
+    const action=b.dataset.visita;let preferred_when='';
+    if(action==='remarcar'){preferred_when=prompt('Qual o novo dia e horário?');if(!preferred_when)return;}
+    if(action==='cancelar'&&!confirm('Cancelar esta visita?'))return;
+    try{await chamar('/client/visits/'+b.dataset.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,preferred_when})});
+    msg('Visita atualizada.');carregar();}catch(e){msg(e.message);}
+  });
+  document.querySelectorAll('[data-documento]').forEach(f=>f.onsubmit=async(e)=>{
+    e.preventDefault();
+    try{await chamar('/client/proposals/'+f.dataset.documento+'/documents',{method:'POST',body:new FormData(f)});
+    msg('Documento enviado com segurança.');carregar();}catch(err){msg(err.message);}
+  });
+}
+async function carregar(){
+  try{dados=await chamar('/client/me');render();}
+  catch(e){msg(e.message);}
+}
+document.getElementById('formAlerta').onsubmit=async(e)=>{
+  e.preventDefault();
+  const body=Object.fromEntries(new FormData(e.target).entries());
+  try{await chamar('/client/alerts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  e.target.reset();msg('Alerta criado. Imóveis compatíveis aparecem aqui.');carregar();}catch(err){msg(err.message);}
+};
+document.getElementById('formProposta').onsubmit=async(e)=>{
+  e.preventDefault();
+  const body=Object.fromEntries(new FormData(e.target).entries());
+  try{await chamar('/client/proposals',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  e.target.reset();msg('Proposta enviada. Acompanhe o status aqui.');carregar();}catch(err){msg(err.message);}
+};
+(function iniciar(){
+  const u=ImoviaAuth.user();
+  if(!ImoviaAuth.token()||!u){location.href='login.html?voltar=cliente.html';return;}
+  if(ImoviaAuth.liberado()){location.href='index.html';return;}
+  carregar();
+})();
+</script>
+<script src="menu-mobile.js"></script></body></html>

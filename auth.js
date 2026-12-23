@@ -2,7 +2,7 @@
 // Regra: visitante e usuario final so veem a vitrine e chamam no WhatsApp.
 // Painel e telas internas so para quem o administrador liberou com papel
 // de administrador, corretor, secretaria ou financeiro. Usuario novo do
-// Google nasce pendente e nao entra em nenhuma tela interna.
+// Google nasce cliente, com area propria, e nao entra em nenhuma tela interna.
 const IMOVIA_API = 'https://imovia-api.adilielson.workers.dev';
 const PAPEIS_LIBERADOS = ['administrador', 'corretor', 'secretaria', 'financeiro'];
 const PADRAO_MODULOS = {
@@ -46,6 +46,7 @@ const ImoviaAuth = {
   },
   clear() { sessionStorage.removeItem('imovia.session.v1'); sessionStorage.removeItem('imovia.user.v2'); },
   liberado() { const u = this.user(); return !!(u && PAPEIS_LIBERADOS.includes(u.role)); },
+  cliente() { const u = this.user(); return !!(u && this.token() && (u.role === 'cliente' || u.role === 'pendente')); },
   headers(extra) { const h = { ...(extra || {}) }; if (this.token()) h.Authorization = 'Bearer ' + this.token(); return h; },
   async fetch(path, options) {
     const o = options || {};
@@ -101,10 +102,13 @@ const ImoviaAuth = {
   },
   avisoPendente() {
     this.telaDeEspera(
-      'Acesso aguardando liberação',
-      'Sua conta entrou, mas o painel é só para a equipe liberada pelo administrador. Enquanto isso, você pode ver os imóveis e chamar o corretor no WhatsApp.',
+      'Sua área é a área do cliente',
+      'O painel é só para a equipe liberada pelo administrador. Na sua área você salva favoritos, cria alertas, agenda visitas e acompanha propostas.',
       true
     );
+    const box = document.getElementById('travaAcesso');
+    const ver = box && box.querySelector('a[href="portal.html"]');
+    if (ver) { ver.setAttribute('href', 'cliente.html'); ver.textContent = 'Abrir minha área'; }
   },
   avisoNegado() {
     this.telaDeEspera(
@@ -165,7 +169,7 @@ const ImoviaAuth = {
       }
       if (alvo === 'login.html') {
         if (this.liberado()) { a.setAttribute('href', 'index.html'); if (/entrar/i.test(a.textContent)) a.textContent = 'Painel'; }
-        else if (u && this.token()) { if (/entrar/i.test(a.textContent)) a.textContent = 'Aguardando liberação'; }
+        else if (this.cliente()) { a.setAttribute('href', 'cliente.html'); if (/entrar/i.test(a.textContent)) a.textContent = 'Minha área'; }
       }
     });
     document.querySelectorAll('img[data-auth-src]').forEach(async (img) => {

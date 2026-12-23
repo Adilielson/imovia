@@ -226,7 +226,7 @@ dialog.lightbox::backdrop{background:rgba(0,25,18,.88)}
      const name=$('#vName').value.trim(),phone=$('#vPhone').value.trim(),when=$('#vWhen').value.trim();
      $('#visitMsg').textContent='Registrando seu interesse...';
      try{
-       const r=await fetch(API+'/public/properties/'+id+'/visit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,phone,preferred_when:when,origin:'pagina_do_imovel'})});
+       const r=await fetch(API+'/public/properties/'+id+'/visit',{method:'POST',headers:(window.ImoviaAuth?ImoviaAuth.headers({'Content-Type':'application/json'}):{'Content-Type':'application/json'}),body:JSON.stringify({name,phone,preferred_when:when,origin:'pagina_do_imovel'})});
        const out=await r.json().catch(()=>({}));
        if(!r.ok)throw new Error(out.error||'Não foi possível registrar agora.');
        $('#visitMsg').textContent='Interesse registrado. Abrindo o WhatsApp do corretor.';
@@ -243,4 +243,4 @@ dialog.lightbox::backdrop{background:rgba(0,25,18,.88)}
  }).catch(()=>unavailable('Não foi possível carregar o imóvel agora.',[]));
 })();
 </script>
-<script src="auth.js"></script><script src="menu-mobile.js"></script></body></html>
+<script src="auth.js"></script><script src="cliente.js"></script><script src="menu-mobile.js"></script></body></html>
