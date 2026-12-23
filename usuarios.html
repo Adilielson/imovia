@@ -219,13 +219,14 @@ function campanhaTexto(v){
 }
 function renderProprietarios(leads){
   const box=document.getElementById('listaProprietarios');
-  if(!leads||!leads.length){box.innerHTML='<p class="muted">Nenhum proprietário captado ainda. Quando alguém enviar o formulário da página de anúncio grátis, aparece aqui.</p>';return;}
+  if(!leads||!leads.length){box.innerHTML='<p class="muted">Nenhum proprietário captado ainda. Quando alguém pedir a análise gratuita, aparece aqui.</p>';return;}
   box.innerHTML=leads.map(l=>{
     const fone=String(l.phone||'').replace(/\D/g,'');
     const preco=l.desired_price?Number(l.desired_price).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}):'preço não informado';
-    const msg=encodeURIComponent('Olá, '+String(l.name||'').split(' ')[0]+'. Recebi seu cadastro no Imobri para anunciar seu imóvel. Posso te ajudar a completar o anúncio com fotos?');
+    const msg=encodeURIComponent('Olá, '+String(l.name||'').split(' ')[0]+'. Recebi seu pedido de análise gratuita no Imobri. Posso agendar a visita para fotos e avaliação do seu imóvel?');
     return '<article class="userCard"><div class="userHead"><div><h3>'+esc(l.name||'Sem nome')+'</h3>'
       +'<div class="muted">'+esc(l.property_type||'Imóvel')+' para '+esc(l.purpose==='Locação'?'alugar':'vender')+' · '+esc(l.district||'')+', '+esc(l.city||'')+' · '+esc(preco)+'</div>'
+      +(l.preferred_contact?'<div class="muted">Melhor horário para contato: '+esc(l.preferred_contact)+'</div>':'')
       +'<div class="muted">Origem: '+esc(l.origin||'anuncie_gratis')+' · Campanha: '+esc(campanhaTexto(l.campaign_params||l.campaign))+' · '+esc(dataHora(l.created_at))+'</div></div>'
       +'<span class="badge">'+esc(l.status||'novo')+'</span></div>'
       +(fone?'<p><a class="primary" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+fone+'?text='+msg+'">Chamar no WhatsApp</a></p>':'')

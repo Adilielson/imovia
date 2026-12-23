@@ -1181,6 +1181,7 @@ async function ownerLeadRoute(req,env){
   const origin=String(body.origin||'anuncie_gratis').trim().slice(0,60)||'anuncie_gratis';
   const landingPath=String(body.landing_path||'/anuncie-gratis').trim().slice(0,160);
   const referrer=String(body.referrer||'').trim().slice(0,500)||null;
+  const preferredContact=['Manhã','Tarde','Noite','Sábado'].includes(String(body.preferred_contact||'').trim())?String(body.preferred_contact).trim():null;
   let agent=null;
   try{agent=await env.DB.prepare("SELECT id,name,creci,whatsapp FROM agents WHERE verified=1 AND whatsapp IS NOT NULL AND whatsapp<>'' ORDER BY id LIMIT 1").first();}catch(e){}
   if(!agent)try{agent=await env.DB.prepare("SELECT id,name,creci,whatsapp FROM agents WHERE whatsapp IS NOT NULL AND whatsapp<>'' ORDER BY id LIMIT 1").first();}catch(e){}
@@ -1192,13 +1193,13 @@ async function ownerLeadRoute(req,env){
   let leadId=null;
   try{
     const lead=await env.DB.prepare('INSERT INTO leads (property_id,agent_id,channel,name,phone,preferred_when,origin,user_id,status) VALUES (?,?,?,?,?,?,?,?,?)')
-      .bind(null,agent?agent.id:null,'proprietario_anuncie_gratis',name,phone,propertyType+' · '+district+', '+city+' · '+purpose,origin,null,'novo').run();
+      .bind(null,agent?agent.id:null,'proprietario_anuncie_gratis',name,phone,(preferredContact?'Contato: '+preferredContact+' · ':'')+propertyType+' · '+district+', '+city+' · '+purpose,origin,null,'novo').run();
     leadId=lead.meta.last_row_id;
   }catch(e){/* owner_leads continua sendo a fonte detalhada */}
   const saved=await env.DB.prepare(`INSERT INTO owner_leads
-    (lead_id,agent_id,name,phone,city,district,property_type,purpose,desired_price,consent,consent_at,origin,landing_path,referrer,campaign_params,status)
-    VALUES (?,?,?,?,?,?,?,?,?,1,CURRENT_TIMESTAMP,?,?,?,?,?)`)
-    .bind(leadId,agent?agent.id:null,name,phone,city,district,propertyType,purpose,desiredPrice,origin,landingPath,referrer,JSON.stringify(campaign),'novo').run();
+    (lead_id,agent_id,name,phone,city,district,property_type,purpose,desired_price,preferred_contact,consent,consent_at,origin,landing_path,referrer,campaign_params,status)
+    VALUES (?,?,?,?,?,?,?,?,?,?,1,CURRENT_TIMESTAMP,?,?,?,?,?)`)
+    .bind(leadId,agent?agent.id:null,name,phone,city,district,propertyType,purpose,desiredPrice,preferredContact,origin,landingPath,referrer,JSON.stringify(campaign),'novo').run();
   return json({ok:true,owner_lead_id:saved.meta.last_row_id,lead_id:leadId,agent:publicAgent},201);
 }
 async function ownerLeadsList(env,user){
