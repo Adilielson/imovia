@@ -34,6 +34,7 @@
   var ctaOrigem = null;
   if (nav) {
     ctaOrigem = nav.querySelector('a.navCta');
+    if (ctaOrigem && !visivel(ctaOrigem)) ctaOrigem = null;
     if (!ctaOrigem) {
       nav.querySelectorAll('a').forEach(function (a) {
         if (!ctaOrigem && /entrar/i.test(a.textContent)) ctaOrigem = a;

@@ -1,5 +1,41 @@
-// Sessao do Imobri. Token opaco guardado so na sessao do navegador.
+// Sessao e trava de acesso do Imobri.
+// Regra: visitante e usuario final so veem a vitrine e chamam no WhatsApp.
+// Painel e telas internas so para quem o administrador liberou com papel
+// de administrador, corretor, secretaria ou financeiro. Usuario novo do
+// Google nasce pendente e nao entra em nenhuma tela interna.
 const IMOVIA_API = 'https://imovia-api.adilielson.workers.dev';
+const PAPEIS_LIBERADOS = ['administrador', 'corretor', 'secretaria', 'financeiro'];
+const PADRAO_MODULOS = {
+  administrador: { vitrine_imoveis:'editar', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'editar', regua_cobranca:'editar', relatorios_inteligencia:'editar', usuarios:'editar' },
+  corretor: { vitrine_imoveis:'editar', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'ver', regua_cobranca:'ver', relatorios_inteligencia:'ver', usuarios:'sem_acesso' },
+  secretaria: { vitrine_imoveis:'ver', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'sem_acesso', regua_cobranca:'sem_acesso', relatorios_inteligencia:'ver', usuarios:'sem_acesso' },
+  financeiro: { vitrine_imoveis:'ver', cadastro_imovel:'sem_acesso', alugueis_contratos:'ver', financeiro:'editar', regua_cobranca:'editar', relatorios_inteligencia:'ver', usuarios:'sem_acesso' }
+};
+function permissoesDoUsuario(u) {
+  if (!u || !PAPEIS_LIBERADOS.includes(u.role)) {
+    return { vitrine_imoveis:'sem_acesso', cadastro_imovel:'sem_acesso', alugueis_contratos:'sem_acesso', financeiro:'sem_acesso', regua_cobranca:'sem_acesso', relatorios_inteligencia:'sem_acesso', usuarios:'sem_acesso' };
+  }
+  if (u.permissions) return u.permissions;
+  return PADRAO_MODULOS[u.role] || {};
+}
+function podeAcessar(u, modulo, escrever) {
+  if (!u || !PAPEIS_LIBERADOS.includes(u.role)) return false;
+  if (!modulo) return true;
+  if (modulo === 'usuarios') return u.role === 'administrador';
+  if (modulo === 'perfil_corretor') return u.role === 'administrador' || u.role === 'corretor';
+  const nivel = permissoesDoUsuario(u)[modulo] || 'sem_acesso';
+  return escrever ? nivel === 'editar' : nivel !== 'sem_acesso';
+}
+// Para onde cada endereco interno leva e o que ele exige.
+const ENDERECOS_INTERNOS = [
+  { arquivo: 'index.html', modulo: null },
+  { arquivo: 'painel', modulo: null },
+  { arquivo: 'alugueis.html', modulo: 'alugueis_contratos' },
+  { arquivo: 'usuarios.html', modulo: 'usuarios' },
+  { arquivo: 'perfil.html', modulo: 'perfil_corretor' },
+  { arquivo: 'meus-imoveis.html', modulo: 'cadastro_imovel' },
+  { arquivo: 'cadastro.html', modulo: 'cadastro_imovel', escrever: true }
+];
 const ImoviaAuth = {
   token() { return sessionStorage.getItem('imovia.session.v1') || ''; },
   user() { try { return JSON.parse(sessionStorage.getItem('imovia.user.v2') || 'null'); } catch (e) { return null; } },
@@ -9,6 +45,7 @@ const ImoviaAuth = {
     localStorage.removeItem('imovia.user.v1');
   },
   clear() { sessionStorage.removeItem('imovia.session.v1'); sessionStorage.removeItem('imovia.user.v2'); },
+  liberado() { const u = this.user(); return !!(u && PAPEIS_LIBERADOS.includes(u.role)); },
   headers(extra) { const h = { ...(extra || {}) }; if (this.token()) h.Authorization = 'Bearer ' + this.token(); return h; },
   async fetch(path, options) {
     const o = options || {};
@@ -26,24 +63,90 @@ const ImoviaAuth = {
     }
     box.textContent = 'Acesso negado para o seu papel. Se precisar desta área, fale com o administrador.';
   },
-  guard() { if (!this.token()) { location.href = 'login.html'; return false; } return true; },
-  permissions() {
-    const u = this.user() || {};
-    if (u.permissions) return u.permissions;
-    const defaults = {
-      administrador: { vitrine_imoveis:'editar', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'editar', regua_cobranca:'editar', relatorios_inteligencia:'editar', usuarios:'editar' },
-      corretor: { vitrine_imoveis:'editar', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'ver', regua_cobranca:'ver', relatorios_inteligencia:'ver', usuarios:'sem_acesso' },
-      secretaria: { vitrine_imoveis:'ver', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'sem_acesso', regua_cobranca:'sem_acesso', relatorios_inteligencia:'ver', usuarios:'sem_acesso' },
-      financeiro: { vitrine_imoveis:'ver', cadastro_imovel:'sem_acesso', alugueis_contratos:'ver', financeiro:'editar', regua_cobranca:'editar', relatorios_inteligencia:'ver', usuarios:'sem_acesso' }
-    };
-    return defaults[u.role] || {};
+  permissions() { return permissoesDoUsuario(this.user()); },
+  can(module, write) { return podeAcessar(this.user(), module, write); },
+  // Tela cheia que cobre a area interna ate a conferencia terminar.
+  // Fecha a porta: nada do painel aparece antes de confirmar a liberacao.
+  telaDeEspera(titulo, texto, mostrarBotoes) {
+    let box = document.getElementById('travaAcesso');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'travaAcesso';
+      box.setAttribute('role', 'alertdialog');
+      box.setAttribute('aria-label', titulo);
+      box.style.cssText = 'position:fixed;inset:0;z-index:999;background:linear-gradient(160deg,#005540 0%,#003d2e 100%);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Manrope,system-ui,sans-serif';
+      document.body.appendChild(box);
+      document.documentElement.style.overflow = 'hidden';
+    }
+    box.innerHTML =
+      '<section style="background:rgba(255,255,255,.96);border-radius:24px;max-width:440px;width:100%;padding:32px 26px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,.35)">' +
+      '<img src="assets/imobri_vertical_principal.svg" alt="Imobri" style="height:64px;width:auto;margin:0 auto 18px;display:block" onerror="this.style.display=\'none\'">' +
+      '<h1 style="margin:0 0 10px;font-size:24px;line-height:1.2;color:#111"></h1>' +
+      '<p style="margin:0;color:#444;line-height:1.55;font-size:16px"></p>' +
+      (mostrarBotoes
+        ? '<a href="portal.html" style="display:block;margin-top:24px;background:#005540;color:#fff;text-decoration:none;font-weight:800;border-radius:999px;padding:15px 22px;font-size:16px">Ver imóveis</a>' +
+          '<button type="button" id="travaSair" style="display:block;width:100%;margin-top:12px;background:transparent;border:2px solid #005540;color:#005540;font-weight:800;border-radius:999px;padding:13px 22px;font-size:15px;cursor:pointer">Sair desta conta</button>'
+        : '') +
+      '</section>';
+    box.querySelector('h1').textContent = titulo;
+    box.querySelector('p').textContent = texto;
+    const sair = box.querySelector('#travaSair');
+    if (sair) sair.addEventListener('click', () => this.logout());
+    return box;
   },
-  can(module, write) {
-    const level = this.permissions()[module] || 'sem_acesso';
-    return write ? level === 'editar' : level !== 'sem_acesso';
+  liberarTela() {
+    const box = document.getElementById('travaAcesso');
+    if (box) box.remove();
+    document.documentElement.style.overflow = '';
+  },
+  avisoPendente() {
+    this.telaDeEspera(
+      'Acesso aguardando liberação',
+      'Sua conta entrou, mas o painel é só para a equipe liberada pelo administrador. Enquanto isso, você pode ver os imóveis e chamar o corretor no WhatsApp.',
+      true
+    );
+  },
+  avisoNegado() {
+    this.telaDeEspera(
+      'Esta área não está liberada para você',
+      'Seu acesso não inclui esta parte do sistema. Se precisar dela, fale com o administrador.',
+      true
+    );
+  },
+  // Trava das telas internas. Confere a sessao na API antes de mostrar
+  // qualquer coisa: pendente ve o aviso, liberado sem o modulo ve o
+  // acesso negado, liberado com o modulo entra normalmente.
+  guard(modulo, escrever) {
+    if (!this.token()) { location.href = 'login.html'; return false; }
+    if (!this.liberado()) this.avisoPendente();
+    else this.telaDeEspera('Conferindo seu acesso', 'Um instante, estamos confirmando sua liberação.', false);
+    this.conferir(modulo, escrever);
+    return false;
+  },
+  async conferir(modulo, escrever) {
+    try {
+      const r = await fetch(IMOVIA_API + '/auth/me', { headers: this.headers() });
+      if (r.status === 401) { this.clear(); location.href = 'login.html'; return; }
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok || !data.user) throw new Error('conferencia falhou');
+      const atual = this.user() || {};
+      sessionStorage.setItem('imovia.user.v2', JSON.stringify(data.user));
+      if (!PAPEIS_LIBERADOS.includes(data.user.role)) { this.avisoPendente(); return; }
+      if (!podeAcessar(data.user, modulo, escrever)) { this.avisoNegado(); return; }
+      this.liberarTela();
+      this.applyMenu();
+      if (atual.role !== data.user.role) location.reload();
+    } catch (e) {
+      this.telaDeEspera(
+        'Não consegui conferir seu acesso',
+        'A conferência de liberação não respondeu agora. Tente de novo em instantes ou volte para os imóveis.',
+        true
+      );
+    }
   },
   applyMenu() {
-    const role = (this.user() || {}).role || '';
+    const u = this.user();
+    const role = (u || {}).role || '';
     document.querySelectorAll('[data-roles]').forEach((el) => {
       const allowed = el.getAttribute('data-roles').split(',').map((x) => x.trim());
       el.style.display = allowed.includes(role) ? '' : 'none';
@@ -51,14 +154,36 @@ const ImoviaAuth = {
     document.querySelectorAll('[data-module]').forEach((el) => {
       el.style.display = this.can(el.getAttribute('data-module'), el.hasAttribute('data-module-write')) ? '' : 'none';
     });
+    // Nenhum botao ou menu leva visitante ou pendente para dentro.
+    document.querySelectorAll('a[href]').forEach((a) => {
+      const href = (a.getAttribute('href') || '').split('#')[0].split('?')[0];
+      const alvo = href.split('/').pop();
+      const interno = ENDERECOS_INTERNOS.find((e) => e.arquivo === alvo);
+      if (interno) {
+        a.style.display = podeAcessar(u, interno.modulo, interno.escrever) ? '' : 'none';
+        return;
+      }
+      if (alvo === 'login.html') {
+        if (this.liberado()) { a.setAttribute('href', 'index.html'); if (/entrar/i.test(a.textContent)) a.textContent = 'Painel'; }
+        else if (u && this.token()) { if (/entrar/i.test(a.textContent)) a.textContent = 'Aguardando liberação'; }
+      }
+    });
     document.querySelectorAll('img[data-auth-src]').forEach(async (img) => {
       try { const r = await this.fetch(img.getAttribute('data-auth-src')); if (r.ok) img.src = URL.createObjectURL(await r.blob()); } catch (e) {}
     });
   },
   async logout() {
-    try { await this.fetch('/auth/logout', { method: 'POST' }); } catch (e) {}
-    this.clear(); location.href = 'login.html';
+    try { await fetch(IMOVIA_API + '/auth/logout', { method: 'POST', headers: this.headers() }); } catch (e) {}
+    this.clear(); location.href = 'portal.html';
   }
 };
-window.ImoviaAuth = ImoviaAuth;
-document.addEventListener('DOMContentLoaded', () => ImoviaAuth.applyMenu());
+if (typeof window !== 'undefined') {
+  window.ImoviaAuth = ImoviaAuth;
+  // Aplica ja no que estiver na tela e de novo quando a pagina terminar,
+  // para o menu do celular nascer sem item interno para visitante.
+  ImoviaAuth.applyMenu();
+  document.addEventListener('DOMContentLoaded', () => ImoviaAuth.applyMenu());
+}
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = { PAPEIS_LIBERADOS, permissoesDoUsuario, podeAcessar, ENDERECOS_INTERNOS };
+}

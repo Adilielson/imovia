@@ -18,7 +18,7 @@
 .msg.ok{background:#eef6f2;color:#005540;border:1px solid #bcd8c9}
 .msg.erro{background:#fff3f3;color:#7a1f1f;border:1px solid #e5b4b4}
 </style><link rel="stylesheet" href="imobri-ui.css"></head>
-<body><script src="auth.js"></script><script>ImoviaAuth.guard();</script>
+<body><script src="auth.js"></script><script>ImoviaAuth.guard('usuarios');</script>
 <header class="top"><div class="bar"><a class="brand" href="portal.html" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
 <nav aria-label="Navegação"><a href="meus-imoveis.html">Meus imóveis</a><a href="perfil.html">Meu perfil</a><a href="index.html">Painel</a><a href="portal.html" data-module="vitrine_imoveis">Vitrine</a><a href="alugueis.html" data-module="alugueis_contratos">Aluguéis</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
 <main class="wrap">
