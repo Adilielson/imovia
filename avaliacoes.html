@@ -40,4 +40,4 @@ async function load(){
 document.getElementById('compForm').addEventListener('submit',async e=>{e.preventDefault();const body=Object.fromEntries(new FormData(e.target).entries());await ImoviaAuth.fetch('/admin/comparables',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});e.target.reset();load();});
 document.getElementById('importBtn').onclick=async()=>{await ImoviaAuth.fetch('/admin/comparables/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:document.getElementById('importText').value})});load();};
 load();
-</script><script src="menu-mobile.js"></script></body></html>
+</script><script src="menu-mobile.js"></script><script src="painel-glass.js"></script></body></html>
