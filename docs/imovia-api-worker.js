@@ -12,7 +12,7 @@ const enc=new TextEncoder();
 const b64url=(buf)=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function sha256(text){return b64url(await crypto.subtle.digest('SHA-256',enc.encode(text)));}
 function newToken(){const b=new Uint8Array(32);crypto.getRandomValues(b);return b64url(b.buffer);}
-const isPublic=(method,parts)=>method==='OPTIONS'||parts[0]==='health'||(parts[0]==='public'&&method==='GET'&&['properties','seo','sitemap.xml','robots.txt'].includes(parts[1]))||(parts[0]==='public'&&parts[1]==='properties'&&method==='POST'&&parts[3]==='visit')||(parts[0]==='auth'&&parts[1]==='google'&&method==='POST')||(parts[0]==='photos'&&method==='GET')||(parts[0]==='agents'&&parts[2]==='photo'&&method==='GET')||(parts[0]==='plans'&&method==='GET');
+const isPublic=(method,parts)=>method==='OPTIONS'||parts[0]==='health'||(parts[0]==='public'&&method==='GET'&&['properties','seo','sitemap.xml','robots.txt'].includes(parts[1]))||(parts[0]==='public'&&parts[1]==='properties'&&method==='POST'&&parts[3]==='visit')||(parts[0]==='public'&&parts[1]==='owner-leads'&&method==='POST'&&!parts[2])||(parts[0]==='auth'&&parts[1]==='google'&&method==='POST')||(parts[0]==='photos'&&method==='GET')||(parts[0]==='agents'&&parts[2]==='photo'&&method==='GET')||(parts[0]==='plans'&&method==='GET');
 
 // Permissoes por modulo. O papel define o padrao inicial e o administrador ajusta por usuario.
 const MODULES=[
@@ -49,7 +49,7 @@ function moduleFor(parts,method){
   if(['invoices','transfers','contract-charges'].includes(p))return 'financeiro';
   if(['contracts','inspections','inspection-photos'].includes(p))return 'alugueis_contratos';
   if(['owners','tenants'].includes(p))return 'alugueis_contratos';
-  if(p==='leads')return 'vitrine_imoveis';
+  if(p==='leads'||p==='owner-leads')return 'vitrine_imoveis';
   if(p==='me')return 'cadastro_imovel';
   if(p==='properties')return method==='GET'?'vitrine_imoveis':'cadastro_imovel';
   if(p==='photos')return 'cadastro_imovel';
@@ -389,12 +389,13 @@ async function clientRoute(req,env,parts,user,url){
 async function adminRoute(req,env,parts,user){
   if(parts[1]==='client-activity'&&req.method==='GET'){
     const q=async(sql)=>{try{return (await env.DB.prepare(sql).all()).results;}catch(e){return[];}};
-    const [leads,visits,proposals]=await Promise.all([
+    const [leads,visits,proposals,ownerLeads]=await Promise.all([
       q("SELECT l.*,p.title property_title,u.name client_name,u.email client_email FROM leads l LEFT JOIN properties p ON p.id=l.property_id LEFT JOIN users u ON u.id=l.user_id ORDER BY l.id DESC LIMIT 200"),
       q("SELECT v.*,p.title property_title,u.name client_name,u.email client_email FROM client_visits v LEFT JOIN properties p ON p.id=v.property_id LEFT JOIN users u ON u.id=v.user_id ORDER BY v.id DESC LIMIT 200"),
-      q("SELECT pr.*,p.title property_title,u.name client_name,u.email client_email,(SELECT COUNT(*) FROM client_documents d WHERE d.proposal_id=pr.id) document_count FROM client_proposals pr LEFT JOIN properties p ON p.id=pr.property_id LEFT JOIN users u ON u.id=pr.user_id ORDER BY pr.id DESC LIMIT 200")]);
+      q("SELECT pr.*,p.title property_title,u.name client_name,u.email client_email,(SELECT COUNT(*) FROM client_documents d WHERE d.proposal_id=pr.id) document_count FROM client_proposals pr LEFT JOIN properties p ON p.id=pr.property_id LEFT JOIN users u ON u.id=pr.user_id ORDER BY pr.id DESC LIMIT 200"),
+      q("SELECT ol.*,a.name agent_name,a.creci agent_creci FROM owner_leads ol LEFT JOIN agents a ON a.id=ol.agent_id ORDER BY ol.id DESC LIMIT 200")]);
     await audit(env,user,'GET',['client-activity',null],200);
-    return json({leads,visits,proposals});
+    return json({leads,visits,proposals,owner_leads:ownerLeads});
   }
   if(parts[1]==='proposals'&&parts[2]&&req.method==='PUT'){
     const body=await req.json().catch(()=>({}));
@@ -1103,6 +1104,7 @@ async function sitemapRoute(env){
   const urls=new Map();
   const add=(path,priority,lastmod)=>{if(path&&!urls.has(path))urls.set(path,{path,priority,lastmod});};
   add('/portal','1.0');
+  add('/anuncie-gratis','0.9');
   for(const r of rows){
     add(cityPath(r),'0.9');
     if(r.district)add(districtPath(r),'0.8');
@@ -1116,7 +1118,7 @@ async function sitemapRoute(env){
   return new Response(xml,{headers:{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=3600',...cors}});
 }
 function robotsRoute(){
-  const body=['User-agent: *','Allow: /','Allow: /portal','Allow: /imoveis/','Allow: /imoveis-em-',
+  const body=['User-agent: *','Allow: /','Allow: /portal','Allow: /imoveis/','Allow: /imoveis-em-','Allow: /anuncie-gratis',
     'Disallow: /painel','Disallow: /index.html','Disallow: /login.html','Disallow: /cadastro.html',
     'Disallow: /meus-imoveis.html','Disallow: /perfil.html','Disallow: /usuarios.html',
     'Disallow: /alugueis','Disallow: /alugueis.html','',
@@ -1129,6 +1131,83 @@ async function publicSeoRoute(req,env,parts,url){
   if(parts[1]==='seo'&&parts[2]==='imovel'&&parts[3])return seoPropertyRoute(env,decodeURIComponent(parts[3]),url);
   if(parts[1]==='seo'&&parts[2]==='lista'&&parts[3])return seoListRoute(env,decodeURIComponent(parts[3]),url);
   return json({error:'not found'},404);
+}
+
+
+// Landing de proprietarios: captura publica com consentimento, origem e campanha.
+// O lead detalhado fica em owner_leads e um registro resumido entra em leads,
+// para aparecer na gestao que ja existe. Leitura somente da equipe liberada.
+const OWNER_LEAD_TYPES=['Casa','Apartamento','Kitnet','Terreno','Lote','Sala comercial','Loja','Galpão','Chácara','Sítio','Outro'];
+function normalizeWhatsapp(value){
+  let d=String(value||'').replace(/\D/g,'');
+  if(d.startsWith('55')&&(d.length===12||d.length===13))d=d.slice(2);
+  if(d.length!==10&&d.length!==11)return null;
+  const ddd=Number(d.slice(0,2));
+  if(ddd<11||ddd>99)return null;
+  if(d.length===11&&d[2]!=='9')return null;
+  if(/^(\d)\1+$/.test(d))return null;
+  return '55'+d;
+}
+function cleanCampaign(value){
+  const allowed=['utm_source','utm_medium','utm_campaign','utm_term','utm_content','gclid','fbclid','ttclid','msclkid'];
+  const out={};
+  if(value&&typeof value==='object')for(const k of allowed){
+    const v=String(value[k]||'').trim().slice(0,240);
+    if(v)out[k]=v;
+  }
+  return out;
+}
+async function ownerLeadRoute(req,env){
+  const body=await req.json().catch(()=>({}));
+  // Campo invisivel preenchido indica robo. Resposta neutra, sem gravar nada.
+  if(String(body.website||'').trim())return json({ok:true,ignored:true},201);
+  const elapsed=Number(body.elapsed_ms||0);
+  if(elapsed>0&&elapsed<1200)return json({error:'Envio rápido demais. Confira os dados e tente de novo.',code:'too_fast'},429);
+  const name=String(body.name||'').trim().slice(0,120);
+  const phone=normalizeWhatsapp(body.phone);
+  const city=String(body.city||'').trim().slice(0,80);
+  const district=String(body.district||'').trim().slice(0,80);
+  const propertyType=String(body.property_type||'').trim().slice(0,60);
+  const purpose=String(body.purpose||'').trim();
+  const desiredPrice=body.desired_price===null||body.desired_price===undefined||body.desired_price===''?null:Number(body.desired_price);
+  if(name.length<2)return json({error:'Informe seu nome para continuarmos.',code:'owner_lead_invalid'},400);
+  if(!phone)return json({error:'Confira o WhatsApp com DDD. Ele precisa ter um número válido para receber o contato.',code:'whatsapp_invalid'},400);
+  if(!city||!district)return json({error:'Informe a cidade e o bairro do imóvel.',code:'owner_lead_invalid'},400);
+  if(!OWNER_LEAD_TYPES.includes(propertyType))return json({error:'Escolha o tipo do imóvel.',code:'owner_lead_invalid'},400);
+  if(!['Venda','Locação'].includes(purpose))return json({error:'Escolha se você quer vender ou alugar.',code:'owner_lead_invalid'},400);
+  if(desiredPrice!==null&&(!isFinite(desiredPrice)||desiredPrice<=0||desiredPrice>999999999))return json({error:'Confira o preço pretendido ou deixe o campo vazio.',code:'owner_lead_invalid'},400);
+  if(body.consent!==true)return json({error:'Confirme a autorização de contato para enviar o cadastro.',code:'consent_required'},400);
+  const campaign=cleanCampaign(body.campaign);
+  const origin=String(body.origin||'anuncie_gratis').trim().slice(0,60)||'anuncie_gratis';
+  const landingPath=String(body.landing_path||'/anuncie-gratis').trim().slice(0,160);
+  const referrer=String(body.referrer||'').trim().slice(0,500)||null;
+  let agent=null;
+  try{agent=await env.DB.prepare("SELECT id,name,creci,whatsapp FROM agents WHERE verified=1 AND whatsapp IS NOT NULL AND whatsapp<>'' ORDER BY id LIMIT 1").first();}catch(e){}
+  if(!agent)try{agent=await env.DB.prepare("SELECT id,name,creci,whatsapp FROM agents WHERE whatsapp IS NOT NULL AND whatsapp<>'' ORDER BY id LIMIT 1").first();}catch(e){}
+  const publicAgent=agent?{name:agent.name,creci:agent.creci||null,whatsapp:normalizeWhatsapp(agent.whatsapp)||String(agent.whatsapp).replace(/\D/g,'')}:null;
+  // Mesmo WhatsApp nas ultimas 24 horas nao duplica o lead.
+  let existing=null;
+  try{existing=await env.DB.prepare("SELECT id,lead_id FROM owner_leads WHERE phone=? AND created_at>=datetime('now','-1 day') ORDER BY id DESC LIMIT 1").bind(phone).first();}catch(e){}
+  if(existing)return json({ok:true,duplicate:true,owner_lead_id:existing.id,lead_id:existing.lead_id||null,agent:publicAgent},200);
+  let leadId=null;
+  try{
+    const lead=await env.DB.prepare('INSERT INTO leads (property_id,agent_id,channel,name,phone,preferred_when,origin,user_id,status) VALUES (?,?,?,?,?,?,?,?,?)')
+      .bind(null,agent?agent.id:null,'proprietario_anuncie_gratis',name,phone,propertyType+' · '+district+', '+city+' · '+purpose,origin,null,'novo').run();
+    leadId=lead.meta.last_row_id;
+  }catch(e){/* owner_leads continua sendo a fonte detalhada */}
+  const saved=await env.DB.prepare(`INSERT INTO owner_leads
+    (lead_id,agent_id,name,phone,city,district,property_type,purpose,desired_price,consent,consent_at,origin,landing_path,referrer,campaign_params,status)
+    VALUES (?,?,?,?,?,?,?,?,?,1,CURRENT_TIMESTAMP,?,?,?,?,?)`)
+    .bind(leadId,agent?agent.id:null,name,phone,city,district,propertyType,purpose,desiredPrice,origin,landingPath,referrer,JSON.stringify(campaign),'novo').run();
+  return json({ok:true,owner_lead_id:saved.meta.last_row_id,lead_id:leadId,agent:publicAgent},201);
+}
+async function ownerLeadsList(env,user){
+  const base=`SELECT ol.*,a.name agent_name,a.creci agent_creci FROM owner_leads ol LEFT JOIN agents a ON a.id=ol.agent_id`;
+  const rows=user.role==='corretor'
+    ? (await env.DB.prepare(base+' WHERE ol.agent_id=? ORDER BY ol.id DESC LIMIT 200').bind(user.agent_id).all()).results
+    : (await env.DB.prepare(base+' ORDER BY ol.id DESC LIMIT 200').all()).results;
+  for(const r of rows){try{r.campaign=JSON.parse(r.campaign_params||'{}');}catch(e){r.campaign={};}delete r.campaign_params;}
+  return json({owner_leads:rows});
 }
 
 async function publicPropertyRoute(req,env,parts,url){
@@ -1172,6 +1251,7 @@ async function handle(req,env){
  if(parts[0]==='health') return json({ok:true,service:'imovia-api'});
  if(['contracts','invoices','transfers','contract-charges','collection-rules','collection-events','inspections','inspection-photos'].includes(parts[0])){const r=await p1Route(req.clone(),env,parts,url); if(r) return r; const r2=await rentalsRoute(req,env,parts,url); if(r2) return r2;}
  if(parts[0]==='public'&&(parts[1]==='seo'||parts[1]==='sitemap.xml'||parts[1]==='robots.txt'))return publicSeoRoute(req,env,parts,url);
+ if(parts[0]==='public'&&parts[1]==='owner-leads'&&req.method==='POST')return ownerLeadRoute(req,env);
  if(parts[0]==='public'&&parts[1]==='properties'&&parts[2])return publicPropertyRoute(req,env,parts,url);
  if(parts[0]==='public'&&parts[1]==='properties'){
    const {results}=await env.DB.prepare(`SELECT p.*,(SELECT url FROM property_photos ph WHERE ph.property_id=p.id ORDER BY ph.is_cover DESC,ph.sort,ph.id LIMIT 1) cover_photo,a.name agent,a.creci agent_creci,a.whatsapp agent_whatsapp,p.agent_id,(SELECT '/agents/'||a.id||'/photo?v='||COALESCE(strftime('%s',ap.updated_at),'0') FROM agent_photos ap WHERE ap.agent_id=a.id) agent_photo_url FROM properties p JOIN agents a ON a.id=p.agent_id WHERE p.status='Disponível' AND p.authorized=1 ORDER BY p.id DESC`).all();
@@ -1281,6 +1361,7 @@ export default { async fetch(req,env){
  if(parts[0]==='contracts'&&(parts[2]==='cancel'||req.method==='DELETE')&&!['administrador','corretor'].includes(user.role))
    return json({error:'Seu papel nao permite cancelar ou excluir contrato.',code:'forbidden'},403);
  if(!moduleAllowed(user.permissions,req.method,parts))return json({error:'Voce nao tem acesso a este modulo ou a esta acao.',code:'forbidden_module'},403);
+ if(parts[0]==='owner-leads'&&req.method==='GET'&&!parts[1]){const res=await ownerLeadsList(env,user);await audit(env,user,req.method,parts,200);return res;}
  if(parts[0]==='admin')return adminRoute(req,env,parts,user);
  if(parts[0]==='me'){
    const res=await meRoute(req,env,parts,user,url);

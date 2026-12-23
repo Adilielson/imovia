@@ -32,6 +32,10 @@
   ],
   "rewrites": [
     {
+      "source": "/anuncie-gratis",
+      "destination": "/anuncie-gratis.html"
+    },
+    {
       "source": "/painel",
       "destination": "/index.html"
     },
