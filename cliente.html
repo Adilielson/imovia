@@ -94,7 +94,7 @@ function cardImovel(p,extra){
 async function chamar(path,options){
   const r=await fetch(API+path,{...(options||{}),headers:ImoviaAuth.headers((options||{}).headers)});
   const data=await r.json().catch(()=>({}));
-  if(r.status===401){ImoviaAuth.clear();location.href='login.html?voltar=cliente.html';throw new Error('Entre novamente.');}
+  if(r.status===401){ImoviaAuth.clear();location.href='login.html?voltar=cliente.html&sessao=expirada';throw new Error('Entre novamente.');}
   if(!r.ok)throw new Error(data.error||'Não foi possível concluir agora.');
   return data;
 }
@@ -170,7 +170,7 @@ document.getElementById('formProposta').onsubmit=async(e)=>{
 };
 (function iniciar(){
   const u=ImoviaAuth.user();
-  if(!ImoviaAuth.token()||!u){location.href='login.html?voltar=cliente.html';return;}
+  if(!ImoviaAuth.token()||!u){location.href='login.html?voltar=cliente.html&sessao=expirada';return;}
   if(ImoviaAuth.liberado()){location.href='index.html';return;}
   carregar();
 })();

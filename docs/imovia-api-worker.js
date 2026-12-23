@@ -3,7 +3,11 @@
 const ROLES=['administrador','corretor','secretaria','financeiro'];
 const ALL_ROLES=[...ROLES,'cliente','pendente'];
 const CLIENT_ROLES=['cliente','pendente'];
-const SESSION_DAYS=7;
+const SESSION_DAYS=30;
+// Renovacao deslizante: usando o app, a sessao empurra o vencimento
+// para 30 dias a frente. Sem uso por 30 dias, pede login de novo.
+const SESSION_RENEW_WHEN_DAYS_LEFT=25;
+const ROLE_RANK={administrador:4,corretor:3,secretaria:2,financeiro:2,cliente:1,pendente:1};
 const enc=new TextEncoder();
 const b64url=(buf)=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function sha256(text){return b64url(await crypto.subtle.digest('SHA-256',enc.encode(text)));}
@@ -94,7 +98,13 @@ async function sessionUser(req,env){
   const hash=await sha256(token);
   const row=await env.DB.prepare(`SELECT s.id session_id,s.expires_at,s.revoked_at,u.id,u.email,u.name,u.picture,u.role,u.agent_id,u.phone FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?`).bind(hash).first();
   if(!row||row.revoked_at||new Date(row.expires_at)<=new Date())return null;
-  return {...row,role:row.role==='pendente'?'cliente':row.role,token_hash:hash};
+  let expiresAt=row.expires_at;
+  const diasRestantes=(new Date(row.expires_at)-Date.now())/864e5;
+  if(diasRestantes<SESSION_RENEW_WHEN_DAYS_LEFT){
+    expiresAt=new Date(Date.now()+SESSION_DAYS*864e5).toISOString();
+    try{await env.DB.prepare('UPDATE sessions SET expires_at=? WHERE id=? AND revoked_at IS NULL').bind(expiresAt,row.session_id).run();}catch(e){expiresAt=row.expires_at;}
+  }
+  return {...row,expires_at:expiresAt,role:row.role==='pendente'?'cliente':row.role,token_hash:hash};
 }
 async function ownerAgentId(env,parts){
   const q=async(sql,id)=>{const r=await env.DB.prepare(sql).bind(id).first();return r?r.agent_id:null;};
@@ -449,6 +459,10 @@ async function adminRoute(req,env,parts,user){
       if(!agent)return json({error:'Corretor vinculado nao encontrado.',code:'agent_not_found'},400);
     }
     await env.DB.prepare('UPDATE users SET role=?,agent_id=? WHERE id=?').bind(role,agentId,id).run();
+    // Rebaixar papel encerra as sessoes abertas da pessoa: ela entra de
+    // novo ja no lugar certo. Promover nao encerra, destrava na hora.
+    if((ROLE_RANK[role]||0)<(ROLE_RANK[target.role]||0))
+      await env.DB.prepare('UPDATE sessions SET revoked_at=CURRENT_TIMESTAMP WHERE user_id=? AND revoked_at IS NULL').bind(id).run();
     if(body.permissions&&typeof body.permissions==='object'&&role!=='administrador'){
       for(const m of MODULES){
         if(m.key==='usuarios')continue;
@@ -465,7 +479,7 @@ async function adminRoute(req,env,parts,user){
   return json({error:'not found'},404);
 }
 
-export const __test={loadPermissions,roleAllowed,isPublic,filterForUser,sha256,moduleFor,moduleAllowed,defaultPermissions,MODULES,parseCreci,validCreci,buildCreci};
+export const __test={loadPermissions,roleAllowed,isPublic,filterForUser,sha256,moduleFor,moduleAllowed,defaultPermissions,MODULES,parseCreci,validCreci,buildCreci,SESSION_DAYS,SESSION_RENEW_WHEN_DAYS_LEFT,ROLE_RANK};
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization'};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json',...cors}});
 const TABLES={agents:['name','creci','whatsapp','email','plan','verified'],cities:['name','uf'],districts:['city_id','name'],owners:['agent_id','name','phone','email','document','notes'],tenants:['agent_id','name','phone','email','document','notes'],properties:['agent_id','owner_id','tenant_id','city_id','district_id','title','type','subtype','purpose','price','city','district','address','zip','beds','baths','parking','area','condo_fee','iptu','due_day','description','authorized','status','confirmed_at','uf','address_number','complement','show_address','suites','area_total','features','payment_terms','guarantees','other_monthly'],leads:['property_id','agent_id','channel'],plans:['name','price_month','max_properties','highlights']};
@@ -1251,7 +1265,7 @@ export default { async fetch(req,env){
  if(isPublic(req.method,parts))return handle(req,env);
  const user=await sessionUser(req,env).catch(()=>null);
  if(!user)return json({error:'Sessao invalida ou expirada. Entre novamente.',code:'unauthorized'},401);
- if(parts[0]==='auth'&&parts[1]==='me'&&req.method==='GET')return json({ok:true,user:{id:user.id,email:user.email,name:user.name,picture:user.picture,role:user.role,agent_id:user.agent_id,phone:user.phone||null,permissions:await loadPermissions(env,user)}});
+ if(parts[0]==='auth'&&parts[1]==='me'&&req.method==='GET')return json({ok:true,expires_at:user.expires_at,user:{id:user.id,email:user.email,name:user.name,picture:user.picture,role:user.role,agent_id:user.agent_id,phone:user.phone||null,permissions:await loadPermissions(env,user)}});
  if(parts[0]==='auth'&&parts[1]==='logout'&&req.method==='POST'){
    await env.DB.prepare('UPDATE sessions SET revoked_at=CURRENT_TIMESTAMP WHERE token_hash=?').bind(user.token_hash).run();
    await audit(env,user,req.method,parts,200);return json({ok:true});
