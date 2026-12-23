@@ -119,14 +119,39 @@
     return found;
   }
 
-  var MASCOT_SEQUENCE = [
-    { pose: 'wave', phrase: 'Oi! Fala o que você procura', hold: 3400 },
-    { pose: 'point', phrase: 'Toque no microfone e fale', hold: 3400 },
-    { pose: 'listen', phrase: 'Fala do seu jeito, eu escuto', hold: 3600 },
-    { pose: 'thumb', phrase: 'Eu busco para você', hold: 3400 }
+  /* Mascote vivo: comportamentos autônomos, ordem e duração variadas.
+     Nada de loop fixo: cada visita ele age numa ordem diferente. */
+  var MASCOT_BEHAVIORS = [
+    { id: 'idle',      pose: 'wave',   weight: 3, min: 2600, max: 5200, phrase: null },
+    { id: 'wave',      pose: 'wave',   weight: 3, min: 2200, max: 3800, phrase: 'Oi! Fala o que você procura' },
+    { id: 'point',     pose: 'point',  weight: 3, min: 2200, max: 3600, phrase: 'Toque no microfone e fale' },
+    { id: 'listen',    pose: 'listen', weight: 3, min: 2400, max: 4200, phrase: 'Fala do seu jeito, eu escuto' },
+    { id: 'thumb',     pose: 'thumb',  weight: 2, min: 1800, max: 3000, phrase: 'Eu busco para você' },
+    { id: 'lookSearch',pose: 'point',  weight: 2, min: 1800, max: 3200, phrase: null },
+    { id: 'lookYou',   pose: 'listen', weight: 2, min: 2000, max: 3400, phrase: 'Quer que eu procure?' },
+    { id: 'hop',       pose: 'thumb',  weight: 1, min: 1400, max: 2200, phrase: null },
+    { id: 'spin',      pose: 'wave',   weight: 1, min: 1200, max: 1800, phrase: null },
+    { id: 'think',     pose: 'listen', weight: 2, min: 2600, max: 4600, phrase: null },
+    { id: 'celebrate', pose: 'thumb',  weight: 1, min: 1600, max: 2600, phrase: 'Bora achar seu imóvel?' },
+    { id: 'adjust',    pose: 'wave',   weight: 1, min: 1500, max: 2400, phrase: null }
   ];
-  var MASCOT_PHRASES = MASCOT_SEQUENCE.map(function (step) { return step.phrase; });
-  var core = { norm: norm, parseQuery: parseQuery, chipsOf: chipsOf, matches: matches, searchListings: searchListings, MASCOT_PHRASES: MASCOT_PHRASES, MASCOT_SEQUENCE: MASCOT_SEQUENCE };
+  var MASCOT_SEQUENCE = MASCOT_BEHAVIORS.filter(function (b) { return b.phrase; }).slice(0, 4);
+  var MASCOT_PHRASES = MASCOT_SEQUENCE.map(function (b) { return b.phrase; });
+  function pickBehavior(history, rng) {
+    rng = rng || Math.random; history = history || [];
+    var pool = MASCOT_BEHAVIORS.filter(function (b) {
+      return history.slice(-2).indexOf(b.id) === -1;
+    });
+    var total = pool.reduce(function (a, b) { return a + b.weight; }, 0);
+    var roll = rng() * total;
+    for (var i = 0; i < pool.length; i++) { roll -= pool[i].weight; if (roll <= 0) return pool[i]; }
+    return pool[pool.length - 1];
+  }
+  function behaviorDuration(b, rng) {
+    rng = rng || Math.random;
+    return Math.round(b.min + rng() * (b.max - b.min));
+  }
+  var core = { norm: norm, parseQuery: parseQuery, chipsOf: chipsOf, matches: matches, searchListings: searchListings, MASCOT_PHRASES: MASCOT_PHRASES, MASCOT_SEQUENCE: MASCOT_SEQUENCE, MASCOT_BEHAVIORS: MASCOT_BEHAVIORS, pickBehavior: pickBehavior, behaviorDuration: behaviorDuration };
   if (typeof module !== 'undefined' && module.exports) { module.exports = core; return; }
   global.ImobriBuscaVoz = core;
   if (typeof document === 'undefined') return;
@@ -186,29 +211,24 @@
     '.vozMascot{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:90;display:flex;align-items:flex-end;gap:8px;font-family:Manrope,system-ui,sans-serif;animation:mascotIn .6s ease both}',
     '.vozMascot[hidden]{display:none}',
     '.vozMascotBtn{position:relative;border:0;background:transparent;padding:0;cursor:pointer;width:104px;height:168px;flex:0 0 auto;filter:drop-shadow(0 16px 22px rgba(0,44,34,.35))}',
-    '.vozMascotStage{position:absolute;inset:0;transform-origin:50% 96%;animation:mascotIdle 2.6s ease-in-out infinite;will-change:transform}',
-    '.vozMascotStage.anticipate{animation:mascotAnticipate .34s ease-in both}',
-    '.vozMascotStage.land{animation:mascotLand .62s cubic-bezier(.2,1.6,.35,1) both}',
-    '.vozMascotBtn img{position:absolute;right:0;bottom:0;width:auto;display:block;opacity:0;transform-origin:50% 96%;transition:opacity .16s ease;pointer-events:none}',
+    '.vozMascotSway{position:absolute;inset:0;transform-origin:50% 96%;will-change:transform}',
+    '.vozMascotStage{position:absolute;inset:0;transform-origin:50% 96%;will-change:transform}',
+    '.vozMascotBtn img{position:absolute;right:0;bottom:0;width:auto;display:block;opacity:0;transform-origin:50% 96%;transition:none;will-change:transform,opacity;pointer-events:none}',
     '.vozMascotBtn img.on{opacity:1}',
     '.vozMascotBtn img[data-pose=wave]{height:97%}.vozMascotBtn img[data-pose=point]{height:101%}',
     '.vozMascotBtn img[data-pose=listen],.vozMascotBtn img[data-pose=thumb]{height:100%}',
-    '.vozMascotBtn:active .vozMascotStage{animation:mascotJump .45s ease}',
     '.vozMascotRing{position:absolute;right:6px;bottom:8px;width:34px;height:34px;border-radius:50%;background:#A3D600;color:#003a2c;display:grid;place-items:center;box-shadow:0 8px 20px rgba(163,214,0,.5);animation:mascotPulse 2.2s ease-in-out infinite}',
     '.vozMascotRing svg{width:18px;height:18px}',
-    '.vozBubble{position:relative;max-width:190px;background:#ffffff;border:1px solid rgba(0,85,64,.18);border-radius:20px 20px 6px 20px;padding:12px 14px;box-shadow:0 18px 40px rgba(0,44,34,.28);color:#005540;font:700 14px/1.35 Manrope,sans-serif;cursor:pointer;text-align:left;animation:bubbleIn .45s ease both;margin-bottom:54px}',
+    '.vozBubble{position:relative;max-width:190px;background:#ffffff;border:1px solid rgba(0,85,64,.18);border-radius:20px 20px 6px 20px;padding:12px 14px;box-shadow:0 18px 40px rgba(0,44,34,.28);color:#005540;font:700 14px/1.35 Manrope,sans-serif;cursor:pointer;text-align:left;transition:opacity .45s ease,transform .45s ease;margin-bottom:54px}',
+    '.vozBubble.off{opacity:0;transform:translateY(8px) scale(.95);pointer-events:none}',
     '.vozBubble small{display:block;margin-top:5px;color:#5a7268;font:600 11px Manrope,sans-serif}',
     '.vozMascotClose{position:absolute;top:-10px;right:96px;width:28px;height:28px;border-radius:50%;border:1px solid rgba(0,85,64,.2);background:#fff;color:#005540;font-size:16px;line-height:1;cursor:pointer;box-shadow:0 6px 16px rgba(0,44,34,.25);z-index:2}',
-    '@keyframes mascotIdle{0%,100%{transform:translateY(0) rotate(-1deg) scale(1,1)}30%{transform:translateY(-5px) rotate(.8deg) scale(.995,1.012)}55%{transform:translateY(0) rotate(1.1deg) scale(1.012,.988)}75%{transform:translateY(-3px) rotate(-.5deg) scale(1,1.006)}}',
-    '@keyframes mascotAnticipate{0%{transform:translateY(0) scale(1,1)}55%{transform:translateY(5px) rotate(-2deg) scale(1.07,.9)}100%{transform:translateY(6px) rotate(-2.4deg) scale(1.09,.88)}}',
-    '@keyframes mascotLand{0%{transform:translateY(6px) scale(1.09,.88)}38%{transform:translateY(-15px) rotate(1.6deg) scale(.94,1.09)}62%{transform:translateY(2px) rotate(-.8deg) scale(1.045,.955)}82%{transform:translateY(-4px) scale(.985,1.02)}100%{transform:translateY(0) scale(1,1)}}',
     '@keyframes mascotPulse{0%,100%{box-shadow:0 0 0 0 rgba(163,214,0,.55)}50%{box-shadow:0 0 0 12px rgba(163,214,0,0)}}',
-    '@keyframes mascotJump{0%{transform:translateY(0)}40%{transform:translateY(-16px) scale(1.04)}100%{transform:translateY(0)}}',
     '@keyframes bubbleIn{from{opacity:0;transform:translateY(8px) scale(.96)}to{opacity:1;transform:none}}',
     '@keyframes mascotIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}',
     'body.vozOpen .vozMascot{display:none}',
     '@media(max-width:560px){.vozMascot{right:10px;bottom:calc(92px + env(safe-area-inset-bottom))}.vozMascotBtn{width:84px;height:136px}.vozBubble{max-width:158px;font-size:13px;margin-bottom:44px}.vozMascotClose{right:78px}}',
-    '@media(prefers-reduced-motion:reduce){.vozMascot,.vozMascotStage,.vozMascotRing,.vozBubble{animation:none!important}.vozMascotBtn img{transition:none!important}}',
+    '@media(prefers-reduced-motion:reduce){.vozMascot,.vozMascotRing{animation:none!important}.vozBubble{transition:none!important}}',
   ].join('');
 
   var listings = null, places = [], current = null, recognition = null, overlay = null, lastInput = null, lastResults = null;
@@ -277,50 +297,147 @@
     try { if (global.localStorage && localStorage.getItem('imobriMascotOffV2') === '1') return; } catch (e) {}
     if (document.querySelector('.vozMascot')) return;
     var reduced = !!(global.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
-    MASCOT_SEQUENCE.forEach(function (step) { var pre = new Image(); pre.src = MASCOT_POSES[step.pose]; });
+    Object.keys(MASCOT_POSES).forEach(function (k) { var pre = new Image(); pre.src = MASCOT_POSES[k]; });
     var wrap = document.createElement('div');
     wrap.className = 'vozMascot';
-    var imgs = MASCOT_SEQUENCE.map(function (step, i) {
-      return '<img data-pose="' + step.pose + '"' + (i === 0 ? ' class="on"' : '') + ' src="' + MASCOT_POSES[step.pose] + '" alt="">';
+    var imgs = Object.keys(MASCOT_POSES).map(function (pose) {
+      return '<img data-pose="' + pose + '" src="' + MASCOT_POSES[pose] + '" alt="">';
     }).join('');
     wrap.innerHTML =
-      '<button class="vozBubble" type="button" aria-label="Buscar por voz"><span class="vozBubbleText"></span><small>Toque e fale</small></button>' +
-      '<button class="vozMascotBtn" type="button" aria-label="Buscar imóvel por voz"><span class="vozMascotStage">' + imgs + '</span><span class="vozMascotRing">' + MIC + '</span></button>' +
+      '<button class="vozBubble off" type="button" aria-label="Buscar por voz"><span class="vozBubbleText"></span><small>Toque e fale</small></button>' +
+      '<button class="vozMascotBtn" type="button" aria-label="Buscar imóvel por voz"><span class="vozMascotSway"><span class="vozMascotStage">' + imgs + '</span></span><span class="vozMascotRing">' + MIC + '</span></button>' +
       '<button class="vozMascotClose" type="button" aria-label="Fechar mascote">×</button>';
     document.body.appendChild(wrap);
     var text = wrap.querySelector('.vozBubbleText');
     var bubble = wrap.querySelector('.vozBubble');
+    var sway = wrap.querySelector('.vozMascotSway');
     var stage = wrap.querySelector('.vozMascotStage');
-    var layers = wrap.querySelectorAll('.vozMascotStage img');
-    var idx = 0, timer = null, swapTimer = null, closed = false;
-    function paused() { return closed || document.hidden || document.body.classList.contains('vozOpen'); }
-    function show(i) {
-      idx = ((i % MASCOT_SEQUENCE.length) + MASCOT_SEQUENCE.length) % MASCOT_SEQUENCE.length;
-      text.textContent = MASCOT_SEQUENCE[idx].phrase;
-      layers.forEach(function (img, j) { img.classList.toggle('on', j === idx); });
-      bubble.style.animation = 'none'; void bubble.offsetWidth; bubble.style.animation = '';
+    var layers = {};
+    wrap.querySelectorAll('.vozMascotStage img').forEach(function (img) { layers[img.getAttribute('data-pose')] = img; });
+
+    function setPose(pose, opacity) {
+      Object.keys(layers).forEach(function (k) { layers[k].style.opacity = k === pose ? String(opacity == null ? 1 : opacity) : '0'; });
     }
-    function schedule() {
-      if (reduced || closed) return;
-      timer = setTimeout(function () {
-        if (paused()) { schedule(); return; }
-        stage.classList.remove('land'); stage.classList.add('anticipate');
-        swapTimer = setTimeout(function () {
-          if (closed) return;
-          show(idx + 1);
-          stage.classList.remove('anticipate'); void stage.offsetWidth; stage.classList.add('land');
-          schedule();
-        }, 330);
-      }, MASCOT_SEQUENCE[idx].hold);
+    function say(phrase) {
+      if (!phrase) { bubble.classList.add('off'); return; }
+      text.textContent = phrase;
+      bubble.classList.remove('off');
     }
-    show(0); schedule();
+
+    if (reduced) { setPose('wave'); say('Oi! Fala o que você procura'); }
+    else {
+      /* Motor de vida: física de mola + oscilações em tempos desencontrados.
+         Corpo nunca para; poses trocam em morph longo durante o movimento. */
+      var history = [], current = null, until = 0, morph = null;
+      var springY = 0, springV = 0, squash = 0, squashV = 0;
+      var holding = false, holdUntil = 0, lastScrollY = global.scrollY || 0, scrollLean = 0;
+      var lastInteract = performance.now(), attentionDone = false;
+      var raf = null, resumeTimer = null, closed = false;
+      var born = performance.now();
+
+      function paused() { return closed || document.hidden || document.body.classList.contains('vozOpen'); }
+      function startBehavior(b, now) {
+        var from = current ? current.pose : b.pose;
+        current = b; history.push(b.id); if (history.length > 6) history.shift();
+        until = now + behaviorDuration(b);
+        if (from !== b.pose) {
+          morph = { from: from, to: b.pose, start: now, dur: 620 + Math.random() * 260 };
+          squashV -= 2.6; /* antecipação: agacha antes de trocar */
+        }
+        say(b.phrase);
+      }
+      function react(now) {
+        springV -= 230; squashV += 3.2; lastInteract = now; attentionDone = false;
+        if (!holding) { startBehavior(MASCOT_BEHAVIORS[1], now); }
+      }
+      function frame(now) {
+        raf = null;
+        if (closed) return;
+        if (paused()) { resumeTimer = setTimeout(function () { raf = requestAnimationFrame(frame); }, 450); return; }
+        var t = (now - born) / 1000;
+        var dt = Math.min(0.05, frame.last ? (now - frame.last) / 1000 : 0.016);
+        frame.last = now;
+
+        if (!current) startBehavior(MASCOT_BEHAVIORS[1], now); /* entra acenando */
+        if (holding && now > holdUntil) { holding = false; startBehavior(pickBehavior(history), now); }
+        else if (!holding && now >= until) {
+          /* às vezes só descansa vivo entre um gesto e outro */
+          var next = Math.random() < 0.3 ? MASCOT_BEHAVIORS[0] : pickBehavior(history);
+          startBehavior(next, now);
+        }
+        /* chama atenção uma vez após silêncio longo, sem insistir */
+        if (!attentionDone && !holding && now - lastInteract > 20000) {
+          attentionDone = true; springV -= 170;
+          startBehavior(MASCOT_BEHAVIORS[2], now);
+        }
+
+        /* molas: salto e squash com recuperação elástica */
+        springV += (-springY * 90 - springV * 9) * dt; springY += springV * dt;
+        squashV += (-squash * 120 - squashV * 10) * dt; squash += squashV * dt;
+
+        /* vida contínua: respiração, peso de um pé para o outro, micro inclinações */
+        var breath = Math.sin(t * 1.7) * 0.008 + Math.sin(t * 0.63 + 1.3) * 0.006;
+        var weight = Math.sin(t * 0.9) * 2.4 + Math.sin(t * 0.37 + 2.1) * 1.6;
+        var swayRot = Math.sin(t * 0.9 + 0.4) * 1.1 + Math.sin(t * 0.53) * 0.7;
+        var bob = Math.sin(t * 1.7 + 0.6) * 1.6;
+
+        /* gesto próprio enquanto dura */
+        var gx = 0, gy = 0, grot = 0, gsx = 1, gsy = 1, id = holding ? 'hold' : current.id;
+        if (id === 'wave' || id === 'adjust') { grot = Math.sin(t * 5.2) * 2.6; gy = Math.abs(Math.sin(t * 5.2)) * -2.5; }
+        else if (id === 'point' || id === 'lookSearch') { gx = Math.sin(t * 4.4) * -3.2; grot = -2.2 + Math.sin(t * 4.4) * 1.2; gy = Math.abs(Math.sin(t * 4.4)) * -3; }
+        else if (id === 'listen' || id === 'lookYou') { grot = 3 + Math.sin(t * 1.4) * 1.6; gx = -2.5 + Math.sin(t * 1.4) * 1.2; }
+        else if (id === 'thumb' || id === 'celebrate') { gy = Math.abs(Math.sin(t * 6)) * -5; gsx = 1 + Math.sin(t * 6) * 0.02; grot = Math.sin(t * 6) * 1.8; }
+        else if (id === 'hop') { gy = Math.abs(Math.sin(t * 7)) * -9; }
+        else if (id === 'spin') { gsx = Math.cos(t * 7.5); grot = Math.sin(t * 7.5) * 3; gy = Math.abs(Math.sin(t * 7.5)) * -4; }
+        else if (id === 'think') { grot = Math.sin(t * 0.8) * 2.4; gy = Math.sin(t * 0.8 + 1) * 1.5; }
+        else if (id === 'hold') { grot = scrollLean; gy = 2; gsx = 1.03; gsy = 0.97; }
+
+        sway.style.transform = 'translate(' + weight.toFixed(2) + 'px,' + (bob + springY).toFixed(2) + 'px) rotate(' + swayRot.toFixed(2) + 'deg)';
+        var sq = Math.max(-0.14, Math.min(0.14, squash * 0.045));
+        stage.style.transform = 'translate(' + gx.toFixed(2) + 'px,' + gy.toFixed(2) + 'px) rotate(' + grot.toFixed(2) + 'deg) scale(' + (gsx * (1 + sq)).toFixed(3) + ',' + (gsy * (1 - sq + breath)).toFixed(3) + ')';
+
+        /* morph longo entre poses, girando e escalando durante a troca */
+        if (morph) {
+          var k = Math.min(1, (now - morph.start) / morph.dur);
+          var e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          var fromImg = layers[morph.from], toImg = layers[morph.to];
+          Object.keys(layers).forEach(function (key) { if (key !== morph.from && key !== morph.to) layers[key].style.opacity = '0'; });
+          fromImg.style.opacity = String(1 - e);
+          fromImg.style.transform = 'rotate(' + (-3 * e).toFixed(2) + 'deg) scale(' + (1 - 0.05 * e).toFixed(3) + ')';
+          toImg.style.opacity = String(e);
+          toImg.style.transform = 'rotate(' + (3 * (1 - e)).toFixed(2) + 'deg) scale(' + (0.95 + 0.05 * e).toFixed(3) + ')';
+          if (k >= 1) { fromImg.style.transform = ''; toImg.style.transform = ''; morph = null; squashV += 1.8; }
+        } else setPose(current.pose);
+
+        raf = requestAnimationFrame(frame);
+      }
+      raf = requestAnimationFrame(frame);
+
+      /* contexto: rolagem segura e olha; parou, volta a gesticular */
+      global.addEventListener('scroll', function () {
+        var y = global.scrollY || 0, dy = y - lastScrollY; lastScrollY = y;
+        lastInteract = performance.now(); attentionDone = false;
+        if (Math.abs(dy) < 4 || reduced) return;
+        scrollLean = Math.max(-6, Math.min(6, dy * 0.12));
+        if (!holding) { holding = true; say(null); }
+        holdUntil = performance.now() + 900;
+      }, { passive: true });
+      wrap.addEventListener('pointerenter', function () { react(performance.now()); });
+      wrap.addEventListener('pointerdown', function () { springV -= 140; squashV += 2.4; lastInteract = performance.now(); attentionDone = false; });
+      document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && !raf && !closed) raf = requestAnimationFrame(frame);
+      });
+      wrap._stopLife = function () {
+        closed = true;
+        if (raf) cancelAnimationFrame(raf);
+        if (resumeTimer) clearTimeout(resumeTimer);
+      };
+    }
     function open() { openVoice(input); }
     wrap.querySelector('.vozMascotBtn').addEventListener('click', open);
     bubble.addEventListener('click', open);
     wrap.querySelector('.vozMascotClose').addEventListener('click', function () {
-      closed = true;
-      if (timer) clearTimeout(timer);
-      if (swapTimer) clearTimeout(swapTimer);
+      if (wrap._stopLife) wrap._stopLife();
       wrap.remove();
       try { localStorage.setItem('imobriMascotOffV2', '1'); } catch (e) {}
     });
