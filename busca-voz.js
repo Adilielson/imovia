@@ -196,7 +196,7 @@
     '.vozMascotBtn:active .vozMascotStage{animation:mascotJump .45s ease}',
     '.vozMascotRing{position:absolute;right:6px;bottom:8px;width:34px;height:34px;border-radius:50%;background:#A3D600;color:#003a2c;display:grid;place-items:center;box-shadow:0 8px 20px rgba(163,214,0,.5);animation:mascotPulse 2.2s ease-in-out infinite}',
     '.vozMascotRing svg{width:18px;height:18px}',
-    '.vozBubble{position:relative;max-width:190px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border:1px solid rgba(0,85,64,.18);border-radius:20px 20px 6px 20px;padding:12px 14px;box-shadow:0 18px 40px rgba(0,44,34,.28);color:#005540;font:700 14px/1.35 Manrope,sans-serif;cursor:pointer;text-align:left;animation:bubbleIn .45s ease both;margin-bottom:54px}',
+    '.vozBubble{position:relative;max-width:190px;background:#ffffff;border:1px solid rgba(0,85,64,.18);border-radius:20px 20px 6px 20px;padding:12px 14px;box-shadow:0 18px 40px rgba(0,44,34,.28);color:#005540;font:700 14px/1.35 Manrope,sans-serif;cursor:pointer;text-align:left;animation:bubbleIn .45s ease both;margin-bottom:54px}',
     '.vozBubble small{display:block;margin-top:5px;color:#5a7268;font:600 11px Manrope,sans-serif}',
     '.vozMascotClose{position:absolute;top:-10px;right:96px;width:28px;height:28px;border-radius:50%;border:1px solid rgba(0,85,64,.2);background:#fff;color:#005540;font-size:16px;line-height:1;cursor:pointer;box-shadow:0 6px 16px rgba(0,44,34,.25);z-index:2}',
     '@keyframes mascotIdle{0%,100%{transform:translateY(0) rotate(-1deg) scale(1,1)}30%{transform:translateY(-5px) rotate(.8deg) scale(.995,1.012)}55%{transform:translateY(0) rotate(1.1deg) scale(1.012,.988)}75%{transform:translateY(-3px) rotate(-.5deg) scale(1,1.006)}}',
@@ -243,19 +243,9 @@
     var host;
     if (hero) {
       host = document.createElement('div');
-      host.innerHTML = pillHTML() +
-        '<p class="vozHint">Toque no microfone e fala do seu jeito, sem filtro complicado. A negociação é direto com o anunciante.</p>' +
-        '<div class="vozSug">' +
-        ['Alugar até R$ 1.500', 'Casa para comprar com 3 quartos', 'Kitnet mobiliada para alugar'].map(function (s) {
-          return '<button type="button" data-sug="' + esc(s) + '">' + esc(s) + '</button>';
-        }).join('') + '</div><div class="vozOut"></div>';
+      host.innerHTML = pillHTML() + '<div class="vozOut"></div>';
       var form = hero.querySelector('#searchForm');
       hero.insertBefore(host, form);
-      if (form) {
-        var label = document.createElement('p');
-        label.className = 'vozHint'; label.textContent = 'Ou use os filtros de sempre';
-        hero.insertBefore(label, form);
-      }
     } else {
       host = document.createElement('div');
       host.className = 'vozBar';
