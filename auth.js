@@ -6,14 +6,14 @@
 const IMOVIA_API = 'https://imovia-api.adilielson.workers.dev';
 const PAPEIS_LIBERADOS = ['administrador', 'corretor', 'secretaria', 'financeiro'];
 const PADRAO_MODULOS = {
-  administrador: { vitrine_imoveis:'editar', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'editar', regua_cobranca:'editar', relatorios_inteligencia:'editar', usuarios:'editar' },
-  corretor: { vitrine_imoveis:'editar', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'ver', regua_cobranca:'ver', relatorios_inteligencia:'ver', usuarios:'sem_acesso' },
-  secretaria: { vitrine_imoveis:'ver', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'sem_acesso', regua_cobranca:'sem_acesso', relatorios_inteligencia:'ver', usuarios:'sem_acesso' },
+  administrador: { vitrine_imoveis:'editar', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'editar', regua_cobranca:'editar', relatorios_inteligencia:'editar', usuarios:'editar', avaliacoes:'editar' },
+  corretor: { vitrine_imoveis:'editar', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'ver', regua_cobranca:'ver', relatorios_inteligencia:'ver', usuarios:'sem_acesso', avaliacoes:'editar' },
+  secretaria: { vitrine_imoveis:'ver', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'sem_acesso', regua_cobranca:'sem_acesso', relatorios_inteligencia:'ver', usuarios:'sem_acesso', avaliacoes:'editar' },
   financeiro: { vitrine_imoveis:'ver', cadastro_imovel:'sem_acesso', alugueis_contratos:'ver', financeiro:'editar', regua_cobranca:'editar', relatorios_inteligencia:'ver', usuarios:'sem_acesso' }
 };
 function permissoesDoUsuario(u) {
   if (!u || !PAPEIS_LIBERADOS.includes(u.role)) {
-    return { vitrine_imoveis:'sem_acesso', cadastro_imovel:'sem_acesso', alugueis_contratos:'sem_acesso', financeiro:'sem_acesso', regua_cobranca:'sem_acesso', relatorios_inteligencia:'sem_acesso', usuarios:'sem_acesso' };
+    return { vitrine_imoveis:'sem_acesso', cadastro_imovel:'sem_acesso', alugueis_contratos:'sem_acesso', financeiro:'sem_acesso', regua_cobranca:'sem_acesso', relatorios_inteligencia:'sem_acesso', usuarios:'sem_acesso', avaliacoes:'sem_acesso' };
   }
   if (u.permissions) return u.permissions;
   return PADRAO_MODULOS[u.role] || {};

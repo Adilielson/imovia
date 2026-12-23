@@ -1,0 +1,43 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Imóveis avaliados · Imobri</title><style>@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&display=swap');*{box-sizing:border-box}body{margin:0;font-family:Manrope,system-ui,sans-serif;background:#eef5f1;color:#12352a}.wrap{max-width:1080px;margin:auto;padding:28px 18px 70px}.hero{background:linear-gradient(135deg,#003d2e,#005540);color:#fff;border-radius:32px;padding:44px}.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-top:16px}.card{background:rgba(255,255,255,.86);backdrop-filter:blur(14px);border:1px solid #dcebe2;border-radius:26px;padding:24px;box-shadow:0 18px 45px rgba(0,60,45,.12)}.span7{grid-column:span 7}.span5{grid-column:span 5}.span12{grid-column:span 12}label{display:block;font-weight:800;margin:14px 0 6px}input,select,textarea{width:100%;padding:14px;border:1px solid #cfe0d6;border-radius:16px;font:inherit;background:#fff}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{border:0;border-radius:999px;background:#A3D600;color:#003d2e;font-weight:900;padding:17px 28px;font-size:17px;cursor:pointer;width:100%;margin-top:20px}.btn2{background:#005540;color:#fff}.muted{color:#5d7469}.result{font-size:20px}.price{font-size:38px;font-weight:900;color:#005540}@media(max-width:760px){.span7,.span5{grid-column:span 12}.hero{padding:30px 22px}.row{grid-template-columns:1fr}}</style></head>
+<body><script src="auth.js"></script><script>ImoviaAuth.guard('avaliacoes');</script><main class="wrap">
+<section class="hero"><strong>IMOBRI · PAINEL</strong><h1>Imóveis avaliados</h1><p>Proprietários que pediram avaliação gratuita, faixa estimada, comparáveis usados e contato direto.</p></section>
+<div class="grid"><section class="card span12"><h2>Avaliações recebidas</h2><div id="lista">Carregando…</div></section>
+<section class="card span7"><h2>Comparável de outra empresa</h2><form id="compForm">
+<div class="row"><label>Empresa fonte<input name="source_company" required></label><label>Link do anúncio<input name="source_url" type="url"></label></div>
+<div class="row"><label>Finalidade<select name="purpose"><option>Venda</option><option>Locação</option></select></label><label>Tipo<input name="type" required placeholder="Casa"></label></div>
+<div class="row"><label>Cidade<input name="city" required value="São Mateus"></label><label>Bairro<input name="district" required></label></div>
+<div class="row"><label>Área m²<input name="area" type="number" required></label><label>Preço<input name="price" type="number" required></label></div>
+<div class="row"><label>Quartos<input name="beds" type="number"></label><label>Banheiros<input name="baths" type="number"></label></div>
+<div class="row"><label>Vagas<input name="parking" type="number"></label><label>Data da coleta<input name="collected_at" type="date"></label></div>
+<div class="row"><label>Padrão<select name="padrao"><option value="simples">Simples</option><option value="medio">Médio</option><option value="alto">Alto</option><option value="luxo">Luxo</option></select></label>
+<label>Estado<select name="estado"><option value="precisa_reforma">Precisa de reforma</option><option value="bom">Bom</option><option value="reformado">Reformado</option><option value="novo">Novo</option></select></label></div>
+<button class="btn btn2">Cadastrar comparável</button></form>
+<h3>Importar em lote</h3><p class="muted">Uma linha por imóvel, separando por ponto e vírgula: empresa; link; Venda; Casa; São Mateus; Centro; 120; 3; 450000</p>
+<textarea id="importText" rows="5"></textarea><button class="btn" id="importBtn">Importar comparáveis</button></section>
+<section class="card span5"><h2>Comparáveis cadastrados</h2><div id="comps">Carregando…</div></section></div></main>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=v=>v?Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}):'sem faixa';
+const statusLabel={novo:'Novo',contatado:'Contatado',visita_agendada:'Visita agendada',captado:'Captado',descartado:'Descartado'};
+async function load(){
+ const r=await ImoviaAuth.fetch('/admin/valuations');const d=await r.json().catch(()=>({}));
+ const list=d.valuations||[];
+ document.getElementById('lista').innerHTML=list.length?list.map(v=>{let comps=[];try{comps=JSON.parse(v.comparables_json||'[]')}catch(e){}
+ return '<article style="border-top:1px solid #dcebe2;padding:16px 0"><h3>'+esc(v.name)+' · '+esc(v.phone)+'</h3>'
+ +'<p>'+esc(v.purpose)+' · '+esc(v.type)+' · '+esc(v.district)+', '+esc(v.city)+' · '+esc(v.area)+' m² · '+(v.beds??'-')+' quartos · '+(v.baths??'-')+' banheiros · '+(v.parking??'-')+' vagas</p>'
+ +'<p><strong>'+money(v.estimate_low)+(v.estimate_high?' a '+money(v.estimate_high):'')+'</strong> · confiança '+esc(v.confidence||'-')+' · '+esc(v.created_at)+'</p>'
+ +'<p class="muted">Comparáveis: '+(comps.length?comps.map(c=>esc(c.source_company)+' ('+esc(c.district)+', '+money(c.price)+', coleta '+esc(c.collected_at||'-')+')').join(' · '):'nenhum suficiente')+'</p>'
+ +(v.notes?'<p>Observações do proprietário: '+esc(v.notes)+'</p>':'')
+ +'<div class="row"><label>Status<select data-status="'+v.id+'">'+Object.keys(statusLabel).map(s=>'<option value="'+s+'"'+(v.status===s?' selected':'')+'>'+statusLabel[s]+'</option>').join('')+'</select></label>'
+ +'<label>Observações internas<input data-notes="'+v.id+'" value="'+esc(v.internal_notes||'')+'"></label></div>'
+ +'<p><button class="btn btn2" data-save="'+v.id+'" style="width:auto">Salvar</button> <a class="btn" style="width:auto;display:inline-block;text-decoration:none" target="_blank" href="https://wa.me/'+esc(v.phone)+'">WhatsApp</a></p></article>';}).join(''):'<p class="muted">Nenhuma avaliação recebida ainda.</p>';
+ document.querySelectorAll('[data-save]').forEach(b=>b.onclick=async()=>{const id=b.dataset.save;await ImoviaAuth.fetch('/admin/valuations/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:document.querySelector('[data-status="'+id+'"]').value,internal_notes:document.querySelector('[data-notes="'+id+'"]').value})});load();});
+ const rc=await ImoviaAuth.fetch('/admin/comparables');const dc=await rc.json().catch(()=>({}));const comps=dc.comparables||[];
+ const stale=c=>{const dias=(Date.now()-new Date(c.collected_at))/864e5;return dias>45?' · revisar preço':'';};
+ document.getElementById('comps').innerHTML=comps.length?comps.map(c=>'<p style="border-top:1px solid #dcebe2;padding:10px 0"><strong>'+esc(c.source_company)+'</strong> · '+esc(c.type)+' · '+esc(c.district)+', '+esc(c.city)+'<br>'+money(c.price)+' · '+esc(c.area)+' m² · coleta '+esc(c.collected_at)+stale(c)+(c.active?'':' · desativado')+(c.source_url?' · <a target="_blank" href="'+esc(c.source_url)+'">anúncio</a>':'')+'<br><button data-toggle="'+c.id+'" data-active="'+(c.active?0:1)+'">'+(c.active?'Desativar':'Reativar')+'</button></p>').join(''):'<p class="muted">Nenhum comparável cadastrado. Alimente esta base para a estimativa nascer útil.</p>';
+ document.querySelectorAll('[data-toggle]').forEach(b=>b.onclick=async()=>{const c=comps.find(x=>x.id==b.dataset.toggle);await ImoviaAuth.fetch('/admin/comparables/'+c.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({...c,active:Number(b.dataset.active)})});load();});
+}
+document.getElementById('compForm').addEventListener('submit',async e=>{e.preventDefault();const body=Object.fromEntries(new FormData(e.target).entries());await ImoviaAuth.fetch('/admin/comparables',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});e.target.reset();load();});
+document.getElementById('importBtn').onclick=async()=>{await ImoviaAuth.fetch('/admin/comparables/import',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:document.getElementById('importText').value})});load();};
+load();
+</script><script src="menu-mobile.js"></script></body></html>

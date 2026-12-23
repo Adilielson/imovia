@@ -1,0 +1,30 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Avaliar meu imóvel grátis · Imobri</title><meta name="description" content="Estimativa gratuita inicial do seu imóvel por comparáveis, com Adilielson Batista, corretor de imóveis, CRECI-ES 17956-F."><style>@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;700;800&display=swap');*{box-sizing:border-box}body{margin:0;font-family:Manrope,system-ui,sans-serif;background:#eef5f1;color:#12352a}.wrap{max-width:1080px;margin:auto;padding:28px 18px 70px}.hero{background:linear-gradient(135deg,#003d2e,#005540);color:#fff;border-radius:32px;padding:44px}.hero h1{font-size:clamp(34px,6vw,58px);line-height:1.05;margin:8px 0}.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-top:16px}.card{background:rgba(255,255,255,.86);backdrop-filter:blur(14px);border:1px solid #dcebe2;border-radius:26px;padding:24px;box-shadow:0 18px 45px rgba(0,60,45,.12)}.span7{grid-column:span 7}.span5{grid-column:span 5}.span12{grid-column:span 12}label{display:block;font-weight:800;margin:14px 0 6px}input,select,textarea{width:100%;padding:14px;border:1px solid #cfe0d6;border-radius:16px;font:inherit;background:#fff}.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.btn{border:0;border-radius:999px;background:#A3D600;color:#003d2e;font-weight:900;padding:17px 28px;font-size:17px;cursor:pointer;width:100%;margin-top:20px}.btn2{background:#005540;color:#fff}.muted{color:#5d7469}.result{font-size:20px}.price{font-size:38px;font-weight:900;color:#005540}@media(max-width:760px){.span7,.span5{grid-column:span 12}.hero{padding:30px 22px}.row{grid-template-columns:1fr}}</style></head><body><main class="wrap">
+<section class="hero"><strong>IMOBRI</strong><h1>AVALIAR meu imóvel grátis</h1><p>Descubra uma faixa provável de preço com base em imóveis comparáveis do Imobri e de outras empresas cadastradas, sempre com fonte e data da coleta.</p></section>
+<div class="grid"><form class="card span7" id="form">
+<h2>Seus dados para ver o resultado</h2>
+<label>Nome<input name="name" required autocomplete="name" placeholder="Seu nome"></label>
+<label>Telefone WhatsApp com DDD<input name="phone" required inputmode="tel" autocomplete="tel" placeholder="(27) 99999-9999"></label>
+<label style="font-weight:600"><input type="checkbox" name="consent" required style="width:auto"> Aceito receber contato sobre esta avaliação no telefone informado.</label>
+<h2>Dados do imóvel</h2>
+<div class="row"><label>Finalidade<select name="purpose"><option>Venda</option><option>Locação</option></select></label>
+<label>Tipo<select name="type"><option>Casa</option><option>Apartamento</option><option>Kitnet</option><option>Terreno</option><option>Comercial</option></select></label></div>
+<div class="row"><label>Cidade<input name="city" required value="São Mateus"></label><label>Bairro<input name="district" required></label></div>
+<div class="row"><label>Área em m²<input name="area" type="number" min="1" required></label><label>Quartos<input name="beds" type="number" min="0"></label></div>
+<div class="row"><label>Banheiros<input name="baths" type="number" min="0"></label><label>Vagas<input name="parking" type="number" min="0"></label></div>
+<div class="row"><label>Padrão<select name="padrao"><option value="simples">Simples</option><option value="medio" selected>Médio</option><option value="alto">Alto</option><option value="luxo">Luxo</option></select></label>
+<label>Estado<select name="estado"><option value="precisa_reforma">Precisa de reforma</option><option value="bom" selected>Bom</option><option value="reformado">Reformado</option><option value="novo">Novo</option></select></label></div>
+<label style="font-weight:600"><input type="checkbox" name="furnished" style="width:auto"> Mobiliado</label>
+<label>Observações opcionais<textarea name="notes" rows="3"></textarea></label>
+<button class="btn">Ver avaliação gratuita</button><p class="muted" id="erro"></p></form>
+<aside class="card span5 result" id="resultado"><h2>Como funciona</h2><p>Comparamos preço por metro quadrado de imóveis parecidos, ajustando padrão e estado de conservação.</p><p><strong>Importante:</strong> é uma estimativa gratuita inicial, não é PTAM nem laudo e não garante preço de venda ou locação.</p><p>A avaliação completa é com <strong>Adilielson Batista, corretor de imóveis, CRECI-ES 17956-F</strong>.</p></aside></div></main>
+<script>
+const API='https://imovia-api.adilielson.workers.dev';
+let device=localStorage.getItem('imobriDevice');if(!device){device=Math.random().toString(36).slice(2)+Date.now();localStorage.setItem('imobriDevice',device);}
+const money=v=>Number(v).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+document.getElementById('form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.target);const body=Object.fromEntries(f.entries());body.consent=!!f.get('consent');body.furnished=!!f.get('furnished');body.device_id=device;
+const r=await fetch(API+'/public/valuation',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));
+if(!r.ok){document.getElementById('erro').textContent=d.error||'Confira os dados e tente de novo.';return;}
+const est=d.estimate;const box=document.getElementById('resultado');
+box.innerHTML=est.status==='estimated'?'<h2>Sua faixa provável</h2><p class="price">'+money(est.low)+' a '+money(est.high)+'</p><p>Valor central estimado: <strong>'+money(est.central)+'</strong></p><p>Confiança: <strong>'+est.confidence+'</strong>, com '+est.comparables_count+' comparáveis.</p><p>'+d.disclaimer+'</p>':'<h2>Precisa de análise do corretor</h2><p>'+est.message+'</p><p>'+d.disclaimer+'</p>';
+box.scrollIntoView({behavior:'smooth'});});
+</script></body></html>
