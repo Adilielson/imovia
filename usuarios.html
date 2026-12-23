@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#005540"><title>Imobri · Usuários e permissões</title>
 <meta name="description" content="Libere usuários e ajuste o acesso de cada pessoa por módulo do Imobri.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/imobri_app_verde.svg"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="alugueis.css">
 <style>
 .userCard{background:#fff;border:1px solid #dfe7e2;border-radius:20px;padding:18px;margin:16px 0}
@@ -17,7 +17,7 @@
 .msg{border-radius:14px;padding:13px 15px;margin:12px 0;font-weight:700}
 .msg.ok{background:#eef6f2;color:#005540;border:1px solid #bcd8c9}
 .msg.erro{background:#fff3f3;color:#7a1f1f;border:1px solid #e5b4b4}
-</style><link rel="stylesheet" href="imobri-ui.css"></head>
+</style><link rel="stylesheet" href="imobri-ui.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"></head>
 <body><script src="auth.js"></script><script>ImoviaAuth.guard('usuarios');</script>
 <header class="top"><div class="bar"><a class="brand" href="portal.html" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
 <nav aria-label="Navegação"><a href="meus-imoveis.html">Meus imóveis</a><a href="perfil.html">Meu perfil</a><a href="index.html">Painel</a><a href="portal.html" data-module="vitrine_imoveis">Vitrine</a><a href="alugueis.html" data-module="alugueis_contratos">Aluguéis</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
@@ -289,4 +289,4 @@ async function carregar(){
 document.getElementById('busca').addEventListener('input',render);
 carregar();
 </script>
-<script src="menu-mobile.js"></script><script src="painel-glass.js"></script></body></html>
+<script src="menu-mobile.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>

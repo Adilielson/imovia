@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#005540"><title>Imobri · Usuários e permissões</title>
+<meta name="description" content="Libere usuários e ajuste o acesso de cada pessoa por módulo do Imobri.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="alugueis.css">
+<style>
+.userCard{background:#fff;border:1px solid #dfe7e2;border-radius:20px;padding:18px;margin:16px 0}
+.userCard.pendente{border-color:#e8c15a;background:#fffaf0}
+.userHead{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.userHead img{width:48px;height:48px;border-radius:50%;object-fit:cover}
+.userHead h3{margin:0;font-size:19px}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:800;background:#eef6f2;color:#005540}
+.badge.alerta{background:#fdeec3;color:#7a5b00}
+.modules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin:14px 0}
+.modules label{font-size:14px}
+.msg{border-radius:14px;padding:13px 15px;margin:12px 0;font-weight:700}
+.msg.ok{background:#eef6f2;color:#005540;border:1px solid #bcd8c9}
+.msg.erro{background:#fff3f3;color:#7a1f1f;border:1px solid #e5b4b4}
+</style><link rel="stylesheet" href="imobri-ui.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"></head>
+<body><script src="auth.js"></script><script>ImoviaAuth.guard('usuarios');</script>
+<header class="top"><div class="bar"><a class="brand" href="portal.html" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
+<nav aria-label="Navegação"><a href="meus-imoveis.html">Meus imóveis</a><a href="perfil.html">Meu perfil</a><a href="index.html">Painel</a><a href="portal.html" data-module="vitrine_imoveis">Vitrine</a><a href="alugueis.html" data-module="alugueis_contratos">Aluguéis</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
+<main class="wrap">
+<section class="head">
+<p class="eyebrow">Usuários e permissões</p>
+<h1>Quem entra, com qual papel e em quais módulos.</h1>
+<p class="sub">Quem entra com Google nasce cliente, com área própria e sem painel. Para cadastrar um secretário, mande o link <strong>imobri.com.br/cadastro.html</strong> para a pessoa entrar com Google. Depois ela aparece aqui em Clientes aguardando liberação e você libera como Secretário em um clique, já com as permissões padrão da rotina. Ajuste fino por módulo e revogação ficam no cartão da pessoa.</p>
+</section>
+<div id="msg" aria-live="polite"></div>
+<section class="card">
+<div class="filters">
+<label>Buscar usuário<input id="busca" type="search" placeholder="Nome ou e mail"></label>
+</div>
+<div id="lista"><p class="muted">Carregando usuários…</p></div>
+</section>
+<section class="head" style="margin-top:34px">
+<p class="eyebrow">Proprietários interessados</p>
+<h2>Quem pediu para anunciar grátis.</h2>
+<p class="sub">Leads da página de captura de proprietários, com cidade, bairro, tipo do imóvel, finalidade e origem da campanha. Chame no WhatsApp e ajude a completar o anúncio com fotos.</p>
+</section>
+<section class="card"><div id="listaProprietarios"><p class="muted">Carregando proprietários…</p></div></section>
+<section class="head" style="margin-top:34px">
+<p class="eyebrow">Corretores cadastrados</p>
+<h2>Foto e CRECI de cada corretor.</h2>
+<p class="sub">Como administrador, você vê e edita a foto, o número do CRECI, o WhatsApp e o e mail de contato de qualquer corretor. É isso que aparece nos anúncios dele na vitrine.</p>
+</section>
+<section class="card"><div id="listaCorretores"><p class="muted">Carregando corretores…</p></div></section>
+</main>
+<script>
+const PAPEIS=[['cliente','Cliente, área do cliente'],['administrador','Administrador'],['corretor','Corretor'],['secretaria','Secretário'],['financeiro','Financeiro']];
+const NIVEIS=[['sem_acesso','Sem acesso'],['ver','Só ver'],['editar','Ver, criar e editar']];
+let usuarios=[],corretores=[],modulos=[];
+const esc=(s)=>String(s??'').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function aviso(texto,ok){
+  document.getElementById('msg').innerHTML='<div class="msg '+(ok?'ok':'erro')+'" role="alert">'+esc(texto)+'</div>';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function dataHora(v){
+  if(!v)return 'nunca entrou';
+  const d=new Date(String(v).replace(' ','T')+(String(v).includes('T')?'':'Z'));
+  return isNaN(d)?v:d.toLocaleString('pt-BR');
+}
+function papelNome(r){const p=PAPEIS.find(x=>x[0]===r);return p?p[1]:r;}
+function render(){
+  const q=document.getElementById('busca').value.trim().toLowerCase();
+  const visiveis=usuarios.filter(u=>!q||String(u.name||'').toLowerCase().includes(q)||String(u.email||'').toLowerCase().includes(q));
+  const box=document.getElementById('lista');
+  if(!visiveis.length){box.innerHTML='<p class="muted">Nenhum usuário encontrado.</p>';return;}
+  const administradores=visiveis.filter(u=>u.role==='administrador');
+  const secretarios=visiveis.filter(u=>u.role==='secretaria');
+  const equipe=visiveis.filter(u=>!['cliente','pendente','administrador','secretaria'].includes(u.role));
+  const clientes=visiveis.filter(u=>u.role==='cliente'||u.role==='pendente');
+  const cartao=u=>{
+    const pendente=u.role==='cliente'||u.role==='pendente';
+    const admin=u.role==='administrador';
+    return '<article class="userCard'+(pendente?' pendente':'')+'" data-user="'+u.id+'">'
+    +'<div class="userHead">'+(u.picture?'<img src="'+esc(u.picture)+'" alt="">':'')
+    +'<div><h3>'+esc(u.name||'Sem nome')+'</h3><div class="muted">'+esc(u.email)+'</div>'
+    +'<div class="muted">Último acesso: '+esc(dataHora(u.last_login_at))+'</div></div>'
+    +'<span class="badge'+(pendente?' alerta':'')+'">'+esc(papelNome(u.role))+'</span></div>'
+    +(pendente?'<p><strong>Cliente.</strong> Vê imóveis, favorita, agenda visita e envia proposta na área dele, sem painel. Para virar equipe, escolha o papel e salve.</p>':'')
+    +'<div class="filters"><label>Papel<select data-campo="role">'
+    +PAPEIS.map(p=>'<option value="'+p[0]+'"'+(u.role===p[0]?' selected':'')+'>'+p[1]+'</option>').join('')
+    +'</select></label>'
+    +'<label data-agente>Corretor vinculado<select data-campo="agent_id"><option value="">Escolha o corretor</option>'
+    +corretores.map(a=>'<option value="'+a.id+'"'+(Number(u.agent_id)===Number(a.id)?' selected':'')+'>'+esc(a.name)+(a.creci?' · '+esc(a.creci):'')+'</option>').join('')
+    +'</select></label></div>'
+    +(admin?'<p class="muted">Administrador tem acesso total a todos os módulos. Isso não pode ser reduzido aqui, para ninguém se trancar fora do sistema.</p>'
+      :'<h4>Acesso por módulo</h4><div class="modules">'
+      +modulos.filter(m=>m.key!=='usuarios').map(m=>'<label>'+esc(m.label)+'<select data-modulo="'+m.key+'">'
+        +NIVEIS.map(n=>'<option value="'+n[0]+'"'+((u.permissions||{})[m.key]===n[0]?' selected':'')+'>'+n[1]+'</option>').join('')
+        +'</select></label>').join('')
+      +'</div><p class="muted">O módulo Usuários é só do administrador.</p>')
+    +(pendente?'<button class="primary big" type="button" data-secretario="'+u.id+'">Liberar '+esc(u.name||u.email)+' como Secretário</button>'
+      +'<p class="muted">Permissões padrão: imóveis com fotos, proprietários, inquilinos, leads, visitas, documentos e aluguéis no operacional. Sem excluir, sem planos e cobrança, sem configurações e sem gerenciar usuários.</p>':'')
+    +(u.role==='secretaria'?'<button type="button" data-revogar="'+u.id+'">Revogar Secretário, voltar a cliente</button>':'')
+    +'<button class="primary big" type="button" data-salvar="'+u.id+'">Salvar acesso de '+esc(u.name||u.email)+'</button>'
+    +'</article>';
+  };
+  const secao=(titulo,lista,vazio)=>'<h2 style="margin-top:28px">'+titulo+'</h2>'+(lista.length?lista.map(cartao).join(''):'<p class="muted">'+vazio+'</p>');
+  box.innerHTML=secao('Clientes aguardando liberação',clientes,'Nenhum cliente aguardando liberação. Quem entrar pelo cadastro com Google aparece aqui.')
+    +secao('Secretários',secretarios,'Nenhum secretário liberado ainda.')
+    +secao('Administradores',administradores,'Nenhum administrador encontrado.')
+    +secao('Outra equipe',equipe,'Nenhuma outra pessoa da equipe encontrada.');
+  box.querySelectorAll('[data-user]').forEach(card=>{
+    const papel=card.querySelector('[data-campo="role"]');
+    const agente=card.querySelector('[data-agente]');
+    const sync=()=>{agente.style.display=papel.value==='corretor'?'':'none';};
+    papel.addEventListener('change',sync);sync();
+  });
+  box.querySelectorAll('[data-salvar]').forEach(btn=>btn.addEventListener('click',()=>salvar(Number(btn.dataset.salvar),btn)));
+  box.querySelectorAll('[data-secretario]').forEach(btn=>btn.addEventListener('click',()=>liberarSecretario(Number(btn.dataset.secretario),btn)));
+  box.querySelectorAll('[data-revogar]').forEach(btn=>btn.addEventListener('click',()=>revogarSecretario(Number(btn.dataset.revogar),btn)));
+}
+async function trocarPapel(id,body,btn,confirmacao,sucesso){
+  const u=usuarios.find(x=>Number(x.id)===id);
+  if(!confirm(confirmacao.replace('{nome}',u.name||u.email)))return;
+  btn.disabled=true;
+  try{
+    const r=await ImoviaAuth.fetch('/admin/users/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(data.error||'Não foi possível salvar. Tente de novo.');
+    const i=usuarios.findIndex(x=>Number(x.id)===id);
+    if(i>=0)usuarios[i]=data.user;
+    render();
+    aviso(sucesso.replace('{nome}',data.user.name||data.user.email),true);
+  }catch(e){aviso(e.message||'Não foi possível salvar. Tente de novo.',false);render();}
+}
+function liberarSecretario(id,btn){
+  trocarPapel(id,{role:'secretaria',preset:true,agent_id:null},btn,
+    'Liberar {nome} como Secretário, com as permissões padrão da rotina?',
+    '{nome} liberado como Secretário. Já pode entrar no painel com a rotina operacional.');
+}
+function revogarSecretario(id,btn){
+  trocarPapel(id,{role:'cliente',agent_id:null},btn,
+    'Revogar o acesso de Secretário de {nome} e voltar a cliente? As sessões abertas dela serão encerradas.',
+    'Acesso de {nome} revogado. Voltou a cliente, sem painel.');
+}
+async function salvar(id,btn){
+  const card=document.querySelector('[data-user="'+id+'"]');
+  const u=usuarios.find(x=>Number(x.id)===id);
+  const role=card.querySelector('[data-campo="role"]').value;
+  const agentId=card.querySelector('[data-campo="agent_id"]').value;
+  if(role==='corretor'&&!agentId){aviso('Escolha o corretor vinculado para liberar como corretor.',false);return;}
+  const permissions={};
+  card.querySelectorAll('[data-modulo]').forEach(sel=>{permissions[sel.dataset.modulo]=sel.value;});
+  const texto='Salvar '+(u.name||u.email)+' como '+papelNome(role)+'?';
+  if(!confirm(texto))return;
+  btn.disabled=true;btn.textContent='Salvando…';
+  try{
+    const r=await ImoviaAuth.fetch('/admin/users/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({role,agent_id:agentId?Number(agentId):null,permissions})});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(data.error||'Não foi possível salvar. Tente de novo.');
+    const i=usuarios.findIndex(x=>Number(x.id)===id);
+    if(i>=0)usuarios[i]=data.user;
+    render();
+    aviso('Acesso de '+(data.user.name||data.user.email)+' salvo como '+papelNome(data.user.role)+'.',true);
+  }catch(e){
+    aviso(e.message||'Não foi possível salvar. Tente de novo.',false);
+    btn.disabled=false;render();
+  }
+}
+
+const UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+const API='https://imovia-api.adilielson.workers.dev';
+function inicialNome(n){return (String(n||'?').trim()[0]||'?').toUpperCase();}
+async function comprimirFoto(file){
+  const bmp=await createImageBitmap(file).catch(()=>null);
+  if(!bmp)return file;
+  const escala=Math.min(1,800/Math.max(bmp.width,bmp.height));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(bmp.width*escala));
+  canvas.height=Math.max(1,Math.round(bmp.height*escala));
+  canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.85));
+  return blob?new File([blob],'foto-corretor.jpg',{type:'image/jpeg'}):file;
+}
+function renderCorretores(){
+  const box=document.getElementById('listaCorretores');
+  if(!corretores.length){box.innerHTML='<p class="muted">Nenhum corretor cadastrado ainda.</p>';return;}
+  box.innerHTML=corretores.map(a=>{
+    const foto=a.photo_url?API+a.photo_url:null;
+    return '<article class="userCard" data-corretor="'+a.id+'">'
+    +'<div class="userHead">'
+    +(foto?'<img src="'+esc(foto)+'" alt="Foto de '+esc(a.name)+'">':'<span style="width:48px;height:48px;border-radius:50%;background:#005540;color:#fff;display:grid;place-items:center;font-weight:800;font-size:20px">'+esc(inicialNome(a.name))+'</span>')
+    +'<div><h3>'+esc(a.name||'Sem nome')+'</h3><div class="muted">'+esc(a.creci||'CRECI ainda não informado')+'</div></div></div>'
+    +'<div class="filters">'
+    +'<label>Nome<input data-perfil="name" value="'+esc(a.name||'')+'"></label>'
+    +'<label>Número do CRECI<input data-perfil="creci_number" inputmode="numeric" value="'+esc(a.creci_number||'')+'" placeholder="Exemplo 17956"></label>'
+    +'<label>UF do CRECI<select data-perfil="creci_uf"><option value="">UF</option>'
+    +UFS.map(u=>'<option'+(a.creci_uf===u?' selected':'')+'>'+u+'</option>').join('')+'</select></label>'
+    +'<label>Tipo<select data-perfil="creci_type"><option value="F"'+(a.creci_type!=='J'?' selected':'')+'>Pessoa física</option><option value="J"'+(a.creci_type==='J'?' selected':'')+'>Pessoa jurídica</option></select></label>'
+    +'<label>WhatsApp com DDD<input data-perfil="whatsapp" inputmode="tel" value="'+esc(a.whatsapp||'')+'"></label>'
+    +'<label>E mail de contato<input data-perfil="email" type="email" value="'+esc(a.email||'')+'"></label>'
+    +'</div>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">'
+    +'<label class="primary" style="cursor:pointer;display:inline-block" for="fotoCorretor'+a.id+'">Trocar foto</label>'
+    +'<input id="fotoCorretor'+a.id+'" type="file" accept="image/*" hidden data-foto="'+a.id+'">'
+    +(foto?'<button type="button" data-remover-foto="'+a.id+'" style="min-height:46px;padding:10px 20px;border-radius:99px;border:1px solid #dfe8e1;background:#fff;color:#7a1f1f;font-weight:800;cursor:pointer">Remover foto</button>':'')
+    +'<button class="primary big" type="button" data-salvar-corretor="'+a.id+'">Salvar perfil de '+esc(a.name||'corretor')+'</button>'
+    +'</div></article>';
+  }).join('');
+  box.querySelectorAll('[data-salvar-corretor]').forEach(btn=>btn.addEventListener('click',()=>salvarCorretor(Number(btn.dataset.salvarCorretor),btn)));
+  box.querySelectorAll('[data-foto]').forEach(input=>input.addEventListener('change',async()=>{
+    const file=input.files[0];if(!file)return;
+    const id=Number(input.dataset.foto);
+    try{
+      const fd=new FormData();fd.append('photo',await comprimirFoto(file));
+      const r=await ImoviaAuth.fetch('/admin/agents/'+id+'/photo',{method:'POST',body:fd});
+      const data=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(data.error||'Não foi possível enviar a foto.');
+      const i=corretores.findIndex(x=>Number(x.id)===id);if(i>=0)corretores[i]=data.profile;
+      renderCorretores();render();
+      aviso('Foto do corretor atualizada. Ela já aparece nos anúncios dele.',true);
+    }catch(e){aviso(e.message,false);}
+  }));
+  box.querySelectorAll('[data-remover-foto]').forEach(btn=>btn.addEventListener('click',async()=>{
+    if(!confirm('Remover a foto deste corretor? Nos anúncios passa a aparecer a inicial do nome.'))return;
+    const id=Number(btn.dataset.removerFoto);
+    try{
+      const r=await ImoviaAuth.fetch('/admin/agents/'+id+'/photo',{method:'DELETE'});
+      const data=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(data.error||'Não foi possível remover a foto.');
+      const i=corretores.findIndex(x=>Number(x.id)===id);if(i>=0)corretores[i]=data.profile;
+      renderCorretores();render();
+      aviso('Foto removida.',true);
+    }catch(e){aviso(e.message,false);}
+  }));
+}
+async function salvarCorretor(id,btn){
+  const card=document.querySelector('[data-corretor="'+id+'"]');
+  const campo=n=>card.querySelector('[data-perfil="'+n+'"]').value.trim();
+  btn.disabled=true;btn.textContent='Salvando…';
+  try{
+    const r=await ImoviaAuth.fetch('/admin/agents/'+id+'/profile',{method:'PUT',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:campo('name'),creci_number:campo('creci_number').replace(/\D/g,''),
+        creci_uf:campo('creci_uf'),creci_type:campo('creci_type'),whatsapp:campo('whatsapp'),email:campo('email')})});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(data.error||'Não foi possível salvar o perfil do corretor.');
+    const i=corretores.findIndex(x=>Number(x.id)===id);if(i>=0)corretores[i]=data.profile;
+    renderCorretores();render();
+    aviso('Perfil de '+data.profile.name+' salvo com '+data.profile.creci+'.',true);
+  }catch(e){aviso(e.message,false);btn.disabled=false;renderCorretores();}
+}
+
+function campanhaTexto(v){
+  let c={};
+  try{c=typeof v==='string'?JSON.parse(v||'{}'):(v||{});}catch(e){c={};}
+  const partes=[c.utm_source,c.utm_medium,c.utm_campaign].filter(Boolean);
+  return partes.length?partes.join(' · '):'sem parâmetros de campanha';
+}
+function renderProprietarios(leads){
+  const box=document.getElementById('listaProprietarios');
+  if(!leads||!leads.length){box.innerHTML='<p class="muted">Nenhum proprietário captado ainda. Quando alguém pedir a análise gratuita, aparece aqui.</p>';return;}
+  box.innerHTML=leads.map(l=>{
+    const fone=String(l.phone||'').replace(/\D/g,'');
+    const preco=l.desired_price?Number(l.desired_price).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}):'preço não informado';
+    const msg=encodeURIComponent('Olá, '+String(l.name||'').split(' ')[0]+'. Recebi seu pedido de análise gratuita no Imobri. Posso agendar a visita para fotos e avaliação do seu imóvel?');
+    return '<article class="userCard"><div class="userHead"><div><h3>'+esc(l.name||'Sem nome')+'</h3>'
+      +'<div class="muted">'+esc(l.property_type||'Imóvel')+' para '+esc(l.purpose==='Locação'?'alugar':'vender')+' · '+esc(l.district||'')+', '+esc(l.city||'')+' · '+esc(preco)+'</div>'
+      +(l.preferred_contact?'<div class="muted">Melhor horário para contato: '+esc(l.preferred_contact)+'</div>':'')
+      +'<div class="muted">Origem: '+esc(l.origin||'anuncie_gratis')+' · Campanha: '+esc(campanhaTexto(l.campaign_params||l.campaign))+' · '+esc(dataHora(l.created_at))+'</div></div>'
+      +'<span class="badge">'+esc(l.status||'novo')+'</span></div>'
+      +(fone?'<p><a class="primary" style="display:inline-block;text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/'+fone+'?text='+msg+'">Chamar no WhatsApp</a></p>':'')
+      +'</article>';
+  }).join('');
+}
+async function carregar(){
+  const eu=ImoviaAuth.user()||{};
+  if(eu.role!=='administrador'){
+    document.getElementById('lista').innerHTML='<p><strong>Acesso negado.</strong> A tela de usuários é só do administrador.</p>';
+    return;
+  }
+  try{
+    const [ru,ra,rl]=await Promise.all([ImoviaAuth.fetch('/admin/users'),ImoviaAuth.fetch('/admin/agents'),ImoviaAuth.fetch('/admin/client-activity')]);
+    if(ru.status===403||ra.status===403){
+      document.getElementById('lista').innerHTML='<p><strong>Acesso negado.</strong> A tela de usuários é só do administrador.</p>';
+      return;
+    }
+    const du=await ru.json(),da=await ra.json(),dl=await rl.json().catch(()=>({}));
+    usuarios=du.users||[];modulos=du.modules||[];corretores=da.agents||[];
+    render();renderCorretores();renderProprietarios(dl.owner_leads||[]);
+  }catch(e){
+    document.getElementById('lista').innerHTML='<p>Não foi possível carregar os usuários. Confira a conexão e recarregue a página.</p>';
+  }
+}
+document.getElementById('busca').addEventListener('input',render);
+carregar();
+</script>
+<script src="menu-mobile.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#005540"><title>Anunciar imóvel · Imobri</title>
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/imobri_app_verde.svg"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="imobri-ui.css">
 <style>
 body.interna main{max-width:none;padding:26px clamp(16px,3vw,48px) 70px}
@@ -87,7 +87,7 @@ label.invalid .err{display:block}
 @media(max-width:1100px){.cadGrid{grid-template-columns:1fr}.review{position:static;order:2}}
 @media(max-width:760px){.formGrid{grid-template-columns:1fr 1fr}.span2,.span3{grid-column:1/-1}.previews{grid-template-columns:1fr 1fr}.section{padding:20px 16px;border-radius:22px}.cadHead{align-items:stretch}.progressBox{min-width:100%}}
 @media(max-width:430px){.formGrid{grid-template-columns:1fr}.previews{grid-template-columns:1fr}}
-</style></head>
+</style><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"></head>
 <body class="interna"><script src="auth.js"></script><script>ImoviaAuth.guard('cadastro_imovel', true);</script>
 <header class="top"><div class="bar"><a class="brand" href="portal.html"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
 <nav><a href="portal.html">Imóveis</a><a href="meus-imoveis.html">Meus imóveis</a><a href="perfil.html">Meu perfil</a><a href="cadastro.html" aria-current="page">Anunciar imóvel</a><a href="usuarios.html" data-module="usuarios">Usuários</a><a href="index.html">Painel</a></nav></div></header>
@@ -507,4 +507,4 @@ async function loadEdit(){
  return true;
 }
 loadContext().then(async()=>{if(!(await loadEdit()))await restoreDraft();update();});
-</script><script src="menu-mobile.js"></script><script src="painel-glass.js"></script></body></html>
+</script><script src="menu-mobile.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#005540"><title>Imobri · Gestão de aluguéis</title>
+<meta name="description" content="Contratos de locação, faturas, lançamentos e repasses ao proprietário em um só lugar.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="alugueis.css"><link rel="stylesheet" href="imobri-ui.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"></head>
+<body>
+<header class="top"><div class="bar"><a class="brand" href="portal.html" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
+<nav aria-label="Navegação"><a href="index.html">Painel</a><a href="portal.html">Vitrine</a><a href="meus-imoveis.html" data-module="cadastro_imovel">Meus imóveis</a><a href="perfil.html">Meu perfil</a><a href="cadastro.html" data-module="cadastro_imovel">Anunciar imóvel</a><a href="usuarios.html" data-module="usuarios">Usuários</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
+<main class="wrap">
+<section class="head">
+<p class="eyebrow">Gestão de aluguéis</p>
+<h1>Contratos, minuta, vistoria, chaves, faturas e repasses sem sair da tela.</h1>
+<p class="sub">Crie o contrato em uma tela só, com imóvel, locador, locatário e fiador criados no próprio fluxo. A prévia financeira mostra a parcela, o repasse líquido e o primeiro vencimento antes de finalizar.</p>
+<div class="indicators" id="indicators" aria-live="polite"></div>
+<div class="actions"><button class="primary big" data-module="alugueis_contratos" data-module-write id="newContractBtn" type="button">Novo contrato</button> <button class="ghost big" data-module="regua_cobranca" id="reguaBtn" type="button">Régua de cobrança</button></div>
+</section>
+
+<section id="listSection" class="card">
+<div class="sectitle"><h2>Contratos</h2><span id="listCount" role="status"></span></div>
+<div class="filters">
+<label>Buscar<input id="search" type="search" placeholder="Imóvel, locador ou locatário"></label>
+<label>Status<select id="statusFilter"><option value="">Todos</option><option>Ativo</option><option>Cancelado</option></select></label>
+</div>
+<div id="contractList" class="contractList"><p class="muted">Carregando contratos…</p></div>
+</section>
+
+<section id="formSection" class="card" hidden>
+<div class="sectitle"><h2>Novo contrato de locação</h2><button class="ghost" id="closeForm" type="button">Fechar</button></div>
+<p class="muted">O rascunho fica salvo neste aparelho enquanto você preenche. Valores em reais: digitar 2000 significa R$ 2.000,00.</p>
+<form id="contractForm">
+<details open><summary>Imóvel e tipo de locação</summary>
+<div class="grid">
+<label>Tipo de locação<select name="kind"><option>Residencial</option><option>Comercial</option><option>Temporada</option></select></label>
+<label>Imóvel já cadastrado<select name="property_id" id="propertySelect"><option value="">Criar rápido abaixo</option></select></label>
+<label class="wide">Título do imóvel<input name="property_title" required placeholder="Exemplo: Apartamento 2 quartos no Centro"></label>
+<label>Cidade<input name="city" placeholder="Cidade"></label>
+<label>Bairro<input name="district" placeholder="Bairro"></label>
+</div></details>
+
+<details open><summary>Pessoas do contrato</summary>
+<div class="grid">
+<label class="wide">Locador, proprietário<input name="landlord" required placeholder="Nome completo do locador"></label>
+<label>Documento do locador<input name="landlord_document" placeholder="CPF ou CNPJ, opcional"></label>
+<label>Telefone do locador<input name="landlord_phone" inputmode="tel" placeholder="Opcional"></label>
+<label class="wide">Locatário<input name="tenant" required placeholder="Nome completo do locatário"></label>
+<label>Documento do locatário<input name="tenant_document" placeholder="CPF ou CNPJ, opcional"></label>
+<label>Telefone do locatário<input name="tenant_phone" inputmode="tel" placeholder="Opcional"></label>
+<label class="wide">Fiador, se houver<input name="guarantor" placeholder="Nome completo do fiador"></label>
+<label>Documento do fiador<input name="guarantor_document" placeholder="Opcional"></label>
+<label>Telefone do fiador<input name="guarantor_phone" inputmode="tel" placeholder="Opcional"></label>
+</div></details>
+
+<details open><summary>Prazo e valores</summary>
+<div class="grid">
+<label>Início do contrato<input name="start_date" type="date" required></label>
+<label>Duração<input name="duration_value" type="number" min="1" value="30" required></label>
+<label>Unidade<select name="duration_unit"><option value="meses">Meses</option><option value="anos">Anos</option><option value="dias">Dias</option></select></label>
+<label>Aluguel mensal<input name="rent" class="money" inputmode="decimal" required placeholder="2.000,00"></label>
+<label>Condomínio mensal<input name="condo_fee" class="money" inputmode="decimal" placeholder="0,00"></label>
+<label>IPTU mensal<input name="iptu" class="money" inputmode="decimal" placeholder="0,00"></label>
+<label>Outras taxas mensais<input name="other_fees" class="money" inputmode="decimal" placeholder="0,00"></label>
+<label>Índice de reajuste<select name="adjustment_index"><option>IPCA</option><option>IGP-M</option><option>INPC</option><option>Sem reajuste</option></select></label>
+<label>Taxa de administração em %<input name="admin_fee_pct" type="number" step="0.1" min="0" value="10"></label>
+<label>Intermediação em % do aluguel<input name="intermediation_pct" type="number" step="0.1" min="0" value="50"></label>
+<label>Multa por atraso em %<input name="late_fee_pct" type="number" step="0.1" min="0" value="10"></label>
+<label>Juros de mora em % ao mês<input name="late_interest_pct" type="number" step="0.1" min="0" value="1"></label>
+<label>Multa rescisória em meses<input name="termination_fee_months" type="number" step="0.5" min="0" value="3"></label>
+<label>Meses para dispensa da multa<input name="termination_waiver_months" type="number" min="0" value="12"></label>
+</div></details>
+
+<details open><summary>Cobrança, repasse e garantia</summary>
+<div class="grid">
+<label>Forma de cobrança<select name="payment_method"><option>Pix</option><option>Boleto</option><option>Transferência</option><option>Dinheiro</option></select></label>
+<label>Dia de vencimento<input name="due_day" type="number" min="1" max="28" value="10"></label>
+<label>Dia do repasse<input name="transfer_day" type="number" min="1" max="28" value="15"></label>
+<label class="check"><input name="guaranteed_transfer" type="checkbox"> Repasse garantido ao proprietário</label>
+<label>Tipo de garantia<select name="guarantee_type" id="guaranteeType"><option>Fiança</option><option>Caução</option><option>Seguro fiança</option><option>Título de capitalização</option><option>Sem garantia</option></select></label>
+<label>Valor da garantia<input name="guarantee_amount" class="money" inputmode="decimal" placeholder="0,00"></label>
+<label>Seguradora<input name="guarantee_insurer" placeholder="Se houver"></label>
+<label>Número da apólice<input name="guarantee_policy" placeholder="Obrigatório no seguro fiança"></label>
+<label class="wide">Observações<textarea name="notes" rows="2" placeholder="Anotações internas do contrato"></textarea></label>
+</div>
+<p class="muted" id="guaranteeHint"></p>
+</details>
+
+<aside class="preview" id="preview" aria-live="polite"></aside>
+<p class="error" id="formError" role="alert"></p>
+<button class="primary big" type="submit" id="submitBtn">Finalizar contrato</button>
+</form>
+</section>
+
+<section id="reguaSection" class="card" hidden><div class="sectitle"><h2>Régua de cobrança</h2><button class="ghost" id="closeRegua" type="button">Fechar</button></div><div id="reguaBody"></div></section>
+<section id="detailSection" class="card" hidden></section>
+</main>
+<footer class="footer"><p><b>Imobri</b> · Gestão de aluguéis do corretor. A negociação e a cobrança são responsabilidade do corretor ou imobiliária do contrato.</p></footer>
+<script src="auth.js"></script><script>ImoviaAuth.guard('alugueis_contratos');</script><script src="alugueis.js"></script><script src="alugueis-p1.js"></script>
+<script src="menu-mobile.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>

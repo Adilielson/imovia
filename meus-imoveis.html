@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#005540"><title>Meus imóveis · Imobri</title>
 <meta name="description" content="Imóveis cadastrados pelo corretor e galeria de imagens de cada imóvel no Imobri."><meta name="robots" content="noindex,nofollow">
-<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="assets/imobri_app_verde.svg"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="portal.css">
 <style>
 .filtros{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr;gap:12px;margin:20px 0}
@@ -44,7 +44,7 @@ dialog.ampliar img{width:100%;max-height:88vh;object-fit:contain;border-radius:1
 .fecharAmpliar{position:absolute;top:12px;right:12px;width:46px;height:46px;border-radius:50%;border:0;background:#ffffffeb;font-size:26px;cursor:pointer}
 @media(max-width:900px){.grade{grid-template-columns:repeat(2,1fr)}.filtros{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.grade{grid-template-columns:1fr}.galeriaGrade{grid-template-columns:1fr 1fr}.filtros{grid-template-columns:1fr}}
-</style><link rel="stylesheet" href="imobri-ui.css"></head>
+</style><link rel="stylesheet" href="imobri-ui.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"></head>
 <body class="interna"><script src="auth.js"></script><script>ImoviaAuth.guard('cadastro_imovel');</script>
 <header class="top"><div class="bar"><a class="brand" href="portal.html" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
 <nav aria-label="Navegação"><a href="portal.html">Vitrine</a><a href="meus-imoveis.html" aria-current="page">Meus imóveis</a><a href="cadastro.html" data-module="cadastro_imovel">Anunciar imóvel</a><a href="perfil.html">Meu perfil</a><a href="usuarios.html" data-module="usuarios">Usuários</a><a href="index.html">Painel</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
@@ -311,4 +311,4 @@ async function abrirGaleria(id,manterAberta){
 ['busca','filtroFinalidade','filtroStatus','filtroTipo','filtroCidade','filtroBairro'].forEach(id=>document.getElementById(id).addEventListener('input',render));
 document.getElementById('filtroCorretor').addEventListener('change',carregar);
 (async()=>{await carregarCorretores();await carregar();})();
-</script><script src="menu-mobile.js"></script><script src="painel-glass.js"></script></body></html>
+</script><script src="menu-mobile.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>
