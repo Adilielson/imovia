@@ -454,7 +454,7 @@ form.addEventListener('submit',async e=>{
    if(!cv.ok)throw new Error('erro ao marcar a foto de capa');
   }
   localStorage.removeItem(DRAFT_KEY);
-  status.innerHTML=(editId?'Alterações salvas, sem duplicar o imóvel. ':'Imóvel publicado. ')+'<a href="meus-imoveis.html" style="color:var(--brand);font-weight:800">Ver em Meus imóveis</a> ou <a href="portal.html" style="color:var(--brand);font-weight:800">na vitrine</a>.';
+  status.innerHTML=(originalStatus==='Rascunho'?'Rascunho salvo, ainda fora da vitrine. Publique em Meus imóveis quando estiver pronto. ':editId?'Alterações salvas, sem duplicar o imóvel. ':'Imóvel publicado. ')+'<a href="meus-imoveis.html" style="color:var(--brand);font-weight:800">Ver em Meus imóveis</a> ou <a href="portal.html" style="color:var(--brand);font-weight:800">na vitrine</a>.';
   if(!editId){form.reset();photos.forEach(p=>{if(!p.existingId)URL.revokeObjectURL(p.url);});photos=[];renderPhotos();update();}
  }catch(err){status.textContent=(editId?'Não consegui salvar: ':'Não consegui publicar: ')+err.message;}
  finally{btn.disabled=false;}
@@ -494,7 +494,15 @@ async function loadEdit(){
   if(photos.length&&!photos.some(p=>p.cover))photos[0].cover=true;
   renderPhotos();
   if(isAdmin&&form.elements.agent_id&&d.agent_id)form.elements.agent_id.value=String(d.agent_id);
-  $('#status').textContent='Imóvel carregado com '+photos.length+' foto(s). Altere o que precisar e salve.';
+  if(d.status==='Rascunho'){
+   document.querySelector('.eyebrow').textContent=d.cloned_from_id?'Anúncio clonado, rascunho':'Rascunho';
+   document.querySelector('.cadHead h1').textContent='Revise o clone antes de publicar.';
+   $('#publishBtn').textContent='Salvar rascunho';
+   $('#draftNote').textContent='Rascunho fora da vitrine. Ajuste título, preço, fotos e detalhes, confirme a autorização do proprietário e salve. Depois publique em Meus imóveis, no botão Publicar rascunho.';
+   $('#status').textContent='Clone carregado com '+photos.length+' foto(s) copiadas. Nada foi publicado ainda.';
+  }else{
+   $('#status').textContent='Imóvel carregado com '+photos.length+' foto(s). Altere o que precisar e salve.';
+  }
  }catch(err){$('#status').textContent='Não consegui carregar o imóvel: '+err.message;}
  return true;
 }
