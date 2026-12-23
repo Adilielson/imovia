@@ -32,8 +32,16 @@
   ],
   "rewrites": [
     {
+      "source": "/",
+      "destination": "/portal.html"
+    },
+    {
       "source": "/anuncie-gratis",
       "destination": "/anuncie-gratis.html"
+    },
+    {
+      "source": "/avaliar",
+      "destination": "/avaliar.html"
     },
     {
       "source": "/painel",
@@ -78,13 +86,6 @@
     {
       "source": "/:head-em-:place",
       "destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/:head-em-:place"
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/",
-      "destination": "/portal",
-      "permanent": false
     }
   ]
 }
