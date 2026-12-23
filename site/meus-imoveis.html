@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#005540"><title>Meus imóveis · Imobri</title>
+<meta name="description" content="Imóveis cadastrados pelo corretor e galeria de imagens de cada imóvel no Imobri."><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="portal.css">
+<style>
+.filtros{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr;gap:12px;margin:20px 0}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;padding:0 18px 18px}
+.acoes button,.acoes a{min-height:42px;padding:8px 14px;border-radius:99px;border:1px solid #dfe8e1;background:#fff;font-weight:800;cursor:pointer;font:inherit;font-size:13.5px;text-decoration:none;color:#17352b;display:inline-flex;align-items:center}
+.acoes .principal{background:linear-gradient(135deg,#006b52,#005540);color:#fff;border:0}
+.acoes .perigo{color:#7a1f1f}
+.capaBtn{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;font:inherit;text-align:left}
+.desfazer{margin-left:12px;min-height:40px;padding:7px 16px;border-radius:99px;border:0;background:#005540;color:#fff;font-weight:800;cursor:pointer;font:inherit}
+.filtros label{display:grid;gap:6px;font-size:13px;font-weight:700;color:var(--muted)}
+.filtros input,.filtros select{min-height:48px;border:1px solid var(--line);border-radius:13px;padding:10px 12px;font:inherit;background:#fff;width:100%}
+.grade{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.imovelCard{background:#fff;border:1px solid #e3eae4;border-radius:22px;overflow:hidden;box-shadow:0 18px 44px #00554014;text-align:left;padding:0;cursor:pointer;font:inherit;width:100%}
+.imovelCard:hover{box-shadow:0 24px 54px #00554022}
+.imovelCard .capa{aspect-ratio:4/2.9;background:#e7f2e4;display:grid;place-items:center;color:var(--brand);font-weight:800;overflow:hidden}
+.imovelCard .capa img{width:100%;height:100%;object-fit:cover;display:block}
+.imovelCorpo{padding:16px 18px 18px}
+.imovelCorpo h3{margin:4px 0 6px;font-size:19px;letter-spacing:-.02em}
+.selos{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.selo{background:#f1f5f1;border:1px solid #e3eae4;border-radius:99px;padding:5px 11px;font-size:12.5px;font-weight:800;color:#3d554b}
+.selo.destaque{background:#e7f2e4;color:#005540;box-shadow:inset 0 0 0 1px #a3d600}
+.msg{border-radius:14px;padding:13px 15px;margin:14px 0;font-weight:700}
+.msg.ok{background:#eef6f2;color:#005540;border:1px solid #bcd8c9}
+.msg.erro{background:#fff3f3;color:#7a1f1f;border:1px solid #e5b4b4}
+.vazio{background:#ffffffd9;border:1px solid #ffffff80;border-radius:22px;padding:34px;text-align:center;box-shadow:0 18px 44px #00554014}
+dialog.galeria{width:min(960px,94vw);max-height:92vh;overflow:auto;border:0;padding:0}
+.galeriaCorpo{padding:22px}
+.galeriaGrade{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:16px}
+.fotoItem{border:2px solid #e3eae4;border-radius:16px;overflow:hidden;background:#fff}
+.fotoItem.capaAtual{border-color:#005540;box-shadow:0 10px 24px #00554026}
+.fotoItem img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:zoom-in}
+.fotoAcoes{display:flex;gap:8px;flex-wrap:wrap;padding:10px}
+.fotoAcoes button{min-height:42px;padding:8px 14px;border-radius:99px;border:1px solid #dfe8e1;background:#fff;font-weight:800;cursor:pointer;font:inherit;font-size:13.5px}
+.fotoAcoes .principal{background:linear-gradient(135deg,#006b52,#005540);color:#fff;border:0}
+.fotoAcoes .perigo{color:#7a1f1f}
+.seloCapa{display:inline-block;background:#005540;color:#fff;border-radius:99px;padding:4px 11px;font-size:12px;font-weight:800;margin:10px 10px 0}
+dialog.ampliar{width:min(1100px,96vw);border:0;padding:0;background:transparent;box-shadow:none}
+dialog.ampliar img{width:100%;max-height:88vh;object-fit:contain;border-radius:18px;display:block}
+.fecharAmpliar{position:absolute;top:12px;right:12px;width:46px;height:46px;border-radius:50%;border:0;background:#ffffffeb;font-size:26px;cursor:pointer}
+@media(max-width:900px){.grade{grid-template-columns:repeat(2,1fr)}.filtros{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.grade{grid-template-columns:1fr}.galeriaGrade{grid-template-columns:1fr 1fr}.filtros{grid-template-columns:1fr}}
+</style><link rel="stylesheet" href="imobri-ui.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"></head>
+<body class="interna"><script src="auth.js"></script><script>ImoviaAuth.guard('cadastro_imovel');</script>
+<header class="top"><div class="bar"><a class="brand" href="portal.html" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
+<nav aria-label="Navegação"><a href="portal.html">Vitrine</a><a href="meus-imoveis.html" aria-current="page">Meus imóveis</a><a href="cadastro.html" data-module="cadastro_imovel">Anunciar imóvel</a><a href="perfil.html">Meu perfil</a><a href="usuarios.html" data-module="usuarios">Usuários</a><a href="index.html">Painel</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
+<main><section class="hero" style="max-width:1180px">
+<p class="eyebrow">Meus imóveis</p><h1 id="titulo">Seus imóveis cadastrados.</h1>
+<p class="heroSub" id="subtitulo">Gerencie seus anúncios: editar, clonar para imóvel parecido, pausar, marcar vendido ou alugado e excluir. Toque na foto para abrir a galeria completa.</p>
+<div id="msg" aria-live="polite"></div>
+<div class="filtros">
+<label>Buscar<input id="busca" type="search" placeholder="Título, cidade ou bairro"></label>
+<label>Finalidade<select id="filtroFinalidade"><option value="">Todas</option><option>Venda</option><option>Locação</option></select></label>
+<label>Status<select id="filtroStatus"><option value="">Todos</option></select></label>
+<label>Tipo<select id="filtroTipo"><option value="">Todos</option></select></label>
+<label>Cidade<select id="filtroCidade"><option value="">Todas</option></select></label>
+<label>Bairro<select id="filtroBairro"><option value="">Todos</option></select></label>
+<label id="campoCorretor" hidden>Corretor<select id="filtroCorretor"><option value="">Todos os corretores</option></select></label>
+</div>
+<div id="lista"><p style="color:var(--muted)">Carregando seus imóveis…</p></div>
+</section></main>
+<dialog id="galeria" class="galeria" aria-label="Galeria de imagens do imóvel"></dialog>
+<dialog id="ampliar" class="ampliar" aria-label="Foto ampliada"></dialog>
+<script>
+const API='https://imovia-api.adilielson.workers.dev';
+const slugify=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
+const paginaDoImovel=p=>p.path||('/imoveis/'+[slugify(p.type||'imovel'),p.purpose==='Locação'?'para-locacao':'a-venda',slugify(p.district),slugify(p.city),slugify(p.uf)].filter(Boolean).join('-')+'-'+p.id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dinheiro=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const eu=ImoviaAuth.user()||{};
+const ehAdmin=eu.role==='administrador';
+let imoveis=[],atual=null,fotos=[];
+function aviso(texto,ok){
+ document.getElementById('msg').innerHTML='<div class="msg '+(ok?'ok':'erro')+'" role="alert">'+esc(texto)+'</div>';
+}
+function inicial(nome){return (String(nome||'?').trim()[0]||'?').toUpperCase();}
+function agenteHtml(p){
+ const url=p.agent_photo_url?API+p.agent_photo_url:null;
+ return '<p class="agent">'+(url?'<img class="agentAvatar" src="'+esc(url)+'" alt="">':'<span class="agentAvatar agentInicial" aria-hidden="true">'+esc(inicial(p.agent))+'</span>')
+  +'<span>'+esc(p.agent||'Corretor responsável')+'<br><span>'+esc(p.agent_creci||'CRECI ainda não informado')+'</span></span></p>';
+}
+function acoesHtml(p){
+ const podeExcluir=eu.role!=='secretaria';
+ let h='<span class="acoes">';
+ h+='<a class="principal" href="cadastro.html?id='+p.id+'">Editar</a>';
+ h+='<button type="button" data-clonar="'+p.id+'">Clonar anúncio</button>';
+ if(p.status==='Disponível')h+='<button type="button" data-status="Pausado" data-id="'+p.id+'">Pausar</button>';
+ if(p.status==='Pausado')h+='<button type="button" data-status="Disponível" data-id="'+p.id+'">Reativar</button>';
+ if(p.status==='Rascunho')h+='<button type="button" class="principal" data-status="Disponível" data-id="'+p.id+'">Publicar rascunho</button>';
+ if(p.purpose==='Venda'&&p.status!=='Vendido')h+='<button type="button" data-status="Vendido" data-id="'+p.id+'">Marcar vendido</button>';
+ if(p.purpose==='Locação'&&p.status!=='Alugado')h+='<button type="button" data-status="Alugado" data-id="'+p.id+'">Marcar alugado</button>';
+ if(p.status==='Vendido'||p.status==='Alugado')h+='<button type="button" data-status="Pausado" data-id="'+p.id+'">Voltar para pausado</button>';
+ h+='<a href="'+paginaDoImovel(p)+'" target="_blank" rel="noopener">Ver página</a>';
+ if(podeExcluir)h+='<button type="button" class="perigo" data-excluir="'+p.id+'">Excluir</button>';
+ return h+'</span>';
+}
+function render(){
+ const q=document.getElementById('busca').value.trim().toLowerCase();
+ const fin=document.getElementById('filtroFinalidade').value;
+ const st=document.getElementById('filtroStatus').value;
+ const tp=document.getElementById('filtroTipo').value;
+ const cd=document.getElementById('filtroCidade').value;
+ const br=document.getElementById('filtroBairro').value;
+ const visiveis=imoveis.filter(p=>
+  (!q||[p.title,p.city,p.district,p.agent,p.type].join(' ').toLowerCase().includes(q))
+  &&(!fin||p.purpose===fin)&&(!st||p.status===st)&&(!tp||p.type===tp)
+  &&(!cd||p.city===cd)&&(!br||p.district===br));
+ const box=document.getElementById('lista');
+ if(!visiveis.length){
+  box.innerHTML='<div class="vazio"><h2>Nenhum imóvel por aqui ainda.</h2>'
+   +'<p style="color:var(--muted)">Confira se o seu CRECI está completo no perfil e cadastre o primeiro imóvel com fotos e autorização do proprietário. Se você filtrou, limpe a busca para ver todos.</p>'
+   +'<p><a class="primary" href="cadastro.html" style="display:inline-block;text-decoration:none">Anunciar imóvel</a> '
+   +'<a href="perfil.html" style="color:var(--brand);font-weight:800;margin-left:10px">Completar meu perfil</a></p></div>';
+  return;
+ }
+ box.innerHTML='<div class="grade">'+visiveis.map(p=>
+  '<article class="imovelCard">'
+  +'<button type="button" class="capaBtn" data-abrir="'+p.id+'" aria-label="Abrir galeria de '+esc(p.title)+'">'
+  +'<span class="capa" style="display:grid">'+(p.cover_photo?'<img src="'+esc(API+p.cover_photo)+'" alt="Foto de capa de '+esc(p.title)+'" loading="lazy">':'Sem foto ainda')+'</span>'
+  +'<span class="imovelCorpo" style="display:block"><small style="color:var(--brand);font-weight:800;text-transform:uppercase;letter-spacing:.05em">'+esc(p.type||'Imóvel')+' · '+esc(p.district||'')+', '+esc(p.city||'')+'</small>'
+  +'<h3>'+esc(p.title)+'</h3><span class="price" style="margin-top:4px">'+dinheiro(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'</span>'
+  +'<span class="selos"><span class="selo destaque">'+esc(p.purpose||'')+'</span><span class="selo">'+esc(p.status||'')+'</span><span class="selo">'+Number(p.photo_count||0)+' foto(s) na galeria</span>'
+  +(p.cloned_from_id?'<span class="selo">Clone do anúncio '+esc(p.cloned_from_id)+'</span>':'')+'</span>'
+  +agenteHtml(p)+'</span></button>'
+  +acoesHtml(p)+'</article>').join('')+'</div>';
+ box.querySelectorAll('[data-abrir]').forEach(b=>b.addEventListener('click',()=>abrirGaleria(Number(b.dataset.abrir))));
+ box.querySelectorAll('[data-clonar]').forEach(b=>b.addEventListener('click',()=>clonar(Number(b.dataset.clonar),b)));
+ box.querySelectorAll('[data-status]').forEach(b=>b.addEventListener('click',()=>mudarStatus(Number(b.dataset.id),b.dataset.status,b)));
+ box.querySelectorAll('[data-excluir]').forEach(b=>b.addEventListener('click',()=>excluir(Number(b.dataset.excluir),b)));
+}
+async function clonar(id,btn){
+ const original=imoveis.find(p=>Number(p.id)===id);
+ if(!confirm('Clonar "'+(original?original.title:'este anúncio')+'"?\n\nCopia dados, características, descrição e fotos para um rascunho novo, fora da vitrine, sem visitas, propostas nem favoritos. Você ajusta preço e detalhes antes de publicar.'))return;
+ btn.disabled=true;btn.textContent='Clonando…';
+ try{
+  const r=await ImoviaAuth.fetch('/properties/'+id+'/clone',{method:'POST'});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.error||'Não foi possível clonar o anúncio.');
+  location.href=data.edit_url||('cadastro.html?id='+data.id);
+ }catch(err){aviso(err.message,false);btn.disabled=false;btn.textContent='Clonar anúncio';}
+}
+async function mudarStatus(id,status,btn){
+ const rotulos={'Pausado':'pausar','Disponível':'publicar na vitrine','Vendido':'marcar como vendido','Alugado':'marcar como alugado'};
+ if(!confirm('Quer '+ (rotulos[status]||status) +' este anúncio?'))return;
+ btn.disabled=true;
+ try{
+  const r=await ImoviaAuth.fetch('/properties/'+id+'/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({status})});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.error||'Não foi possível mudar o status.');
+  await carregar();
+  aviso('Anúncio agora está como '+status+(status==='Disponível'?'. Já aparece na vitrine.':'. Fora da vitrine.'),true);
+ }catch(err){aviso(err.message,false);btn.disabled=false;}
+}
+async function excluir(id,btn){
+ const original=imoveis.find(p=>Number(p.id)===id);
+ if(!confirm('Excluir "'+(original?original.title:'este anúncio')+'"?\n\nEle sai da vitrine e da lista na hora. Você pode desfazer logo depois, no aviso que aparece.'))return;
+ btn.disabled=true;
+ try{
+  const r=await ImoviaAuth.fetch('/properties/'+id,{method:'DELETE'});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.error||'Não foi possível excluir o anúncio.');
+  await carregar();
+  const msg=document.getElementById('msg');
+  msg.innerHTML='<div class="msg ok" role="alert">Anúncio excluído e fora da vitrine.<button type="button" class="desfazer" id="desfazerExcluir">Desfazer exclusão</button></div>';
+  document.getElementById('desfazerExcluir').onclick=async e=>{
+   e.target.disabled=true;
+   try{
+    const rr=await ImoviaAuth.fetch('/properties/'+id+'/restore',{method:'POST'});
+    const dd=await rr.json().catch(()=>({}));
+    if(!rr.ok)throw new Error(dd.error||'Não foi possível desfazer.');
+    await carregar();
+    aviso('Exclusão desfeita. O anúncio voltou como '+dd.status+'.',true);
+   }catch(err){aviso(err.message,false);e.target.disabled=false;}
+  };
+ }catch(err){aviso(err.message,false);btn.disabled=false;}
+}
+async function carregar(){
+ try{
+  const corretor=document.getElementById('filtroCorretor').value;
+  const r=await ImoviaAuth.fetch('/me/properties'+(ehAdmin&&corretor?'?agent_id='+encodeURIComponent(corretor):''));
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.error||'Não foi possível carregar os imóveis.');
+  imoveis=data.properties||[];
+  const status=[...new Set(imoveis.map(p=>p.status).filter(Boolean))];
+  const sel=document.getElementById('filtroStatus');
+  const antes=sel.value;
+  sel.innerHTML='<option value="">Todos</option>'+status.map(s=>'<option>'+esc(s)+'</option>').join('');
+  sel.value=status.includes(antes)?antes:'';
+  for(const [id,campo] of [['filtroTipo','type'],['filtroCidade','city'],['filtroBairro','district']]){
+   const valores=[...new Set(imoveis.map(p=>p[campo]).filter(Boolean))].sort();
+   const el=document.getElementById(id);const atualValor=el.value;
+   const rotulo=el.options[0].textContent;
+   el.innerHTML='<option value="">'+esc(rotulo)+'</option>'+valores.map(v=>'<option>'+esc(v)+'</option>').join('');
+   el.value=valores.includes(atualValor)?atualValor:'';
+  }
+  render();
+ }catch(err){aviso(err.message,false);document.getElementById('lista').innerHTML='';}
+}
+async function carregarCorretores(){
+ if(!ehAdmin)return;
+ document.getElementById('titulo').textContent='Imóveis cadastrados no Imobri.';
+ document.getElementById('subtitulo').textContent='Você vê os imóveis de todos os corretores. Use o filtro para ver a carteira de um corretor só e toque em um imóvel para abrir a galeria.';
+ document.getElementById('campoCorretor').hidden=false;
+ try{
+  const r=await ImoviaAuth.fetch('/admin/agents');
+  const data=await r.json().catch(()=>({}));
+  if(r.ok)document.getElementById('filtroCorretor').innerHTML='<option value="">Todos os corretores</option>'
+   +(data.agents||[]).map(a=>'<option value="'+a.id+'">'+esc(a.name)+(a.creci?' · '+esc(a.creci):'')+'</option>').join('');
+ }catch(e){}
+}
+async function comprimir(file){
+ const bmp=await createImageBitmap(file).catch(()=>null);
+ if(!bmp)return file;
+ const escala=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+ if(escala===1&&file.size<1800000)return file;
+ const canvas=document.createElement('canvas');
+ canvas.width=Math.max(1,Math.round(bmp.width*escala));
+ canvas.height=Math.max(1,Math.round(bmp.height*escala));
+ canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);
+ const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',.85));
+ return blob?new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}):file;
+}
+function desenharGaleria(){
+ const dlg=document.getElementById('galeria');
+ dlg.innerHTML='<article class="galeriaCorpo">'
+  +'<div style="display:flex;justify-content:space-between;gap:14px;align-items:start">'
+  +'<div><small style="color:var(--brand);font-weight:800;text-transform:uppercase;letter-spacing:.05em">'+esc(atual.type||'Imóvel')+' · '+esc(atual.purpose||'')+' · '+esc(atual.status||'')+'</small>'
+  +'<h2 style="margin:4px 0">'+esc(atual.title)+'</h2>'
+  +'<p style="color:var(--muted);margin:0">'+esc(atual.district||'')+', '+esc(atual.city||'')+' · '+dinheiro(atual.price)+(atual.purpose==='Locação'?' / mês':'')+'</p></div>'
+  +'<a class="primary" href="'+paginaDoImovel(atual)+'"  target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none;padding:10px 16px;border-radius:99px;margin-right:8px">Ver página do imóvel</a>'
+  +'<a class="primary" href="cadastro.html?id='+atual.id+'" data-module="cadastro_imovel" data-module-write style="display:inline-flex;align-items:center;text-decoration:none;padding:10px 16px;border-radius:99px">Editar imóvel com fotos</a>'
+    +'<button type="button" id="fecharGaleria" aria-label="Fechar galeria" style="width:46px;height:46px;border-radius:50%;border:1px solid #dfe8e1;background:#fff;font-size:26px;cursor:pointer">×</button></div>'
+  +agenteHtml(atual)
+  +'<div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">'
+  +'<label class="primary" for="novasFotos" style="cursor:pointer;display:inline-block">Adicionar fotos</label>'
+  +'<input id="novasFotos" type="file" accept="image/*" multiple hidden>'
+  +'<span style="color:var(--muted)">As fotos são reduzidas no seu aparelho antes de subir. Toque em uma foto para ampliar.</span></div>'
+  +(fotos.length?'<div class="galeriaGrade">'+fotos.map(f=>
+    '<article class="fotoItem'+(f.is_cover?' capaAtual':'')+'">'
+    +(f.is_cover?'<span class="seloCapa">Foto de capa</span>':'')
+    +'<img src="'+esc(API+f.url)+'" alt="Foto do imóvel '+esc(atual.title)+'" data-ampliar="'+esc(API+f.url)+'" loading="lazy">'
+    +'<div class="fotoAcoes">'
+    +(f.is_cover?'<button type="button" disabled>Capa atual</button>':'<button type="button" class="principal" data-capa="'+f.id+'">Usar como capa</button>')
+    +'<button type="button" class="perigo" data-remover="'+f.id+'">Remover foto</button>'
+    +'</div></article>').join('')+'</div>'
+    :'<div class="vazio" style="margin-top:18px"><h3>Este imóvel ainda não tem fotos.</h3><p style="color:var(--muted)">Adicione as fotos para ele aparecer bem na vitrine.</p></div>')
+  +'</article>';
+ dlg.querySelector('#fecharGaleria').onclick=()=>dlg.close();
+ dlg.querySelectorAll('[data-ampliar]').forEach(img=>img.addEventListener('click',()=>{
+  const amp=document.getElementById('ampliar');
+  amp.innerHTML='<button type="button" class="fecharAmpliar" aria-label="Fechar foto ampliada">×</button><img src="'+esc(img.dataset.ampliar)+'" alt="Foto ampliada do imóvel">';
+  amp.querySelector('.fecharAmpliar').onclick=()=>amp.close();
+  amp.showModal();
+ }));
+ dlg.querySelectorAll('[data-capa]').forEach(btn=>btn.addEventListener('click',async()=>{
+  btn.disabled=true;
+  try{
+   const r=await ImoviaAuth.fetch('/photos/'+btn.dataset.capa+'/cover',{method:'PUT'});
+   const data=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(data.error||'Não foi possível trocar a capa.');
+   await abrirGaleria(atual.id,true);await carregar();
+   aviso('Foto de capa trocada. A vitrine já mostra a nova capa.',true);
+  }catch(err){aviso(err.message,false);btn.disabled=false;}
+ }));
+ dlg.querySelectorAll('[data-remover]').forEach(btn=>btn.addEventListener('click',async()=>{
+  if(!confirm('Remover esta foto do imóvel? Se ela for a capa, a próxima foto vira a capa.'))return;
+  btn.disabled=true;
+  try{
+   const r=await ImoviaAuth.fetch('/photos/'+btn.dataset.remover,{method:'DELETE'});
+   const data=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(data.error||'Não foi possível remover a foto.');
+   await abrirGaleria(atual.id,true);await carregar();
+   aviso('Foto removida da galeria.',true);
+  }catch(err){aviso(err.message,false);btn.disabled=false;}
+ }));
+ dlg.querySelector('#novasFotos').addEventListener('change',async e=>{
+  const escolhidas=[...e.target.files].slice(0,20);
+  if(!escolhidas.length)return;
+  aviso('Reduzindo e enviando '+escolhidas.length+' foto(s)…',true);
+  try{
+   const fd=new FormData();
+   for(const f of escolhidas)fd.append('photos',await comprimir(f));
+   const r=await ImoviaAuth.fetch('/properties/'+atual.id+'/photos',{method:'POST',body:fd});
+   const data=await r.json().catch(()=>({}));
+   if(!r.ok)throw new Error(data.error||'Não foi possível enviar as fotos.');
+   await abrirGaleria(atual.id,true);await carregar();
+   aviso('Fotos adicionadas à galeria do imóvel.',true);
+  }catch(err){aviso(err.message,false);}
+ });
+}
+async function abrirGaleria(id,manterAberta){
+ atual=imoveis.find(p=>Number(p.id)===Number(id))||atual;
+ if(!atual)return;
+ try{
+  const r=await ImoviaAuth.fetch('/properties/'+id+'/photos');
+  const data=await r.json().catch(()=>[]);
+  if(!r.ok)throw new Error((data&&data.error)||'Não foi possível abrir a galeria.');
+  fotos=Array.isArray(data)?data:[];
+  atual.photo_count=fotos.length;
+  const capa=fotos.find(f=>f.is_cover)||fotos[0];
+  atual.cover_photo=capa?capa.url:null;
+  desenharGaleria();
+  const dlg=document.getElementById('galeria');
+  if(!dlg.open)dlg.showModal();
+ }catch(err){aviso(err.message,false);}
+}
+['busca','filtroFinalidade','filtroStatus','filtroTipo','filtroCidade','filtroBairro'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+document.getElementById('filtroCorretor').addEventListener('change',carregar);
+(async()=>{await carregarCorretores();await carregar();})();
+</script><script src="menu-mobile.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>

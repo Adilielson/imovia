@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#005540"><title>Anunciar imóvel · Imobri</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="imobri-ui.css">
+<style>
+body.interna main{max-width:none;padding:26px clamp(16px,3vw,48px) 70px}
+.cadWrap{max-width:1560px;margin:auto}
+.cadHead{display:flex;justify-content:space-between;gap:20px;align-items:end;flex-wrap:wrap;margin-bottom:18px}
+.cadHead h1{font-size:clamp(30px,4vw,52px);line-height:1.02;letter-spacing:-.04em;margin:4px 0 8px}
+.cadHead p{color:var(--muted);max-width:760px;margin:0}
+.progressBox{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--glass-line);border-radius:20px;padding:14px 18px;box-shadow:var(--shadow-soft);min-width:min(420px,100%)}
+.progressBox strong{display:flex;justify-content:space-between;gap:12px}
+.progressTrack{height:10px;background:#e2eee0;border-radius:99px;overflow:hidden;margin-top:9px}
+.progressTrack i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--brand),var(--lime));border-radius:99px;transition:width .25s}
+.stepNav{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none}
+.stepNav::-webkit-scrollbar{display:none}
+.stepNav a{white-space:nowrap;text-decoration:none;color:var(--brand);background:#fff;border:1px solid var(--line);border-radius:99px;padding:9px 15px;font-weight:800;font-size:14px}
+.stepNav a.done{background:var(--brand);color:#fff;border-color:var(--brand)}
+.cadGrid{display:grid;grid-template-columns:minmax(0,1fr) 390px;gap:22px;align-items:start}
+.sections{display:grid;gap:20px;min-width:0}
+.section{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--glass-line);border-radius:26px;box-shadow:var(--shadow-soft);padding:clamp(20px,3vw,34px);scroll-margin-top:96px}
+.section h2{margin:0 0 6px;font-size:clamp(23px,2.6vw,32px);letter-spacing:-.03em}
+.section .hint{color:var(--muted);margin:0 0 20px;line-height:1.55;max-width:760px}
+.formGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.formGrid label,.field{display:grid;gap:7px;font-size:13px;font-weight:800;color:var(--muted);align-content:start}
+.formGrid input,.formGrid select,.formGrid textarea{width:100%;min-height:50px;border:1px solid var(--line);border-radius:14px;padding:11px 13px;font:inherit;color:var(--ink);background:#fff}
+.formGrid textarea{min-height:150px;resize:vertical;line-height:1.55}
+.span2{grid-column:span 2}.span3{grid-column:span 3}.full{grid-column:1/-1}
+.req{color:var(--brand)}
+.err{display:none;color:#9b2226;font-size:13px;font-weight:700}
+label.invalid input,label.invalid select,label.invalid textarea{border-color:#c0392b;box-shadow:0 0 0 3px #c0392b22}
+label.invalid .err{display:block}
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;box-sizing:border-box;min-height:190px;border:2px dashed #9fc3ae;border-radius:22px;padding:36px 24px;text-align:center;background:linear-gradient(180deg,#ffffff,#f2f8ef);cursor:pointer;transition:.2s}
+.drop:hover,.drop.over{border-color:var(--brand);background:#eef7e9;box-shadow:0 14px 30px #0055401f}
+.drop.over{border-style:solid}
+.drop svg{width:46px;height:46px;color:var(--brand)}
+.drop strong{color:var(--brand);font-size:20px;line-height:1.25}
+.drop span{color:var(--muted);line-height:1.5;max-width:520px}
+.previews{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;margin-top:16px}
+.preview{position:relative;border:2px solid var(--line);border-radius:18px;overflow:hidden;background:#fff}
+.preview.cover{border-color:var(--brand);box-shadow:0 14px 30px #00554026}
+.preview img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.coverTag{position:absolute;top:9px;left:9px;background:var(--brand);color:#fff;border-radius:99px;padding:5px 11px;font-size:12px;font-weight:800;z-index:2}
+.photoActions{display:flex;gap:6px;flex-wrap:wrap;padding:10px}
+.photoActions button{border:1px solid var(--line);background:#fff;border-radius:99px;padding:7px 10px;font:inherit;font-size:12px;font-weight:800;cursor:pointer;color:var(--brand)}
+.photoActions button.remove{color:#9b2226}
+.choiceGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.choice{position:relative}
+.choice input{position:absolute;opacity:0;inset:0;cursor:pointer}
+.choice span{display:flex;align-items:center;justify-content:center;min-height:54px;border:1px solid var(--line);border-radius:16px;background:#fff;font-weight:800;padding:10px;text-align:center}
+.choice input:checked+span{background:var(--brand);color:#fff;border-color:var(--brand);box-shadow:0 10px 22px #0055402b}
+.choice input:focus-visible+span{outline:3px solid var(--lime);outline-offset:3px}
+.checkGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+.checkItem{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:15px;padding:12px 14px;font-weight:700;cursor:pointer}
+.checkItem input{width:20px;height:20px;accent-color:var(--brand);flex:none}
+.checkItem:has(input:checked){border-color:var(--brand);background:#eef7e9}
+.totalBox{display:none;background:linear-gradient(135deg,#005540,#006b52);color:#fff;border-radius:20px;padding:20px 22px;margin-top:16px}
+.totalBox.show{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap}
+.totalBox small{display:block;color:#d8f3c2;font-weight:700}
+.totalBox strong{font-size:30px;letter-spacing:-.03em}
+.switchLine{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:16px;padding:15px 16px;font-weight:700;cursor:pointer}
+.switchLine input{width:22px;height:22px;accent-color:var(--brand);flex:none;margin-top:1px}
+.review{position:sticky;top:92px;display:grid;gap:16px}
+.reviewCard{background:#fff;border-radius:26px;overflow:hidden;box-shadow:var(--shadow-lift);border:1px solid var(--line)}
+.reviewCard .photo{position:relative;aspect-ratio:4/3;background:linear-gradient(135deg,#dcefe2,#f5f9ef);display:grid;place-items:center;color:var(--muted);font-weight:800;text-align:center;padding:20px}
+.reviewCard .photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.reviewBody{padding:20px}
+.reviewBody small{color:var(--muted);font-weight:800}
+.reviewBody h3{margin:5px 0 8px;font-size:23px;line-height:1.15}
+.reviewPrice{font-size:27px;font-weight:800;color:var(--brand);letter-spacing:-.03em}
+.reviewSpecs{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}
+.reviewSpecs span{background:#eef5ec;border-radius:99px;padding:6px 10px;font-size:13px;font-weight:700}
+.agentLine{display:flex;gap:11px;align-items:center;border-top:1px solid var(--line);padding-top:15px;margin-top:15px}
+.agentLine img,.agentInitial{width:48px;height:48px;border-radius:50%;object-fit:cover;flex:none}
+.agentInitial{display:grid;place-items:center;background:var(--brand);color:#fff;font-weight:800;font-size:20px}
+.agentLine small{display:block}
+.publishBox{background:var(--glass);backdrop-filter:blur(12px);border:1px solid var(--glass-line);border-radius:24px;padding:20px;box-shadow:var(--shadow-soft)}
+.publishBox button{width:100%;min-height:56px;font-size:17px}
+.ghostBtn{width:100%;min-height:48px;margin-top:10px;border:1px solid var(--line);background:#fff;color:var(--brand);font:inherit;font-weight:800;cursor:pointer}
+#status{margin:13px 0 0;color:var(--muted);font-weight:700}
+#avisoCreci p{background:#fff3f3;color:#7a1f1f;border:1px solid #e5b4b4;border-radius:16px;padding:14px 16px;font-weight:700}
+.draftNote{color:var(--muted);font-size:13px;font-weight:700}
+.fieldHint{color:var(--muted);font-size:13px;font-weight:600}
+.charCount{color:var(--muted);font-size:13px;font-weight:700;text-align:right}
+.charCount.full{color:var(--brand)}
+@media(max-width:1100px){.cadGrid{grid-template-columns:1fr}.review{position:static;order:2}}
+@media(max-width:760px){.formGrid{grid-template-columns:1fr 1fr}.span2,.span3{grid-column:1/-1}.previews{grid-template-columns:1fr 1fr}.section{padding:20px 16px;border-radius:22px}.cadHead{align-items:stretch}.progressBox{min-width:100%}}
+@media(max-width:430px){.formGrid{grid-template-columns:1fr}.previews{grid-template-columns:1fr}}
+</style><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"></head>
+<body class="interna"><script src="auth.js"></script><script>ImoviaAuth.guard('cadastro_imovel', true);</script>
+<header class="top"><div class="bar"><a class="brand" href="portal.html"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
+<nav><a href="portal.html">Imóveis</a><a href="meus-imoveis.html">Meus imóveis</a><a href="perfil.html">Meu perfil</a><a href="cadastro.html" aria-current="page">Anunciar imóvel</a><a href="usuarios.html" data-module="usuarios">Usuários</a><a href="index.html">Painel</a></nav></div></header>
+<main><div class="cadWrap">
+<div class="cadHead"><div><p class="eyebrow">Anunciar imóvel</p><h1>Cadastre o imóvel completo, em uma tela só.</h1>
+<p>Preencha por partes, na ordem que preferir. O rascunho fica salvo neste aparelho e a prévia ao lado mostra como o anúncio aparece na vitrine.</p></div>
+<div class="progressBox" aria-live="polite"><strong><span>Preenchimento</span><span id="progressText">0%</span></strong><div class="progressTrack"><i id="progressBar"></i></div><p class="draftNote" id="draftNote">Rascunho salvo automaticamente neste aparelho.</p></div></div>
+<nav class="stepNav" aria-label="Partes do cadastro">
+<a href="#fotos" data-step="fotos">1 · Fotos</a><a href="#tipo" data-step="tipo">2 · Tipo e finalidade</a><a href="#localizacao" data-step="localizacao">3 · Localização</a><a href="#caracteristicas" data-step="caracteristicas">4 · Características</a><a href="#valores" data-step="valores">5 · Valores</a><a href="#descricao" data-step="descricao">6 · Descrição</a><a href="#revisao" data-step="revisao">7 · Revisão</a>
+</nav>
+<div id="avisoCreci" aria-live="polite"></div>
+<form id="form" novalidate><div class="cadGrid">
+<div class="sections">
+
+<section class="section" id="fotos"><h2>Fotos do imóvel <span class="req">*</span></h2>
+<p class="hint">Arraste as imagens para cá ou toque para escolher. Até 20 fotos, com compressão automática no aparelho. A primeira foto marcada como capa aparece na vitrine.</p>
+<label class="drop" id="drop" for="photos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m5 17 4.5-4.5 3 3L16 12l3 3"/></svg><strong>Adicionar fotos</strong><span>Arraste e solte, ou toque para escolher várias de uma vez</span></label>
+<input id="photos" type="file" accept="image/*" multiple hidden>
+<p class="err" id="photosErr">Adicione pelo menos uma foto do imóvel.</p>
+<div id="previews" class="previews"></div></section>
+
+<section class="section" id="tipo"><h2>Tipo e finalidade</h2>
+<p class="hint">Como o imóvel será anunciado na vitrine.</p>
+<div class="formGrid">
+<label class="full">Título do anúncio <span class="req">*</span><input name="title" maxlength="90" placeholder="Exemplo Apartamento 3 quartos no Centro com varanda"><span class="fieldHint">Dica: inclua o tipo do imóvel, o bairro e os quartos. É o que o comprador lê primeiro na busca.</span><span class="charCount" id="titleCount">0 de 90 caracteres</span><span class="err">Escreva um título curto para o anúncio.</span></label>
+<div class="field span2"><span>Finalidade <span class="req">*</span></span><div class="choiceGrid">
+<label class="choice"><input type="radio" name="purpose" value="Venda" checked><span>Venda</span></label>
+<label class="choice"><input type="radio" name="purpose" value="Locação"><span>Locação</span></label></div></div>
+<label class="span2">Categoria<select name="category"><option>Residencial</option><option>Comercial</option><option>Rural</option><option>Terreno e lote</option><option>Industrial</option></select></label>
+<label class="span2">Tipo de imóvel <span class="req">*</span><select name="type"><option>Casa</option><option>Apartamento</option><option>Cobertura</option><option>Kitnet</option><option>Terreno</option><option>Sala comercial</option><option>Loja</option><option>Galpão</option><option>Chácara</option><option>Sítio</option></select></label>
+<label class="span2">Subtipo do imóvel<select name="subtype"></select><span class="fieldHint">Opcional. Ajuda o comprador a entender o formato do imóvel.</span></label>
+<label class="span2" id="agentField" hidden>Corretor responsável<select name="agent_id"></select><span class="err">Escolha o corretor responsável pelo anúncio.</span></label>
+</div></section>
+
+<section class="section" id="localizacao"><h2>Localização</h2>
+<p class="hint">O CEP preenche cidade, bairro e rua quando a consulta responde. Você pode corrigir qualquer campo.</p>
+<div class="formGrid">
+<label>CEP<input name="zip" inputmode="numeric" autocomplete="postal-code" placeholder="00000 000"><span class="err">Confira o CEP com 8 números.</span></label>
+<label>Estado <span class="req">*</span><select name="uf"></select><span class="err">Escolha o estado.</span></label>
+<label class="span2">Cidade <span class="req">*</span><input name="city" autocomplete="address-level2"><span class="err">Informe a cidade.</span></label>
+<label class="span2">Bairro <span class="req">*</span><input name="district"><span class="err">Informe o bairro.</span></label>
+<label class="span2">Rua ou avenida<input name="address" autocomplete="street-address"></label>
+<label>Número<input name="address_number" inputmode="numeric"></label>
+<label>Complemento<input name="complement" placeholder="Bloco, apto, lote"></label>
+<label class="switchLine full"><input type="checkbox" name="show_address"><span>Mostrar rua e número no anúncio. Sem marcar, a vitrine mostra só bairro, cidade e estado.</span></label>
+</div></section>
+
+<section class="section" id="caracteristicas"><h2>Características</h2>
+<p class="hint">Números que o comprador e o inquilino comparam primeiro, e os diferenciais do imóvel.</p>
+<div class="formGrid">
+<label>Quartos<input name="beds" type="number" min="0" max="30" inputmode="numeric"></label>
+<label>Suítes<input name="suites" type="number" min="0" max="30" inputmode="numeric"></label>
+<label>Banheiros<input name="baths" type="number" min="0" max="30" inputmode="numeric"></label>
+<label>Vagas<input name="parking" type="number" min="0" max="50" inputmode="numeric"></label>
+<label class="span2">Área útil em m²<input name="area" type="number" min="0" step="0.01" inputmode="decimal"></label>
+<label class="span2">Área total em m²<input name="area_total" type="number" min="0" step="0.01" inputmode="decimal"></label>
+</div>
+<p class="hint" style="margin-top:22px">Diferenciais, marque os que o imóvel tem.</p>
+<div class="checkGrid" id="features"></div></section>
+
+<section class="section" id="valores"><h2>Valores e condições</h2>
+<p class="hint" id="valuesHint">Preço de venda e custos que acompanham o imóvel.</p>
+<div class="formGrid">
+<label class="span2"><span id="priceLabel">Preço de venda <span class="req">*</span></span><input name="price" class="money" inputmode="numeric" placeholder="R$ 0,00"><span class="err">Informe um preço maior que zero.</span></label>
+<label>Condomínio por mês<input name="condo_fee" class="money" inputmode="numeric" placeholder="R$ 0,00"></label>
+<label>IPTU por mês<input name="iptu" class="money" inputmode="numeric" placeholder="R$ 0,00"></label>
+<label class="span2" id="otherMonthlyField" hidden>Outros custos por mês<input name="other_monthly" class="money" inputmode="numeric" placeholder="R$ 0,00"></label>
+</div>
+<div class="totalBox" id="totalBox"><div><small>Custo mensal total para o inquilino</small><span>Aluguel, condomínio, IPTU e outros custos somados</span></div><strong id="totalValue">R$ 0</strong></div>
+<div id="paymentBlock"><p class="hint" style="margin-top:22px">Formas de pagamento aceitas na venda.</p><div class="checkGrid" id="paymentTerms"></div></div>
+<div id="guaranteeBlock" hidden><p class="hint" style="margin-top:22px">Garantias aceitas na locação <span class="req">*</span></p><div class="checkGrid" id="guarantees"></div><p class="err" id="guaranteeErr">Marque pelo menos uma garantia aceita.</p></div>
+</section>
+
+<section class="section" id="descricao"><h2>Descrição</h2>
+<p class="hint">Conte o que a foto não mostra: estado de conservação, o que fica no imóvel, vizinhança e condições importantes.</p>
+<div class="formGrid"><label class="full">Descrição do anúncio<textarea name="description" maxlength="6000" placeholder="Exemplo Casa arejada, quintal amplo, cozinha planejada e rua tranquila, perto de escola e mercado."></textarea><span class="charCount" id="descriptionCount">0 de 6000 caracteres</span></label></div>
+<label class="switchLine" style="margin-top:16px"><input type="checkbox" name="authorized"><span>Tenho autorização escrita do proprietário para anunciar este imóvel. <span class="req">*</span></span></label>
+<p class="err" id="authorizedErr">Confirme a autorização escrita do proprietário para publicar.</p>
+</section>
+</div>
+
+<aside class="review" id="revisao" aria-label="Revisão do anúncio">
+<div class="reviewCard"><div class="photo" id="reviewPhoto">A foto de capa aparece aqui</div>
+<div class="reviewBody"><small id="reviewKind">Casa · Venda</small><h3 id="reviewTitle">Título do anúncio</h3>
+<div class="reviewPrice" id="reviewPrice">R$ 0</div>
+<p id="reviewPlace" style="color:var(--muted);font-weight:700;margin:6px 0 0">Bairro, cidade</p>
+<div class="reviewSpecs" id="reviewSpecs"></div>
+<p id="reviewExtra" style="color:var(--muted);margin:0"></p>
+<div class="agentLine"><span class="agentInitial" id="agentInitial">I</span><img id="agentPhoto" alt="Foto do corretor responsável" hidden>
+<div><strong id="agentName">Corretor responsável</strong><small id="agentCreci">CRECI do perfil</small></div></div>
+</div></div>
+<div class="publishBox"><h2 style="margin:0 0 8px">Revisar e publicar</h2>
+<p class="hint" style="color:var(--muted);margin:0 0 16px">Confira a prévia acima. Ao publicar, o imóvel entra na vitrine e em Meus imóveis.</p>
+<button class="primary" type="submit" id="publishBtn">Publicar imóvel</button>
+<button class="ghostBtn" type="button" id="clearDraft">Limpar rascunho e começar de novo</button>
+<p id="status" role="status"></p></div>
+</aside>
+</div></form>
+</div></main>
+<script>
+const API='https://imovia-api.adilielson.workers.dev';
+const form=document.getElementById('form');
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const moneyFmt=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const parseMoney=v=>{const d=String(v||'').replace(/\D/g,'');return d?Number(d)/100:0;};
+const UFS=['AC','AL','AP','AM','BA','CE','DF','ES','GO','MA','MT','MS','MG','PA','PB','PR','PE','PI','RJ','RN','RS','RO','RR','SC','SP','SE','TO'];
+form.elements.uf.innerHTML='<option value="">Escolha</option>'+UFS.map(u=>'<option>'+u+'</option>').join('');
+const FEATURES=['Academia','Ar condicionado','Armários embutidos','Área de serviço','Área gourmet','Churrasqueira','Condomínio fechado','Despensa','Elevador','Energia solar','Escritório','Garagem coberta','Mobiliado','Piscina','Playground','Portão eletrônico','Portaria','Quintal','Salão de festas','Salão de jogos','Segurança 24 horas','Varanda','Aceita pet','Aceita troca','Acessível','Perto da praia','Permite temporada','Reformado','Vista livre'];
+const PAYMENTS=['À vista','Financiamento bancário','FGTS','Consórcio','Permuta','Parcelamento direto'];
+const GUARANTEES=['Fiador','Caução','Seguro fiança','Título de capitalização','Sem garantia, direto com o proprietário'];
+const checks=(id,name,items)=>{document.getElementById(id).innerHTML=items.map(i=>'<label class="checkItem"><input type="checkbox" name="'+name+'" value="'+esc(i)+'"><span>'+esc(i)+'</span></label>').join('');};
+const SUBTYPES={
+ 'Apartamento':['Padrão','Cobertura','Duplex ou triplex','Kitnet ou loft'],
+ 'Cobertura':['Cobertura padrão','Cobertura duplex','Cobertura triplex'],
+ 'Kitnet':['Kitnet','Loft','Studio'],
+ 'Casa':['Casa térrea','Sobrado','Casa em condomínio','Casa geminada','Duplex'],
+ 'Terreno':['Lote','Terreno em condomínio','Área para incorporação'],
+ 'Sala comercial':['Sala comercial','Conjunto comercial','Coworking'],
+ 'Loja':['Loja de rua','Loja em galeria','Ponto comercial'],
+ 'Galpão':['Galpão logístico','Galpão industrial','Depósito'],
+ 'Chácara':['Chácara de lazer','Chácara produtiva'],
+ 'Sítio':['Sítio','Fazenda','Haras']};
+function fillSubtypes(keep){
+ const sel=form.elements.subtype,options=SUBTYPES[val('type')]||[];
+ sel.innerHTML='<option value="">Não informar</option>'+options.map(o=>'<option>'+esc(o)+'</option>').join('');
+ if(keep&&options.includes(keep))sel.value=keep;
+}
+checks('features','features',FEATURES);checks('paymentTerms','payment_terms',PAYMENTS);checks('guarantees','guarantees',GUARANTEES);
+let photos=[]; // {file,url,cover,existingId}
+const editId=Number(new URLSearchParams(location.search).get('id'))||null;
+let removedPhotoIds=[], originalStatus=null;
+let profile=null, agents=[], isAdmin=false;
+const DRAFT_KEY='imobri.cadastro.rascunho.v2';
+
+// Dinheiro: digitar 500000 vira R$ 5.000,00 e 2000 vira R$ 20,00 na mascara de centavos,
+// mas o valor guardado e sempre o numero em reais mostrado na tela.
+$$('.money').forEach(input=>input.addEventListener('input',()=>{
+ const v=parseMoney(input.value); input.value=v?moneyFmt(v):''; update();
+}));
+async function compress(file){
+ try{
+  const bmp=await createImageBitmap(file);
+  const max=1600, scale=Math.min(1,max/Math.max(bmp.width,bmp.height));
+  if(scale===1&&file.size<=900000)return file;
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.round(bmp.width*scale);canvas.height=Math.round(bmp.height*scale);
+  canvas.getContext('2d').drawImage(bmp,0,0,canvas.width,canvas.height);
+  const blob=await new Promise(r=>canvas.toBlob(r,'image/jpeg',0.82));
+  return blob?new File([blob],file.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg'}):file;
+ }catch(e){return file;}
+}
+async function addFiles(list){
+ const incoming=[...list].filter(f=>f.type.startsWith('image/')).slice(0,20-photos.length);
+ for(const f of incoming){const c=await compress(f);photos.push({file:c,url:URL.createObjectURL(c),cover:photos.length===0});}
+ if(photos.length&&!photos.some(p=>p.cover))photos[0].cover=true;
+ renderPhotos();update();saveDraft();
+}
+const input=document.getElementById('photos'), drop=document.getElementById('drop');
+input.addEventListener('change',()=>{addFiles(input.files);input.value='';});
+['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
+drop.addEventListener('drop',e=>addFiles(e.dataTransfer.files));
+function renderPhotos(){
+ $('#previews').innerHTML=photos.map((p,i)=>'<div class="preview'+(p.cover?' cover':'')+'" draggable="true" data-i="'+i+'">'
+ +(p.cover?'<span class="coverTag">Capa</span>':'')
+ +'<img src="'+p.url+'" alt="Foto '+(i+1)+' do imóvel">'
+ +'<div class="photoActions"><button type="button" data-act="cover" data-i="'+i+'">Usar como capa</button>'
+ +'<button type="button" data-act="left" data-i="'+i+'" aria-label="Mover foto para antes">←</button>'
+ +'<button type="button" data-act="right" data-i="'+i+'" aria-label="Mover foto para depois">→</button>'
+ +'<button type="button" class="remove" data-act="remove" data-i="'+i+'">Remover</button></div></div>').join('');
+ $$('#previews [data-act]').forEach(b=>b.addEventListener('click',()=>{
+  const i=Number(b.dataset.i);
+  if(b.dataset.act==='cover')photos.forEach((p,j)=>p.cover=j===i);
+  if(b.dataset.act==='remove'){if(photos[i].existingId)removedPhotoIds.push(photos[i].existingId);else URL.revokeObjectURL(photos[i].url);const was=photos[i].cover;photos.splice(i,1);if(was&&photos[0])photos[0].cover=true;}
+  if(b.dataset.act==='left'&&i>0)[photos[i-1],photos[i]]=[photos[i],photos[i-1]];
+  if(b.dataset.act==='right'&&i<photos.length-1)[photos[i+1],photos[i]]=[photos[i],photos[i+1]];
+  renderPhotos();update();saveDraft();
+ }));
+ $$('#previews .preview').forEach(el=>{
+  el.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',el.dataset.i));
+  el.addEventListener('dragover',e=>e.preventDefault());
+  el.addEventListener('drop',e=>{e.preventDefault();const from=Number(e.dataTransfer.getData('text/plain')),to=Number(el.dataset.i);
+   const [moved]=photos.splice(from,1);photos.splice(to,0,moved);renderPhotos();update();saveDraft();});
+ });
+}
+const val=n=>form.elements[n]?.value?.trim()||'';
+const checked=n=>$$('input[name="'+n+'"]:checked').map(i=>i.value);
+const purpose=()=>form.querySelector('input[name=purpose]:checked')?.value||'Venda';
+function monthlyTotal(){return parseMoney(val('price'))+parseMoney(val('condo_fee'))+parseMoney(val('iptu'))+parseMoney(val('other_monthly'));}
+function update(){
+ const loc=purpose()==='Locação';
+ $('#priceLabel').innerHTML=(loc?'Valor do aluguel por mês':'Preço de venda')+' <span class="req">*</span>';
+ $('#valuesHint').textContent=loc?'Aluguel e custos mensais. O custo total aparece para o inquilino sem surpresa.':'Preço de venda e custos que acompanham o imóvel.';
+ $('#otherMonthlyField').hidden=!loc;$('#paymentBlock').hidden=loc;$('#guaranteeBlock').hidden=!loc;
+ $('#totalBox').classList.toggle('show',loc);$('#totalValue').textContent=moneyFmt(monthlyTotal());
+ const cover=photos.find(p=>p.cover)||photos[0];
+ $('#reviewPhoto').innerHTML=cover?'<img src="'+cover.url+'" alt="Foto de capa do anúncio">':'A foto de capa aparece aqui';
+ $('#reviewKind').textContent=val('type')+(val('subtype')?' '+val('subtype').toLowerCase():'')+' · '+purpose()+(val('category')?' · '+val('category'):'');
+ const tc=$('#titleCount');tc.textContent=val('title').length+' de 90 caracteres';tc.classList.toggle('full',val('title').length>=90);
+ const dc=$('#descriptionCount');dc.textContent=val('description').length+' de 6000 caracteres';dc.classList.toggle('full',val('description').length>=6000);
+ $('#reviewTitle').textContent=val('title')||'Título do anúncio';
+ $('#reviewPrice').textContent=moneyFmt(parseMoney(val('price')))+(loc?' / mês':'');
+ const place=[val('district'),val('city'),val('uf')].filter(Boolean).join(', ');
+ const street=form.elements.show_address.checked?[val('address'),val('address_number')].filter(Boolean).join(', '):'';
+ $('#reviewPlace').textContent=[street,place].filter(Boolean).join(' · ')||'Bairro, cidade';
+ const specs=[['beds','quartos'],['suites','suítes'],['baths','banheiros'],['parking','vagas']].filter(([n])=>val(n)).map(([n,l])=>val(n)+' '+l);
+ if(val('area'))specs.push(val('area')+' m² úteis');if(val('area_total'))specs.push(val('area_total')+' m² totais');
+ $('#reviewSpecs').innerHTML=specs.map(s=>'<span>'+esc(s)+'</span>').join('');
+ const extras=[];
+ if(loc)extras.push('Custo mensal total '+moneyFmt(monthlyTotal()));
+ if(parseMoney(val('condo_fee')))extras.push('Condomínio '+moneyFmt(parseMoney(val('condo_fee'))));
+ if(parseMoney(val('iptu')))extras.push('IPTU '+moneyFmt(parseMoney(val('iptu'))));
+ const feats=checked('features');if(feats.length)extras.push(feats.slice(0,5).join(', '));
+ $('#reviewExtra').textContent=extras.join(' · ');
+ // progresso e etapas
+ const checksProgress=[photos.length>0,!!val('title'),parseMoney(val('price'))>0,!!val('city'),!!val('district'),!!val('uf'),form.elements.authorized.checked,!loc||checked('guarantees').length>0];
+ const pct=Math.round(checksProgress.filter(Boolean).length/checksProgress.length*100);
+ $('#progressText').textContent=pct+'%';$('#progressBar').style.width=pct+'%';
+ const done={fotos:photos.length>0,tipo:!!val('title'),localizacao:!!(val('city')&&val('district')&&val('uf')),caracteristicas:!!(val('beds')||val('area')),valores:parseMoney(val('price'))>0&&(!loc||checked('guarantees').length>0),descricao:!!val('description'),revisao:pct===100};
+ $$('.stepNav a').forEach(a=>a.classList.toggle('done',!!done[a.dataset.step]));
+}
+function saveDraft(){
+ if(editId)return;
+ try{
+  const data={fields:{},checks:{features:checked('features'),payment_terms:checked('payment_terms'),guarantees:checked('guarantees')},purpose:purpose(),photos:[]};
+  ['title','category','type','subtype','zip','uf','city','district','address','address_number','complement','beds','suites','baths','parking','area','area_total','price','condo_fee','iptu','other_monthly','description'].forEach(n=>data.fields[n]=val(n));
+  data.fields.show_address=form.elements.show_address.checked;data.fields.authorized=form.elements.authorized.checked;
+  // Fotos comprimidas em miniatura de rascunho, com limite para nao estourar o aparelho.
+  let budget=3500000;
+  const pending=photos.map(p=>new Promise(resolve=>{
+   const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const s=Math.min(1,900/img.width);
+    c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const url=c.toDataURL('image/jpeg',0.72);budget-=url.length;resolve(budget>0?{url,cover:p.cover,name:p.file.name}:null);};
+   img.onerror=()=>resolve(null);img.src=p.url;}));
+  Promise.all(pending).then(list=>{data.photos=list.filter(Boolean);
+   try{localStorage.setItem(DRAFT_KEY,JSON.stringify(data));$('#draftNote').textContent='Rascunho salvo neste aparelho, com '+data.photos.length+' foto(s).';}
+   catch(e){data.photos=[];try{localStorage.setItem(DRAFT_KEY,JSON.stringify(data));}catch(_){}$('#draftNote').textContent='Rascunho salvo sem as fotos, aparelho sem espaço para guardá-las.';}});
+ }catch(e){}
+}
+let draftTimer=null;
+form.addEventListener('input',()=>{update();clearTimeout(draftTimer);draftTimer=setTimeout(saveDraft,500);});
+form.addEventListener('change',()=>{update();saveDraft();});
+async function restoreDraft(){
+ try{
+  const data=JSON.parse(localStorage.getItem(DRAFT_KEY)||'null');if(!data)return;
+  if(data.fields?.type)form.elements.type.value=data.fields.type;
+  fillSubtypes(data.fields?.subtype||'');
+  Object.entries(data.fields||{}).forEach(([n,v])=>{if(form.elements[n]){if(form.elements[n].type==='checkbox')form.elements[n].checked=!!v;else form.elements[n].value=v;}});
+  const radio=form.querySelector('input[name=purpose][value="'+data.purpose+'"]');if(radio)radio.checked=true;
+  Object.entries(data.checks||{}).forEach(([n,list])=>$$('input[name="'+n+'"]').forEach(i=>i.checked=(list||[]).includes(i.value)));
+  for(const p of data.photos||[]){
+   const blob=await (await fetch(p.url)).blob();
+   photos.push({file:new File([blob],p.name||'foto.jpg',{type:'image/jpeg'}),url:URL.createObjectURL(blob),cover:!!p.cover});
+  }
+  if(photos.length&&!photos.some(p=>p.cover))photos[0].cover=true;
+  renderPhotos();$('#draftNote').textContent='Rascunho recuperado deste aparelho.';
+ }catch(e){}
+}
+$('#clearDraft').addEventListener('click',()=>{
+ if(!confirm('Limpar o rascunho e começar de novo?'))return;
+ localStorage.removeItem(DRAFT_KEY);form.reset();photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];renderPhotos();update();
+ $('#status').textContent='Rascunho limpo.';
+});
+// CEP gratuito, sem custo novo. Se nao responder, o preenchimento manual continua.
+form.elements.zip.addEventListener('blur',async()=>{
+ const cep=val('zip').replace(/\D/g,'');if(cep.length!==8)return;
+ try{
+  const r=await fetch('https://viacep.com.br/ws/'+cep+'/json/');const d=await r.json();if(d.erro)return;
+  if(d.uf)form.elements.uf.value=d.uf;
+  if(d.localidade)form.elements.city.value=d.localidade;
+  if(d.bairro)form.elements.district.value=d.bairro;
+  if(d.logradouro)form.elements.address.value=d.logradouro;
+  update();saveDraft();
+ }catch(e){}
+});
+function showAgent(agent){
+ if(!agent)return;
+ $('#agentName').textContent=agent.name||'Corretor responsável';
+ $('#agentCreci').textContent=agent.creci||'CRECI ainda não informado';
+ $('#agentInitial').textContent=(agent.name||'I').trim()[0].toUpperCase();
+ const img=$('#agentPhoto');
+ img.onerror=()=>{img.hidden=true;$('#agentInitial').hidden=false;};
+ img.onload=()=>{img.hidden=false;$('#agentInitial').hidden=true;};
+ img.src=API+'/agents/'+agent.id+'/photo';
+}
+async function loadContext(){
+ try{
+  const me=await (await ImoviaAuth.fetch('/auth/me')).json();
+  isAdmin=me.user?.role==='administrador';
+  const pr=await ImoviaAuth.fetch('/me/profile');const pd=await pr.json().catch(()=>({}));
+  profile=pd.profile||null;
+  if(profile&&!profile.creci_number)
+   $('#avisoCreci').innerHTML='<p>Para anunciar imóvel, complete o número do CRECI com UF no seu perfil. <a href="perfil.html" style="color:#005540">Completar meu perfil</a></p>';
+  if(isAdmin){
+   const ar=await ImoviaAuth.fetch('/agents');agents=await ar.json().catch(()=>[]);
+   if(Array.isArray(agents)&&agents.length){
+    $('#agentField').hidden=false;
+    form.elements.agent_id.innerHTML=agents.map(a=>'<option value="'+a.id+'">'+esc(a.name)+' · '+esc(a.creci||'sem CRECI')+'</option>').join('');
+    if(profile)form.elements.agent_id.value=String(profile.id);
+    showAgent(agents.find(a=>String(a.id)===form.elements.agent_id.value)||profile);
+    form.elements.agent_id.addEventListener('change',()=>showAgent(agents.find(a=>String(a.id)===form.elements.agent_id.value)));
+   }else showAgent(profile);
+  }else showAgent(profile);
+ }catch(e){}
+}
+function markInvalid(name,bad){
+ const el=form.elements[name];const label=el?.closest('label');if(label)label.classList.toggle('invalid',bad);return !bad;
+}
+function validate(){
+ let ok=true,first=null;
+ const need=(name,bad)=>{if(!markInvalid(name,bad)){ok=false;first=first||form.elements[name];}};
+ need('title',!val('title'));need('price',!(parseMoney(val('price'))>0));
+ need('uf',!val('uf'));need('city',!val('city'));need('district',!val('district'));
+ need('zip',!!val('zip')&&val('zip').replace(/\D/g,'').length!==8);
+ const photoBad=photos.length===0;$('#photosErr').style.display=photoBad?'block':'none';if(photoBad){ok=false;first=first||drop;}
+ const gBad=purpose()==='Locação'&&checked('guarantees').length===0;
+ $('#guaranteeErr').style.display=gBad?'block':'none';if(gBad){ok=false;first=first||$('#guaranteeBlock');}
+ const aBad=!form.elements.authorized.checked;$('#authorizedErr').style.display=aBad?'block':'none';if(aBad){ok=false;first=first||form.elements.authorized;}
+ if(first)first.scrollIntoView({behavior:'smooth',block:'center'});
+ return ok;
+}
+form.addEventListener('submit',async e=>{
+ e.preventDefault();
+ const status=$('#status'),btn=$('#publishBtn');
+ if(!validate()){status.textContent='Falta completar os campos marcados em vermelho.';return;}
+ btn.disabled=true;status.textContent=editId?'Salvando alterações...':'Salvando imóvel...';
+ const num=n=>val(n)?Number(val(n)):null;
+ try{
+  const payload={
+   agent_id:isAdmin&&form.elements.agent_id.value?Number(form.elements.agent_id.value):(profile?.id||1),
+   title:val('title'),purpose:purpose(),type:val('type'),subtype:val('subtype')||null,price:parseMoney(val('price')),
+   zip:val('zip').replace(/\D/g,'')||null,uf:val('uf'),city:val('city'),district:val('district'),
+   address:val('address')||null,address_number:val('address_number')||null,complement:val('complement')||null,
+   show_address:form.elements.show_address.checked?1:0,
+   beds:num('beds'),suites:num('suites'),baths:num('baths'),parking:num('parking'),
+   area:num('area'),area_total:num('area_total'),
+   condo_fee:parseMoney(val('condo_fee'))||null,iptu:parseMoney(val('iptu'))||null,
+   other_monthly:purpose()==='Locação'?(parseMoney(val('other_monthly'))||null):null,
+   features:checked('features'),payment_terms:purpose()==='Venda'?checked('payment_terms'):[],
+   guarantees:purpose()==='Locação'?checked('guarantees'):[],
+   description:[val('description'),val('category')?'Categoria: '+val('category'):''].filter(Boolean).join('\n\n'),
+   authorized:1,status:originalStatus||'Disponível',confirmed_at:new Date().toISOString()};
+  const r=await ImoviaAuth.fetch(editId?'/properties/'+editId:'/properties',{method:editId?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const created=await r.json();if(!r.ok)throw new Error(created.error||'erro ao salvar');
+  const propertyId=editId||created.id;
+  for(const photoId of removedPhotoIds){
+   const del=await ImoviaAuth.fetch('/photos/'+photoId,{method:'DELETE'});
+   if(!del.ok)throw new Error('erro ao remover foto antiga');
+  }
+  removedPhotoIds=[];
+  const novas=photos.filter(p=>!p.existingId);
+  if(novas.length){
+   status.textContent='Enviando '+novas.length+' foto(s) nova(s)...';
+   const fd=new FormData();novas.forEach(p=>fd.append('photos',p.file));
+   const coverNew=novas.findIndex(p=>p.cover);
+   if(coverNew>=0)fd.append('coverIndex',String(coverNew));
+   const up=await ImoviaAuth.fetch('/properties/'+propertyId+'/photos',{method:'POST',body:fd});
+   const upData=await up.json();if(!up.ok)throw new Error(upData.error||'erro nas fotos');
+  }
+  const coverExisting=photos.find(p=>p.cover&&p.existingId);
+  if(coverExisting){
+   const cv=await ImoviaAuth.fetch('/photos/'+coverExisting.existingId+'/cover',{method:'PUT'});
+   if(!cv.ok)throw new Error('erro ao marcar a foto de capa');
+  }
+  localStorage.removeItem(DRAFT_KEY);
+  status.innerHTML=(originalStatus==='Rascunho'?'Rascunho salvo, ainda fora da vitrine. Publique em Meus imóveis quando estiver pronto. ':editId?'Alterações salvas, sem duplicar o imóvel. ':'Imóvel publicado. ')+'<a href="meus-imoveis.html" style="color:var(--brand);font-weight:800">Ver em Meus imóveis</a> ou <a href="portal.html" style="color:var(--brand);font-weight:800">na vitrine</a>.';
+  if(!editId){form.reset();photos.forEach(p=>{if(!p.existingId)URL.revokeObjectURL(p.url);});photos=[];renderPhotos();update();}
+ }catch(err){status.textContent=(editId?'Não consegui salvar: ':'Não consegui publicar: ')+err.message;}
+ finally{btn.disabled=false;}
+});
+form.elements.type.addEventListener('change',()=>{fillSubtypes('');update();saveDraft();});
+fillSubtypes('');
+async function loadEdit(){
+ if(!editId)return false;
+ document.title='Editar imóvel · Imobri';
+ document.querySelector('.eyebrow').textContent='Editar imóvel';
+ document.querySelector('.cadHead h1').textContent='Edite o imóvel completo, com fotos e capa.';
+ $('#publishBtn').textContent='Salvar alterações';
+ $('#clearDraft').hidden=true;
+ $('#draftNote').textContent='Editando o imóvel já cadastrado. Salvar não duplica o anúncio.';
+ try{
+  const r=await ImoviaAuth.fetch('/properties/'+editId);
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'imóvel não encontrado');
+  originalStatus=d.status||null;
+  if(d.type)form.elements.type.value=d.type;
+  fillSubtypes(d.subtype||'');
+  const radio=form.querySelector('input[name=purpose][value="'+d.purpose+'"]');if(radio)radio.checked=true;
+  let desc=String(d.description||'');
+  const cat=desc.match(/\n\nCategoria: (.+)$/);
+  if(cat){form.elements.category.value=cat[1];desc=desc.slice(0,cat.index);}
+  const fields={title:d.title,zip:d.zip,uf:d.uf,city:d.city,district:d.district,address:d.address,address_number:d.address_number,complement:d.complement,beds:d.beds,suites:d.suites,baths:d.baths,parking:d.parking,area:d.area,area_total:d.area_total,description:desc};
+  Object.entries(fields).forEach(([n,v])=>{if(form.elements[n]&&v!==null&&v!==undefined)form.elements[n].value=v;});
+  ['price','condo_fee','iptu','other_monthly'].forEach(n=>{if(d[n])form.elements[n].value=moneyFmt(d[n]);});
+  form.elements.show_address.checked=!!Number(d.show_address);
+  form.elements.authorized.checked=!!Number(d.authorized);
+  const split=v=>String(v||'').split(',').map(s=>s.trim()).filter(Boolean);
+  [['features',d.features],['payment_terms',d.payment_terms],['guarantees',d.guarantees]].forEach(([n,v])=>{
+   const list=split(v);$$('input[name="'+n+'"]').forEach(i=>i.checked=list.includes(i.value));});
+  const pr=await ImoviaAuth.fetch('/properties/'+editId+'/photos');
+  const list=await pr.json().catch(()=>[]);
+  if(Array.isArray(list))photos=list.map(f=>({existingId:f.id,url:API+f.url,cover:!!Number(f.is_cover),file:{name:f.filename||'foto.jpg'}}));
+  if(photos.length&&!photos.some(p=>p.cover))photos[0].cover=true;
+  renderPhotos();
+  if(isAdmin&&form.elements.agent_id&&d.agent_id)form.elements.agent_id.value=String(d.agent_id);
+  if(d.status==='Rascunho'){
+   document.querySelector('.eyebrow').textContent=d.cloned_from_id?'Anúncio clonado, rascunho':'Rascunho';
+   document.querySelector('.cadHead h1').textContent='Revise o clone antes de publicar.';
+   $('#publishBtn').textContent='Salvar rascunho';
+   $('#draftNote').textContent='Rascunho fora da vitrine. Ajuste título, preço, fotos e detalhes, confirme a autorização do proprietário e salve. Depois publique em Meus imóveis, no botão Publicar rascunho.';
+   $('#status').textContent='Clone carregado com '+photos.length+' foto(s) copiadas. Nada foi publicado ainda.';
+  }else{
+   $('#status').textContent='Imóvel carregado com '+photos.length+' foto(s). Altere o que precisar e salve.';
+  }
+ }catch(err){$('#status').textContent='Não consegui carregar o imóvel: '+err.message;}
+ return true;
+}
+loadContext().then(async()=>{if(!(await loadEdit()))await restoreDraft();update();});
+</script><script src="menu-mobile.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>

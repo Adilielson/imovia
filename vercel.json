@@ -32,6 +32,26 @@
   ],
   "rewrites": [
     {
+      "source": "/assets/icon-192.png",
+      "destination": "https://imovia-api.adilielson.workers.dev/public/icons/icon-192.png"
+    },
+    {
+      "source": "/assets/icon-512.png",
+      "destination": "https://imovia-api.adilielson.workers.dev/public/icons/icon-512.png"
+    },
+    {
+      "source": "/assets/icon-maskable-512.png",
+      "destination": "https://imovia-api.adilielson.workers.dev/public/icons/icon-maskable-512.png"
+    },
+    {
+      "source": "/assets/apple-touch-icon.png",
+      "destination": "https://imovia-api.adilielson.workers.dev/public/icons/apple-touch-icon.png"
+    },
+    {
+      "source": "/apple-touch-icon.png",
+      "destination": "https://imovia-api.adilielson.workers.dev/public/icons/apple-touch-icon.png"
+    },
+    {
       "source": "/",
       "destination": "/portal.html"
     },
