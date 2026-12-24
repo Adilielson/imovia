@@ -43,12 +43,38 @@ const ENDERECOS_INTERNOS = [
 const CHAVE_SESSAO = 'imobri.session.v2';
 const CHAVE_USUARIO = 'imobri.user.v3';
 const CHAVE_VENCIMENTO = 'imobri.session.expires.v2';
+// Espelho em cookie de primeira parte (30 dias): se o iOS limpar o
+// localStorage do atalho, o token volta do cookie e a sessao se refaz
+// sem pedir Google de novo. Mesmo nivel de exposicao do localStorage.
+const COOKIE_SESSAO = 'imobri_session';
+function gravarCookieSessao(token, expiresAt) {
+  try {
+    const maxAge = expiresAt ? Math.max(0, Math.floor((new Date(expiresAt) - Date.now()) / 1000)) : 30 * 86400;
+    document.cookie = COOKIE_SESSAO + '=' + encodeURIComponent(token) + '; Path=/; Max-Age=' + maxAge + '; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+  } catch (e) {}
+}
+function lerCookieSessao() {
+  try {
+    const m = document.cookie.match(new RegExp('(?:^|; )' + COOKIE_SESSAO + '=([^;]*)'));
+    return m ? decodeURIComponent(m[1]) : '';
+  } catch (e) { return ''; }
+}
+function apagarCookieSessao() {
+  try { document.cookie = COOKIE_SESSAO + '=; Path=/; Max-Age=0; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : ''); } catch (e) {}
+}
 function guardarSessao(token, user, expiresAt) {
   try {
-    if (token) localStorage.setItem(CHAVE_SESSAO, token);
+    if (token) { localStorage.setItem(CHAVE_SESSAO, token); gravarCookieSessao(token, expiresAt); }
     if (user) localStorage.setItem(CHAVE_USUARIO, JSON.stringify(user));
     if (expiresAt) localStorage.setItem(CHAVE_VENCIMENTO, expiresAt);
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   } catch (e) {}
+}
+// So derruba a sessao quando o servidor confirma que ela acabou
+// (vencida, revogada ou inexistente). Erro de rede, 5xx ou resposta
+// estranha mantem a sessao guardada.
+function sessaoAcabou(status, data) {
+  return status === 401 && data && /^session_(expired|revoked|invalid)$/.test(data.code || '');
 }
 function migrarSessaoAntiga() {
   try {
@@ -66,7 +92,15 @@ function migrarSessaoAntiga() {
 }
 migrarSessaoAntiga();
 const ImoviaAuth = {
-  token() { try { return localStorage.getItem(CHAVE_SESSAO) || ''; } catch (e) { return ''; } },
+  token() {
+    try {
+      const t = localStorage.getItem(CHAVE_SESSAO);
+      if (t) return t;
+      const doCookie = lerCookieSessao();
+      if (doCookie) localStorage.setItem(CHAVE_SESSAO, doCookie);
+      return doCookie || '';
+    } catch (e) { return lerCookieSessao(); }
+  },
   user() { try { return JSON.parse(localStorage.getItem(CHAVE_USUARIO) || 'null'); } catch (e) { return null; } },
   expiresAt() { try { return localStorage.getItem(CHAVE_VENCIMENTO) || ''; } catch (e) { return ''; } },
   destino() { return this.liberado() ? '/painel' : (this.cliente() ? 'cliente.html' : '/'); },
@@ -80,6 +114,7 @@ const ImoviaAuth = {
       localStorage.removeItem(CHAVE_SESSAO);
       localStorage.removeItem(CHAVE_USUARIO);
       localStorage.removeItem(CHAVE_VENCIMENTO);
+      apagarCookieSessao();
       sessionStorage.removeItem('imovia.session.v1');
       sessionStorage.removeItem('imovia.user.v2');
     } catch (e) {}
@@ -88,18 +123,23 @@ const ImoviaAuth = {
   // Restaura e renova a sessao ao abrir qualquer tela: confirma na API,
   // atualiza papel e vencimento e, se a sessao venceu ou foi revogada,
   // limpa o aparelho. Nao bloqueia a vitrine para visitante.
-  async restaurar() {
+  async restaurar(tentativa) {
     if (!this.token()) return null;
     try {
       const r = await fetch(IMOVIA_API + '/auth/me', { headers: this.headers() });
-      if (r.status === 401) { this.clear(); this.applyMenu(); return null; }
       const data = await r.json().catch(() => ({}));
+      if (sessaoAcabou(r.status, data)) { this.clear(); this.applyMenu(); return null; }
       if (r.ok && data.user) {
-        this.saveUser(data.user, data.expires_at || '');
+        // Renova o espelho: vencimento empurrado pelo servidor vale aqui.
+        guardarSessao(this.token(), data.user, data.expires_at || '');
         this.applyMenu();
         return data.user;
       }
-    } catch (e) { /* sem rede: mantem a sessao guardada para tentar depois */ }
+      throw new Error('conferencia temporaria');
+    } catch (e) {
+      // Sem rede ou servidor instavel: mantem a sessao e tenta de novo.
+      if (!tentativa) { await new Promise(res => setTimeout(res, 900)); return this.restaurar(1); }
+    }
     return this.user();
   },
   liberado() { const u = this.user(); return !!(u && PAPEIS_LIBERADOS.includes(u.role)); },
@@ -108,7 +148,10 @@ const ImoviaAuth = {
   async fetch(path, options) {
     const o = options || {};
     const r = await fetch(IMOVIA_API + path, { ...o, headers: this.headers(o.headers) });
-    if (r.status === 401) { this.clear(); location.href = 'login.html?sessao=expirada'; throw new Error('Sua sessão venceu. Entre novamente.'); }
+    if (r.status === 401) {
+      const data = await r.clone().json().catch(() => ({}));
+      if (sessaoAcabou(r.status, data)) { this.clear(); location.href = 'login.html?sessao=expirada'; throw new Error('Sua sessão venceu. Entre novamente.'); }
+    }
     if (r.status === 403) { this.denied(); }
     return r;
   },
@@ -187,7 +230,11 @@ const ImoviaAuth = {
   async conferir(modulo, escrever) {
     try {
       const r = await fetch(IMOVIA_API + '/auth/me', { headers: this.headers() });
-      if (r.status === 401) { this.clear(); location.href = 'login.html?sessao=expirada'; return; }
+      if (r.status === 401) {
+        const d401 = await r.clone().json().catch(() => ({}));
+        if (sessaoAcabou(r.status, d401)) { this.clear(); location.href = 'login.html?sessao=expirada'; return; }
+        throw new Error('conferencia temporaria');
+      }
       const data = await r.json().catch(() => ({}));
       if (!r.ok || !data.user) throw new Error('conferencia falhou');
       const atual = this.user() || {};
@@ -198,9 +245,23 @@ const ImoviaAuth = {
       this.applyMenu();
       if (atual.role !== data.user.role) location.reload();
     } catch (e) {
+      // Erro temporario nunca desloga: quem ja estava liberado neste
+      // aparelho entra com a sessao guardada e a API segue conferindo
+      // cada chamada. Sem liberacao local, mostra a espera com saida.
+      if (this.liberado()) {
+        this.liberarTela();
+        this.applyMenu();
+        const aviso = document.createElement('div');
+        aviso.setAttribute('role', 'status');
+        aviso.style.cssText = 'position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:98;background:rgba(0,60,45,.92);color:#fff;border-radius:16px;padding:13px 16px;font:600 14px Manrope,system-ui,sans-serif;text-align:center';
+        aviso.textContent = 'Sem conexão para conferir agora. Sua sessão continua salva neste aparelho.';
+        document.body.appendChild(aviso);
+        setTimeout(() => aviso.remove(), 6000);
+        return;
+      }
       this.telaDeEspera(
         'Não consegui conferir seu acesso',
-        'A conferência de liberação não respondeu agora. Tente de novo em instantes ou volte para os imóveis.',
+        'A conferência de liberação não respondeu agora. Sua sessão continua salva. Tente de novo em instantes ou volte para os imóveis.',
         true
       );
     }
@@ -247,5 +308,5 @@ if (typeof window !== 'undefined') {
   if (document.readyState !== 'loading') ImoviaAuth.restaurar();
 }
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { PAPEIS_LIBERADOS, permissoesDoUsuario, podeAcessar, ENDERECOS_INTERNOS, CHAVE_SESSAO, CHAVE_USUARIO, CHAVE_VENCIMENTO };
+  module.exports = { PAPEIS_LIBERADOS, permissoesDoUsuario, podeAcessar, ENDERECOS_INTERNOS, CHAVE_SESSAO, CHAVE_USUARIO, CHAVE_VENCIMENTO, COOKIE_SESSAO, sessaoAcabou };
 }

@@ -19,39 +19,97 @@
 </section></main>
 <script>
 const API='https://imovia-api.adilielson.workers.dev';
+const params=new URLSearchParams(location.search);
+const voltar=params.get('voltar');
+const parear=params.get('parear');
+// Atalho da tela inicial do iPhone guarda dados separado do Safari.
+// Login do Google em popup termina fora do atalho e o token nunca e
+// salvo dentro dele: por isso pedia login a cada abertura. No atalho,
+// o login e pareado: abre o Google fora, e este aparelho busca a
+// sessao pronta com um segredo que so ele tem. Uma vez so.
+const ehAtalho=window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+function destinoFinal(){
+ if(ImoviaAuth.liberado())return '/painel';
+ return (voltar&&voltar.startsWith('/')&&!voltar.startsWith('//'))?voltar:'cliente.html';
+}
 async function onCredential(response){
  const status=document.getElementById('status'); status.textContent='Entrando...';
  try{
-  const r=await fetch(API+'/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:response.credential})});
+  const r=await fetch(API+'/auth/google',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({credential:response.credential,pair_id:parear||undefined})});
   const data=await r.json();
   if(!r.ok) throw new Error(data.error||'Falha no login');
   ImoviaAuth.save(data);
-  if(!ImoviaAuth.liberado()){
-   const voltar=new URLSearchParams(location.search).get('voltar');
-   status.textContent='Bem-vindo, '+(data.user.name||data.user.email)+'. Abrindo sua área...';
-   setTimeout(()=>location.href=(voltar&&voltar.startsWith('/')?voltar:'cliente.html'),500);
+  if(parear){
+   status.textContent='Pronto. Volte para o aplicativo Imobri na tela inicial, ele entra sozinho.';
+   document.getElementById('googleBtn').style.display='none';
    return;
   }
-  status.textContent='Bem-vindo, '+(data.user.name||data.user.email)+'. Abrindo seu painel...';
-  setTimeout(()=>location.href='/painel',700);
+  status.textContent='Bem-vindo, '+(data.user.name||data.user.email)+'. Abrindo...';
+  setTimeout(()=>location.href=destinoFinal(),500);
  }catch(e){ status.textContent='Não consegui entrar agora. Tente de novo.'; }
 }
+async function entrarPeloAtalho(){
+ const status=document.getElementById('status');
+ const btn=document.getElementById('atalhoBtn');
+ btn.disabled=true; status.textContent='Preparando seu acesso...';
+ try{
+  const r=await fetch(API+'/auth/pair/start',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  const data=await r.json();
+  if(!r.ok||!data.pair_id) throw new Error('pair');
+  // Segredo fica so neste aparelho; o link que abre fora leva so o id.
+  try{localStorage.setItem('imobri.pair.secret',data.pair_secret);}catch(e){}
+  status.textContent='Conclua o login do Google na tela que abriu e volte para cá. Não precisa fazer de novo depois.';
+  window.open('https://imobri.com.br/login.html?parear='+encodeURIComponent(data.pair_id),'_blank');
+  const limite=Date.now()+5*60*1000;
+  const timer=setInterval(async()=>{
+   if(Date.now()>limite){clearInterval(timer);btn.disabled=false;status.textContent='O tempo acabou. Toque em Entrar com Google para tentar de novo.';return;}
+   try{
+    const pr=await fetch(API+'/auth/pair/poll',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({pair_id:data.pair_id,pair_secret:data.pair_secret})});
+    const pd=await pr.json().catch(()=>({}));
+    if(pr.ok&&pd.session_token){
+     clearInterval(timer);
+     ImoviaAuth.save(pd);
+     try{localStorage.removeItem('imobri.pair.secret');}catch(e){}
+     status.textContent='Você entrou. Este aparelho fica logado por 30 dias, renovando com o uso.';
+     setTimeout(()=>location.href=destinoFinal(),500);
+    }
+   }catch(e){/* rede instavel: continua esperando, sem deslogar nada */}
+  },2000);
+ }catch(e){ btn.disabled=false; status.textContent='Não consegui preparar o acesso agora. Confira a internet e tente de novo.'; }
+}
 document.getElementById('sairConta').addEventListener('click',()=>ImoviaAuth.logout());
-if(new URLSearchParams(location.search).get('sessao')==='expirada'&&!ImoviaAuth.token()){
+if(params.get('sessao')==='expirada'&&!ImoviaAuth.token()){
  document.getElementById('status').textContent='Sua sessão venceu ou foi encerrada. Entre novamente para continuar de onde parou.';
 }
-if(ImoviaAuth.token()&&ImoviaAuth.user()){
- // Ja esta logado neste aparelho: nao pede Google de novo.
- const voltar=new URLSearchParams(location.search).get('voltar');
+if(parear){
+ document.getElementById('status').textContent='Entre com o Google para liberar o aplicativo Imobri neste aparelho.';
+}
+let jaLogado=false;
+if(ImoviaAuth.token()&&ImoviaAuth.user()&&!parear){
+ jaLogado=true;
  document.getElementById('status').textContent='Você já está logado neste aparelho. Abrindo...';
  ImoviaAuth.restaurar().then(u=>{
-  if(!u){document.getElementById('status').textContent='Sua sessão venceu ou foi encerrada. Entre novamente para continuar.';return;}
-  location.href=ImoviaAuth.liberado()?'painel.html':(voltar&&voltar.startsWith('/')?voltar:'cliente.html');
+  if(!u){document.getElementById('status').textContent='Sua sessão venceu ou foi encerrada. Entre novamente para continuar.';jaLogado=false;montarBotao();return;}
+  location.href=destinoFinal();
  });
  document.getElementById('googleBtn').style.display='none';
 }
-window.onload=()=>{
- google.accounts.id.initialize({client_id:'813195938308-5s37v5mplhd2cr8f1lpqf1rvkr6ot4to.apps.googleusercontent.com',callback:onCredential});
- google.accounts.id.renderButton(document.getElementById('googleBtn'),{theme:'outline',size:'large',text:'continue_with',locale:'pt-BR',width:320});
-};
+function montarBotao(){
+ if(jaLogado)return;
+ const area=document.getElementById('googleBtn');
+ if(ehAtalho&&!parear){
+  area.innerHTML='<button type="button" id="atalhoBtn" style="background:#005540;color:#fff;border:0;border-radius:999px;padding:15px 30px;font:800 16px Manrope,system-ui,sans-serif;cursor:pointer">Entrar com Google</button>';
+  document.getElementById('atalhoBtn').addEventListener('click',entrarPeloAtalho);
+  return;
+ }
+ // GIS pode carregar depois do onload: espera ele existir, sem tela vazia.
+ const tentar=()=>{
+  if(window.google&&google.accounts&&google.accounts.id){
+   google.accounts.id.initialize({client_id:'813195938308-5s37v5mplhd2cr8f1lpqf1rvkr6ot4to.apps.googleusercontent.com',callback:onCredential,itp_support:true,auto_select:false});
+   google.accounts.id.renderButton(area,{theme:'outline',size:'large',text:'continue_with',locale:'pt-BR',width:320});
+  }else setTimeout(tentar,250);
+ };
+ tentar();
+}
+if(document.readyState==='complete')montarBotao();else window.addEventListener('load',montarBotao);
 </script><script src="menu-mobile.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>
