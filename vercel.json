@@ -102,6 +102,17 @@
   ],
   "redirects": [
     {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.imobri.com.br"
+        }
+      ],
+      "destination": "https://imobri.com.br/:path*",
+      "permanent": true
+    },
+    {
       "source": "/portal",
       "destination": "/",
       "permanent": true
