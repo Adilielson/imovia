@@ -1,49 +1,242 @@
-var S, mode, route, filter='Todos', query='', tab='owners';
-const $=id=>document.getElementById(id);
-function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function money(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:2,minimumFractionDigits:Number(v)%1?2:0});}
-const icons={inicio:'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>',imoveis:'<path d="M3 21h18M5 21V6l9-3v18m0-13h5v13M8 8v1m3-2v1m-3 4v1m3-2v1m-3 4v1m3-2v1"/>',cadastros:'<circle cx="9" cy="8" r="3"/><path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5"/>',agenda:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 11h18m-14 5h2"/>',plus:'<path d="M12 5v14m-7-7h14"/>',arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',pin:'<path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 1 1 14 0Z"/><circle cx="12" cy="10" r="2"/>',chev:'<path d="m9 5 7 7-7 7"/>',key:'<circle cx="8" cy="9" r="5"/><path d="m12 12 8 8m-3-3 3-3"/>',home:'<path d="m2 11 10-8 10 8m-17-2v11h14V9M10 20v-6h4v6"/>',search:'<circle cx="10" cy="10" r="6"/><path d="m15 15 5 5"/>',grid:'<path d="M4 4h6v6H4zm10 0h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z"/>',wallet:'<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M21 11h-6v4h6"/>',loc:'<path d="M3 7l6-3 6 3 6-3v14l-6 3-6-3-6 3zM9 4v14m6-11v14"/>'};
-function ic(k){return '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+icons[k]+'</svg>';}
-const pages={inicio:'Visão geral',imoveis:'Imóveis',agenda:'Vencimentos',cadastros:'Cadastros'};
-const names={owners:'Proprietários',tenants:'Inquilinos',cities:'Cidades',districts:'Bairros'};
-const singular={owners:'proprietário',tenants:'inquilino',cities:'cidade',districts:'bairro'};
-const named=(kind,id)=>S[kind].find(x=>x.id===id)?.name||'';
-function tell(msg){$('toast').textContent=msg;$('toast').classList.add('visible');clearTimeout(tell.timer);tell.timer=setTimeout(()=>$('toast').classList.remove('visible'),3500);}
-async function commit(next){await repo.save(next);S=next;render();tell('Alterações salvas');}
-function go(path){location.hash=path;}
-function button(label,kind){if(kind==='properties')return '<a class="primary" href="cadastro.html" data-module="cadastro_imovel" data-module-write style="display:inline-flex;align-items:center;gap:8px;text-decoration:none">'+ic('plus')+label+' com fotos</a>';return '<button class="primary" data-new="'+kind+'">'+ic('plus')+label+'</button>';}
-function heading(title,desc,action=''){return '<div class="heading"><div><h1>'+title+'</h1><p>'+desc+'</p></div>'+action+'</div>';}
-function portfolio(){
-const ps=S.properties;
-return '<section class="portfolio"><div class="port-head"><span class="port-icon">'+ic('imoveis')+'</span>Minha carteira</div><div class="metrics">'+[[ps.length,'Imóveis cadastrados'],[ps.filter(x=>x.status==='Locado').length,'Locados'],[ps.filter(x=>x.status==='Disponível').length,'Disponíveis']].map(([n,l])=>'<div><strong>'+String(n).padStart(2,'0')+'</strong><span>'+l+'</span></div>').join('')+'</div><img alt="" src="assets/skyline.svg"></section>';}
-function cards(ps){
-return ps.length?'<div class="cards">'+ps.map(p=>{
-const img=['casa','apartamento','residencia','sala'].includes(p.img)?'<img src="assets/'+p.img+'.jpg" alt="">':'<span class="placeholder">'+ic('home')+'</span>';
-return '<button class="card" data-property="'+esc(p.id)+'"><div class="photo">'+img+'<span class="badge '+(p.status==='Locado'?'rented':p.status==='Vendido'?'sold':'available')+'"><i></i>'+esc(p.status)+'</span></div><div class="cardbody"><small>'+esc(p.type)+' · '+esc(p.purpose)+'</small><h3>'+esc(p.name)+'</h3><p>'+ic('pin')+esc([named('districts',p.districtId),named('cities',p.cityId)].filter(Boolean).join(', '))+'</p><div class="price">'+money(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'<span>'+ic('arrow')+'</span></div></div></button>';}).join('')+'</div>':'<div class="empty">Nenhum imóvel encontrado.</div>';}
-function upcoming(){
-const now=new Date();now.setHours(0,0,0,0);
-return S.properties.filter(p=>p.status==='Locado'&&Number(p.dueDay)>0).map(p=>{
-let base=new Date(now);if(p.start&&new Date(p.start+'T00:00:00')>base)base=new Date(p.start+'T00:00:00');
-function at(offset){let month=base.getMonth()+offset,year=base.getFullYear();return new Date(year,month,Math.min(p.dueDay,new Date(year,month+1,0).getDate()));}
-let date=at(0);if(date<base)date=at(1);return {p,date};
-}).filter(({p,date})=>!p.end||date<=new Date(p.end+'T23:59:59')).sort((a,b)=>a.date-b.date);}
-function dues(max){let items=upcoming().slice(0,max);
-return items.length?items.map(({p,date})=>'<button class="due" data-property="'+esc(p.id)+'"><span class="datebox"><strong>'+String(date.getDate()).padStart(2,'0')+'</strong><small>'+date.toLocaleString('pt-BR',{month:'short'}).replace('.','')+'</small></span><span class="dueinfo"><b>'+esc(p.name)+'</b><small>'+esc(named('tenants',p.tenantId))+'</small><strong>'+money(p.price)+'</strong></span>'+ic('chev')+'</button>').join(''):'<div class="empty">Nenhum vencimento previsto.</div>';}
-function home(){const ps=S.properties;
-return heading('Visão geral','Acompanhe seus imóveis e os próximos vencimentos.',button('Novo imóvel','properties'))+portfolio()+'<section id="insights" aria-label="Inteligência da carteira"></section><section id="market" aria-label="Notícias do mercado imobiliário"></section><div class="dashboard"><section><div class="sectitle"><h2>Meus imóveis</h2><a href="#imoveis">Ver todos '+ic('arrow')+'</a></div>'+cards(ps.slice(0,4))+'</section><aside><div class="asidehead"><span class="square">'+ic('agenda')+'</span><h2>Próximos vencimentos</h2></div>'+dues(3)+'<a class="asidelink" href="#agenda">Ver vencimentos '+ic('arrow')+'</a></aside></div>';}
-function filtered(){let q=query.trim().toLocaleLowerCase('pt-BR');return S.properties.filter(p=>(filter==='Todos'||p.status===filter)&&[p.name,p.address,named('cities',p.cityId),named('districts',p.districtId),named('owners',p.ownerId)].join(' ').toLocaleLowerCase('pt-BR').includes(q));}
-function properties(){return heading('Meus imóveis','Consulte os imóveis para locação e venda.',button('Novo imóvel','properties'))+'<button id="portais" class="portalLink">Preparar anúncios · OLX, ZAP e Viva Real ↗</button><div class="tools"><label class="search">'+ic('search')+'<input id="search" aria-label="Buscar imóveis" placeholder="Buscar imóvel, bairro ou proprietário" value="'+esc(query)+'"></label><div class="tabs">'+['Todos','Locado','Disponível','Vendido'].map((k,i)=>'<button data-filter="'+k+'" class="'+(filter===k?'sel':'')+'">'+['Todos','Locados','Disponíveis','Vendidos'][i]+'</button>').join('')+'</div></div><div class="allcards" id="results">'+cards(filtered())+'</div>';}
-function registries(){const cards='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin:18px 0">'
-+'<div data-module="cadastro_imovel" style="background:#fff;border:1px solid #dfe8e1;border-radius:22px;padding:20px"><h3 style="margin:0 0 6px">Imóveis</h3><p style="margin:0 0 14px;color:#5b6b62">Cadastre com fotos e capa, em tela completa.</p><a class="primary" href="cadastro.html" data-module="cadastro_imovel" data-module-write style="display:inline-flex;text-decoration:none;padding:12px 18px;border-radius:99px">Novo imóvel com fotos</a> <a href="meus-imoveis.html" style="display:inline-flex;margin-top:10px;font-weight:800;color:#005540">Ver Meus imóveis</a></div>'
-+'<button type="button" data-tab="owners" style="text-align:left;background:#fff;border:1px solid #dfe8e1;border-radius:22px;padding:20px;cursor:pointer;font:inherit"><h3 style="margin:0 0 6px">Proprietários</h3><p style="margin:0;color:#5b6b62">Quem é dono dos imóveis da carteira.</p></button>'
-+'<button type="button" data-tab="tenants" style="text-align:left;background:#fff;border:1px solid #dfe8e1;border-radius:22px;padding:20px;cursor:pointer;font:inherit"><h3 style="margin:0 0 6px">Inquilinos</h3><p style="margin:0;color:#5b6b62">Quem mora ou vai morar nos imóveis.</p></button></div>';
-return heading('Cadastros','Imóveis, proprietários e inquilinos em um lugar só.',button((tab==='cities'?'Nova ':'Novo ')+singular[tab],tab))+cards+'<div class="tabs registrytabs">'+Object.entries(names).map(([k,n])=>'<button data-tab="'+k+'" class="'+(tab===k?'sel':'')+'">'+n+'</button>').join('')+'</div><div class="list">'+(S[tab].map(r=>'<button class="listrow" data-edit="'+esc(r.id)+'"><span class="square">'+ic(['cities','districts'].includes(tab)?'loc':'cadastros')+'</span><span><b>'+esc(r.name)+'</b><small>'+esc(r.uf||named('cities',r.cityId)||r.phone||r.email||'')+'</small></span>'+ic('chev')+'</button>').join('')||'<p class="empty">Nenhum cadastro por aqui.</p>')+'</div>';}
-function account(){let d=$('dialog');d.innerHTML='<section class="accountpanel"><h2>Minha conta</h2><p>'+(mode==='demo'?'Você está no modo demonstração. Os exemplos são fictícios e suas alterações ficam neste navegador.':'Sua carteira está conectada ao Supabase.')+'</p><button class="primary" id="closeaccount">Fechar</button> '+(mode==='cloud'?'<button id="logout">Sair da conta</button>':'')+'</section>';d.showModal();$('closeaccount').onclick=()=>d.close();if($('logout'))$('logout').onclick=async()=>{await repo.logout();location.reload();};}
-function render(){route=location.hash.slice(1)||'inicio';if(!(route in pages))route='inicio';$('nav').innerHTML=Object.entries(pages).map(([k,n])=>'<a '+(route===k?'aria-current="page"':'')+' href="#'+k+'">'+ic(k)+'<span>'+n+'</span></a>').join('');$('mode').textContent=mode==='demo'?'Demonstração':'Minha conta';$('profile').textContent=mode==='demo'?'AB':'EU';$('main').innerHTML=route==='inicio'?home():route==='imoveis'?properties():route==='cadastros'?registries():heading('Vencimentos','Próximo aluguel de cada contrato ativo, em ordem de vencimento.')+'<div class="list agenda">'+dues(Infinity)+'</div>';if(route==='inicio'){market.mount();window.insights?.mount();}window.ImoviaAuth?.applyMenu();}
-document.addEventListener('click',e=>{let b=e.target.closest('button');if(!b)return;if(b.id==='profile'&&S)account();if(b.dataset.new==='properties'){location.href='cadastro.html';return;}if(b.dataset.new)openRecord(b.dataset.new);if(b.dataset.property)detailProperty(b.dataset.property);if(b.dataset.edit)openRecord(tab,b.dataset.edit);if(b.dataset.filter){filter=b.dataset.filter;render();}if(b.dataset.tab){tab=b.dataset.tab;render();}});
-document.addEventListener('input',e=>{if(e.target.id==='search'){query=e.target.value;$('results').innerHTML=cards(filtered());}});
-window.addEventListener('hashchange',()=>{if(S){render();window.scrollTo(0,0);}});
-function login(){document.body.classList.add('auth');$('main').innerHTML='<form class="login" id="signin"><img src="assets/mark.svg" alt=""><h1>Entrar no Imobri</h1><p>Acesse sua carteira de imóveis.</p><label>E-mail<input type="email" name="email" autocomplete="username" required></label><label>Senha<input name="password" type="password" required autocomplete="current-password"></label><button class="primary">Entrar</button><p role="alert" id="loginerror"></p></form>';$('signin').onsubmit=async e=>{e.preventDefault();let f=e.target;f.querySelector('button').disabled=true;try{await repo.login(f.email.value,f.password.value);await start();}catch(err){$('loginerror').textContent=err.message;}finally{f.querySelector('button').disabled=false;}};}
-async function start(){if(window.ImoviaAuth&&!ImoviaAuth.liberado())return;try{mode=await repo.init();if(mode==='login')return login();S=await repo.load();document.body.classList.remove('auth');render();}catch(err){$('main').innerHTML='<div class="empty"><h2>Carteira indisponível</h2><p>'+esc(err.message)+'</p><button onclick="location.reload()">Tentar novamente</button></div>';}}
-start();
+// Painel do Imobri só com registros reais do banco.
+// Imóveis vêm de /me/properties, proprietários e inquilinos das tabelas
+// reais e vencimentos dos contratos reais. Sem registro, zero honesto e
+// estado vazio. Erro de rede mostra tentar de novo, nunca dado inventado.
+(function () {
+  'use strict';
+  var API = 'https://imovia-api.adilielson.workers.dev';
+  var main = document.getElementById('main');
+  var dialog = document.getElementById('dialog');
+  var toast = document.getElementById('toast');
+  var dados = null;
+  var aba = 'owners';
 
+  function esc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function dinheiro(v) {
+    return Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  }
+  function avisar(msg) {
+    toast.textContent = msg;
+    toast.classList.add('visible');
+    clearTimeout(avisar.t);
+    avisar.t = setTimeout(function () { toast.classList.remove('visible'); }, 3500);
+  }
+  function rota() {
+    var r = (location.hash || '#inicio').slice(1);
+    return ['inicio', 'imoveis', 'cadastros', 'agenda'].indexOf(r) >= 0 ? r : 'inicio';
+  }
+  function cabecalho(titulo, desc, acao) {
+    return '<div class="heading"><div><h1>' + esc(titulo) + '</h1><p>' + esc(desc) + '</p></div>' + (acao || '') + '</div>';
+  }
+  function novoImovel() {
+    return '<a class="primary" href="cadastro.html" data-module="cadastro_imovel" data-module-write style="display:inline-flex;align-items:center;gap:8px;text-decoration:none">Novo imóvel com fotos</a>';
+  }
+  function cardImovel(p) {
+    var capa = p.cover_photo
+      ? '<img src="' + esc(API + p.cover_photo) + '" alt="Foto de capa de ' + esc(p.title) + '" loading="lazy">'
+      : '<span class="placeholder">Sem foto ainda</span>';
+    return '<a class="card" href="meus-imoveis.html" style="text-decoration:none;color:inherit">'
+      + '<div class="photo">' + capa + '<span class="badge available"><i></i>' + esc(p.status || '') + '</span></div>'
+      + '<div class="cardbody"><small>' + esc(p.type || 'Imóvel') + ' · ' + esc(p.purpose || '') + '</small>'
+      + '<h3>' + esc(p.title) + '</h3><p>' + esc([p.district, p.city, p.uf].filter(Boolean).join(', ')) + '</p>'
+      + '<div class="price">' + dinheiro(p.price) + (p.purpose === 'Locação' ? '<em> / mês</em>' : '') + '</div>'
+      + '<p><small>' + esc(p.agent || '') + (p.agent_creci ? ' · ' + esc(p.agent_creci) : '') + '</small></p>'
+      + '</div></a>';
+  }
+  function cardsImoveis(lista) {
+    if (!lista.length) {
+      return '<div class="empty"><h2>Nenhum imóvel cadastrado ainda.</h2>'
+        + '<p>Cadastre o primeiro imóvel real com fotos e autorização do proprietário.</p>'
+        + '<p>' + novoImovel() + '</p></div>';
+    }
+    return '<div class="cards">' + lista.map(cardImovel).join('') + '</div>';
+  }
+  function vencimentos() {
+    var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
+    return dados.contratos.filter(function (c) {
+      return c.status === 'Ativo' && Number(c.due_day) > 0;
+    }).map(function (c) {
+      var base = new Date(hoje);
+      if (c.start_date && new Date(c.start_date + 'T00:00:00') > base) base = new Date(c.start_date + 'T00:00:00');
+      function em(offset) {
+        var m = base.getMonth() + offset, y = base.getFullYear();
+        return new Date(y, m, Math.min(Number(c.due_day), new Date(y, m + 1, 0).getDate()));
+      }
+      var data = em(0);
+      if (data < hoje) data = em(1);
+      return { contrato: c, data: data };
+    }).filter(function (x) {
+      return !x.contrato.end_date || x.data <= new Date(x.contrato.end_date + 'T23:59:59');
+    }).sort(function (a, b) { return a.data - b.data; });
+  }
+  function listaVencimentos(limite) {
+    var itens = vencimentos().slice(0, limite);
+    if (!itens.length) return '<div class="empty">Nenhum vencimento de contrato ativo. Contratos reais aparecem aqui quando existirem.</div>';
+    return itens.map(function (x) {
+      var c = x.contrato;
+      return '<a class="due" href="alugueis.html" style="text-decoration:none;color:inherit">'
+        + '<span class="datebox"><strong>' + String(x.data.getDate()).padStart(2, '0') + '</strong>'
+        + '<small>' + esc(x.data.toLocaleString('pt-BR', { month: 'short' }).replace('.', '')) + '</small></span>'
+        + '<span class="dueinfo"><b>' + esc(c.property_title || 'Contrato de locação') + '</b>'
+        + '<small>' + esc(c.tenant_name || '') + '</small>'
+        + (c.rent != null ? '<strong>' + dinheiro(c.rent) + '</strong>' : '') + '</span></a>';
+    }).join('');
+  }
+  function inicio() {
+    var ps = dados.imoveis;
+    var metricas = [
+      [ps.length, 'Imóveis cadastrados'],
+      [ps.filter(function (p) { return p.status === 'Disponível'; }).length, 'Disponíveis na vitrine'],
+      [dados.contratos.filter(function (c) { return c.status === 'Ativo'; }).length, 'Contratos ativos']
+    ];
+    return cabecalho('Visão geral', 'Seus imóveis reais e os próximos vencimentos dos contratos.', novoImovel())
+      + '<section class="portfolio"><div class="port-head">Minha carteira</div><div class="metrics">'
+      + metricas.map(function (m) {
+          return '<div><strong>' + String(m[0]).padStart(2, '0') + '</strong><span>' + esc(m[1]) + '</span></div>';
+        }).join('')
+      + '</div></section>'
+      + '<div class="dashboard"><section><div class="sectitle"><h2>Meus imóveis</h2>'
+      + '<a href="meus-imoveis.html">Gerenciar anúncios</a></div>'
+      + cardsImoveis(ps.slice(0, 4)) + '</section>'
+      + '<aside><div class="asidehead"><h2>Próximos vencimentos</h2></div>'
+      + listaVencimentos(3)
+      + '<a class="asidelink" href="#agenda">Ver vencimentos</a></aside></div>';
+  }
+  function imoveis() {
+    return cabecalho('Meus imóveis', 'Imóveis reais cadastrados no banco, com foto, preço e status.', novoImovel())
+      + '<p><a class="primary" href="meus-imoveis.html" style="display:inline-flex;text-decoration:none">Editar, clonar e gerar infográfico</a></p>'
+      + cardsImoveis(dados.imoveis);
+  }
+  function pessoas() {
+    var lista = aba === 'owners' ? dados.proprietarios : dados.inquilinos;
+    var rotulo = aba === 'owners' ? 'proprietário' : 'inquilino';
+    var linhas = lista.length
+      ? lista.map(function (p) {
+          return '<div class="listrow"><span><b>' + esc(p.name) + '</b>'
+            + '<small>' + esc([p.phone, p.email].filter(Boolean).join(' · ')) + '</small></span>'
+            + '<span><button type="button" data-editar="' + p.id + '">Editar</button> '
+            + '<button type="button" data-excluir="' + p.id + '">Excluir</button></span></div>';
+        }).join('')
+      : '<p class="empty">Nenhum ' + rotulo + ' cadastrado ainda. Cadastre só pessoas reais da sua carteira.</p>';
+    return cabecalho('Cadastros', 'Proprietários e inquilinos reais, salvos no banco.',
+        '<button class="primary" type="button" id="novaPessoa">Novo ' + rotulo + '</button>')
+      + '<div class="tabs registrytabs">'
+      + '<button type="button" data-aba="owners"' + (aba === 'owners' ? ' class="sel"' : '') + '>Proprietários (' + dados.proprietarios.length + ')</button>'
+      + '<button type="button" data-aba="tenants"' + (aba === 'tenants' ? ' class="sel"' : '') + '>Inquilinos (' + dados.inquilinos.length + ')</button>'
+      + '</div><div class="list">' + linhas + '</div>';
+  }
+  function agenda() {
+    return cabecalho('Vencimentos', 'Próximo aluguel de cada contrato ativo, em ordem de vencimento.')
+      + '<div class="list agenda">' + listaVencimentos(Infinity) + '</div>';
+  }
+  function render() {
+    var r = rota();
+    var nav = document.getElementById('nav');
+    if (nav) {
+      nav.innerHTML = [['inicio', 'Visão geral'], ['imoveis', 'Imóveis'], ['agenda', 'Vencimentos'], ['cadastros', 'Cadastros']]
+        .map(function (x) {
+          return '<a ' + (r === x[0] ? 'aria-current="page"' : '') + ' href="#' + x[0] + '"><span>' + x[1] + '</span></a>';
+        }).join('');
+    }
+    main.innerHTML = r === 'imoveis' ? imoveis() : r === 'cadastros' ? pessoas() : r === 'agenda' ? agenda() : inicio();
+    if (window.ImoviaAuth && ImoviaAuth.applyMenu) ImoviaAuth.applyMenu();
+  }
+  function formularioPessoa(pessoa) {
+    var rotulo = aba === 'owners' ? 'proprietário' : 'inquilino';
+    dialog.innerHTML = '<form method="dialog" id="formPessoa" style="padding:24px;max-width:440px">'
+      + '<h2>' + (pessoa ? 'Editar ' : 'Novo ') + rotulo + '</h2>'
+      + '<label>Nome<input name="name" required value="' + esc(pessoa ? pessoa.name : '') + '"></label>'
+      + '<label>Telefone<input name="phone" value="' + esc(pessoa && pessoa.phone ? pessoa.phone : '') + '"></label>'
+      + '<label>E mail<input name="email" type="email" value="' + esc(pessoa && pessoa.email ? pessoa.email : '') + '"></label>'
+      + '<p role="alert" id="erroPessoa"></p>'
+      + '<button class="primary" type="submit">Salvar no banco</button> '
+      + '<button type="button" id="cancelarPessoa">Cancelar</button></form>';
+    dialog.showModal();
+    document.getElementById('cancelarPessoa').onclick = function () { dialog.close(); };
+    document.getElementById('formPessoa').onsubmit = async function (e) {
+      e.preventDefault();
+      var f = e.target;
+      var corpo = { name: f.name.value.trim(), phone: f.phone.value.trim() || null, email: f.email.value.trim() || null };
+      try {
+        await window.repo.salvarPessoa(aba, corpo, pessoa ? pessoa.id : null);
+        dialog.close();
+        await carregar();
+        avisar('Cadastro salvo no banco.');
+      } catch (err) {
+        document.getElementById('erroPessoa').textContent = err.message;
+      }
+    };
+  }
+  async function conta() {
+    var u = (window.ImoviaAuth && ImoviaAuth.user()) || {};
+    var perfil = null;
+    try {
+      var r = await ImoviaAuth.fetch('/me/profile');
+      if (r.ok) perfil = (await r.json()).profile || null;
+    } catch (e) {}
+    var nome = (perfil && perfil.name) || u.name || 'Conta do Imobri';
+    var foto = perfil && perfil.photo_url ? API + perfil.photo_url : (u.picture || '');
+    var papeis = { administrador: 'Administrador', corretor: 'Corretor de imóveis', secretaria: 'Secretário', financeiro: 'Financeiro' };
+    dialog.innerHTML = '<section class="accountpanel"><h2>Minha conta</h2>'
+      + (foto ? '<img src="' + esc(foto) + '" alt="Foto de ' + esc(nome) + '" style="width:72px;height:72px;border-radius:50%;object-fit:cover">' : '')
+      + '<p><strong>' + esc(nome) + '</strong><br>' + esc(papeis[u.role] || u.role || '')
+      + (perfil && perfil.creci ? '<br>' + esc(perfil.creci) : '')
+      + (u.email ? '<br>' + esc(u.email) : '') + '</p>'
+      + '<p>Sessão salva neste aparelho por 30 dias, renovando com o uso.</p>'
+      + '<button class="primary" type="button" id="fecharConta">Fechar</button> '
+      + '<button type="button" id="sairConta">Sair da conta</button></section>';
+    dialog.showModal();
+    document.getElementById('fecharConta').onclick = function () { dialog.close(); };
+    document.getElementById('sairConta').onclick = function () { ImoviaAuth.logout(); };
+  }
+  async function carregar() {
+    var resultados = await Promise.all([
+      window.repo.imoveis(),
+      window.repo.proprietarios().catch(function () { return []; }),
+      window.repo.inquilinos().catch(function () { return []; }),
+      window.repo.contratos().catch(function () { return []; })
+    ]);
+    dados = {
+      imoveis: resultados[0],
+      proprietarios: resultados[1],
+      inquilinos: resultados[2],
+      contratos: resultados[3]
+    };
+    render();
+  }
+  document.addEventListener('click', async function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    if (b.id === 'profile') { conta(); return; }
+    if (b.id === 'novaPessoa') { formularioPessoa(null); return; }
+    if (b.dataset.aba) { aba = b.dataset.aba; render(); return; }
+    if (b.dataset.editar) {
+      var lista = aba === 'owners' ? dados.proprietarios : dados.inquilinos;
+      formularioPessoa(lista.find(function (p) { return Number(p.id) === Number(b.dataset.editar); }));
+      return;
+    }
+    if (b.dataset.excluir) {
+      if (!confirm('Excluir este cadastro real do banco?')) return;
+      try {
+        await window.repo.excluirPessoa(aba, b.dataset.excluir);
+        await carregar();
+        avisar('Cadastro excluído.');
+      } catch (err) { avisar(err.message); }
+    }
+  });
+  window.addEventListener('hashchange', function () { if (dados) { render(); window.scrollTo(0, 0); } });
+  (async function iniciar() {
+    if (window.ImoviaAuth && !ImoviaAuth.liberado()) return;
+    try {
+      await carregar();
+    } catch (err) {
+      main.innerHTML = '<div class="empty"><h2>Não foi possível carregar seus dados reais</h2><p>'
+        + esc(err.message) + '</p><p>Nada foi substituído por exemplo. Confira a conexão e tente de novo.</p>'
+        + '<button class="primary" type="button" onclick="location.reload()">Tentar novamente</button></div>';
+    }
+  })();
+})();

@@ -1669,7 +1669,7 @@ export default { async fetch(req,env){
  let user;
  try{user=await sessionUser(req,env);}catch(e){return json({error:'Nao consegui conferir a sessao agora. Tente de novo.',code:'session_check_unavailable'},503);}
  if(!user||user.session_error)return json({error:'Sessao invalida ou expirada. Entre novamente.',code:(user&&user.session_error)||'session_invalid'},401);
- if(parts[0]==='auth'&&parts[1]==='me'&&req.method==='GET')return json({ok:true,expires_at:user.expires_at,user:{id:user.id,email:user.email,name:user.name,picture:user.picture,role:user.role,agent_id:user.agent_id,phone:user.phone||null,permissions:await loadPermissions(env,user)}});
+ if(parts[0]==='auth'&&parts[1]==='me'&&req.method==='GET'){const agent=user.agent_id?await env.DB.prepare('SELECT name,creci FROM agents WHERE id=?').bind(user.agent_id).first().catch(()=>null):null;return json({ok:true,expires_at:user.expires_at,user:{id:user.id,email:user.email,name:user.name,picture:user.picture,role:user.role,agent_id:user.agent_id,agent_name:agent?agent.name:null,creci:agent?agent.creci:null,phone:user.phone||null,permissions:await loadPermissions(env,user)}});}
  if(parts[0]==='auth'&&parts[1]==='logout'&&req.method==='POST'){
    await env.DB.prepare('UPDATE sessions SET revoked_at=CURRENT_TIMESTAMP WHERE token_hash=?').bind(user.token_hash).run();
    await audit(env,user,req.method,parts,200);return json({ok:true});
