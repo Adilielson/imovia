@@ -1,8 +1,8 @@
-// Imobri PWA v35: rede primeiro, cache só como reserva offline.
+// Imobri PWA v36: rede primeiro, cache só como reserva offline.
 // Toda publicação sobe a versão do CACHE; o service worker novo assume na
 // hora (skipWaiting + clients.claim) e o atalho instalado pega a versão
 // nova ao abrir com internet, sem apagar e baixar de novo.
-const CACHE = 'imobri-shell-v35';
+const CACHE = 'imobri-shell-v36';
 const SHELL = ['.', '/', 'painel.html', 'style.css', 'forms.css', 'seed.js', 'repo.js', 'app.js', 'portal.js', 'manifest.webmanifest', 'cadastro.html', 'meus-imoveis.html', 'perfil.html', 'usuarios.html', 'login.html', 'imovel.html', 'alugueis.html', 'auth.js', 'cliente.html', 'cliente.js', 'anuncie-gratis.html', 'avaliar.html', 'avaliacoes.html', 'menu-mobile.js', 'painel-glass.js', 'pwa.js', 'voltar.js','infografico.js', 'busca-voz.js', 'imobri-ui.css', 'favicon.svg', 'assets/imobri_horizontal_principal.svg', 'assets/imobri_app_verde.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'assets/apple-touch-icon.png', 'assets/skyline.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(

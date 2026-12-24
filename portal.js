@@ -77,10 +77,15 @@
   const parts=[];
   cities.forEach(p=>{
    parts.push(link(cityPathOf(p.cityName,p.uf),'Imóveis em '+p.cityName));
-   parts.push(link(searchPathOf({purpose:'Locação',city:p.cityName,uf:p.uf}),'Imóveis para alugar em '+p.cityName));
-   parts.push(link(searchPathOf({purpose:'Venda',city:p.cityName,uf:p.uf}),'Imóveis à venda em '+p.cityName));
+   [...new Set(real.filter(x=>placeSlugOf(x.cityName,x.uf)===placeSlugOf(p.cityName,p.uf)).map(x=>x.purpose))].forEach(purpose=>{
+    parts.push(link(searchPathOf({purpose,city:p.cityName,uf:p.uf}),(purpose==='Locação'?'Imóveis para alugar':'Imóveis à venda')+' em '+p.cityName));
+   });
+  });
+  [...new Map(real.filter(p=>p.type).map(p=>[p.purpose+'|'+p.type+'|'+placeSlugOf(p.cityName,p.uf),p])).values()].forEach(p=>{
+   parts.push(link(searchPathOf({purpose:p.purpose,type:p.type,city:p.cityName,uf:p.uf}),typePluralSlug(p.type).replace(/-/g,' ')+(p.purpose==='Locação'?' para alugar':' à venda')+' em '+p.cityName));
   });
   districts.forEach(p=>parts.push(link(districtPathOf(p.districtName,p.cityName,p.uf),'Imóveis no bairro '+p.districtName+', '+p.cityName)));
+  real.forEach(p=>parts.push(link(propertyPathOf(p),p.name)));
   $('#seoCidadesLinks').innerHTML='<p>'+parts.join(' · ')+'</p>';
   box.hidden=false;
   const foot=$('#footerCidades');
