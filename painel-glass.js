@@ -1,8 +1,11 @@
 /* Dock glass do painel mobile do Imobri, no formato do dock do iPhone:
    capsula flutuante de vidro com icones grandes em quadrado arredondado
    estilo app e selo vermelho so quando ha pendencia real conhecida.
-   So aparece ate 900px e so para equipe liberada pelo administrador.
-   Cliente nunca ve. No computador nada muda. */
+   So aparece ate 900px, so dentro do painel logado da equipe liberada
+   (administrador, corretor, secretaria e financeiro, conforme permissoes).
+   Portal publico, raiz, imovel, avaliar, anuncie gratis, login e area do
+   cliente nunca tem dock, nem para administrador navegando na vitrine.
+   Publico externo ve a vitrine normal, sem botoes abaixo. */
 (function () {
   'use strict';
   if (document.querySelector('.painelGlass')) return;
@@ -11,9 +14,17 @@
   var user = auth.user ? auth.user() : null;
   var role = (user && user.role) || '';
   var ehAdmin = role === 'administrador';
+  function pode(modulo, escrever) {
+    return !auth.can || auth.can(modulo, escrever);
+  }
 
   var pagina = (location.pathname.split('/').pop() || '').toLowerCase();
   if (pagina === 'painel') pagina = 'painel.html';
+  /* Trava de lugar: dock e menu do painel, nao do portal. Mesmo que este
+     arquivo seja incluido por engano numa pagina publica, ele nao monta. */
+  var PAGINAS_DO_PAINEL = ['painel.html', 'meus-imoveis.html', 'cadastro.html',
+    'alugueis.html', 'avaliacoes.html', 'usuarios.html', 'perfil.html'];
+  if (PAGINAS_DO_PAINEL.indexOf(pagina) < 0) return;
   var hash = (location.hash || '').replace('#', '');
 
   function ativo(chave) {
@@ -67,6 +78,7 @@
     '@media (prefers-reduced-motion:no-preference){.painelGlass .appIcone{transition:transform .18s ease,filter .18s ease}.painelGlass a:active .appIcone,.painelGlass button:active .appIcone{transform:scale(.92)}}'
   ].join('\n');
   var style = document.createElement('style');
+  style.id = 'painelGlassEstilo';
   style.textContent = css;
   document.head.appendChild(style);
 
@@ -84,14 +96,15 @@
   var nav = document.createElement('nav');
   nav.className = 'painelGlass';
   nav.setAttribute('aria-label', 'Ações rápidas do painel');
-  nav.innerHTML =
-    item('inicio', '/painel', 'Início') +
-    item('imoveis', 'meus-imoveis.html', 'Imóveis') +
+  var itens = [item('inicio', '/painel', 'Início')];
+  if (pode('cadastro_imovel')) itens.push(item('imoveis', 'meus-imoveis.html', 'Imóveis'));
+  if (pode('cadastro_imovel', true)) itens.push(
     '<a href="cadastro.html" class="destaque' + (ativo('novo') ? ' ativo' : '') + '"' + (ativo('novo') ? ' aria-current="page"' : '') + ' aria-label="Novo imóvel">' +
-      iconeApp('novo') + '<span class="rotulo">Novo</span><span class="ponto" aria-hidden="true"></span></a>' +
-    item('avaliacoes', 'avaliacoes.html', 'Avaliações') +
-    '<button type="button" id="painelGlassMais"' + (ativo('mais') ? ' class="ativo"' : '') + ' aria-haspopup="true" aria-expanded="false">' +
-      iconeApp('mais') + '<span class="rotulo">Mais</span><span class="ponto" aria-hidden="true"></span></button>';
+      iconeApp('novo') + '<span class="rotulo">Novo</span><span class="ponto" aria-hidden="true"></span></a>');
+  if (pode('avaliacoes')) itens.push(item('avaliacoes', 'avaliacoes.html', 'Avaliações'));
+  itens.push('<button type="button" id="painelGlassMais"' + (ativo('mais') ? ' class="ativo"' : '') + ' aria-haspopup="true" aria-expanded="false">' +
+      iconeApp('mais') + '<span class="rotulo">Mais</span><span class="ponto" aria-hidden="true"></span></button>');
+  nav.innerHTML = itens.join('');
   document.body.appendChild(nav);
 
   var menu = document.createElement('div');
@@ -99,12 +112,13 @@
   menu.hidden = true;
   menu.setAttribute('role', 'menu');
   var links = [
-    ['Cadastros', 'painel.html#cadastros', pagina === 'painel.html' && hash === 'cadastros', ''],
-    ['Aluguéis', 'alugueis.html', pagina === 'alugueis.html', '']
+    ['Cadastros', 'painel.html#cadastros', pagina === 'painel.html' && hash === 'cadastros', '']
   ];
+  if (pode('alugueis_contratos')) links.push(['Aluguéis', 'alugueis.html', pagina === 'alugueis.html', '']);
   if (ehAdmin) links.push(['Usuários', 'usuarios.html', pagina === 'usuarios.html', 'usuarios']);
-  links.push(['Perfil', 'perfil.html', pagina === 'perfil.html', '']);
+  if (pode('perfil_corretor')) links.push(['Perfil', 'perfil.html', pagina === 'perfil.html', '']);
   links.push(['Ver vitrine', '/', false, '']);
+  links.push(['Sair', '#sair', false, '']);
   menu.innerHTML = links.map(function (l) {
     return '<a role="menuitem" href="' + l[1] + '"' + (l[2] ? ' class="ativo" aria-current="page"' : '') + '><span>' + l[0] + '</span>' +
       (l[3] ? '<span class="seloContagem" data-selo="' + l[3] + '" hidden></span>' : '') + '</a>';
@@ -176,6 +190,26 @@
       });
     }
   }
+  /* Sair da conta remove o dock na hora, sem esperar recarregar: o auth
+     avisa no clear/logout e outra aba avisa pelo storage. */
+  function removerDock() {
+    nav.remove();
+    menu.remove();
+    var st = document.getElementById('painelGlassEstilo');
+    if (st) st.remove();
+  }
+  window.addEventListener('imobri:sessao-encerrada', removerDock);
+  window.addEventListener('storage', function (ev) {
+    if (ev.key && ev.key.indexOf('imobri.session') === 0 && !ev.newValue) removerDock();
+    if (ev.key && ev.key.indexOf('imobri.user') === 0 && !ev.newValue) removerDock();
+  });
+  var linkSair = menu.querySelector('a[href="#sair"]');
+  if (linkSair) linkSair.addEventListener('click', function (ev) {
+    ev.preventDefault();
+    removerDock();
+    if (auth.logout) auth.logout();
+  });
+
   carregarSelos();
 
   if (typeof module !== 'undefined' && module.exports) {

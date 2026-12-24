@@ -83,6 +83,7 @@ const ImoviaAuth = {
       sessionStorage.removeItem('imovia.session.v1');
       sessionStorage.removeItem('imovia.user.v2');
     } catch (e) {}
+    try { window.dispatchEvent(new Event('imobri:sessao-encerrada')); } catch (e) {}
   },
   // Restaura e renova a sessao ao abrir qualquer tela: confirma na API,
   // atualiza papel e vencimento e, se a sessao venceu ou foi revogada,
