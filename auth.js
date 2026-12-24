@@ -28,7 +28,7 @@ function podeAcessar(u, modulo, escrever) {
 }
 // Para onde cada endereco interno leva e o que ele exige.
 const ENDERECOS_INTERNOS = [
-  { arquivo: 'index.html', modulo: null },
+  { arquivo: 'painel.html', modulo: null },
   { arquivo: 'painel', modulo: null },
   { arquivo: 'alugueis.html', modulo: 'alugueis_contratos' },
   { arquivo: 'usuarios.html', modulo: 'usuarios' },
@@ -69,7 +69,7 @@ const ImoviaAuth = {
   token() { try { return localStorage.getItem(CHAVE_SESSAO) || ''; } catch (e) { return ''; } },
   user() { try { return JSON.parse(localStorage.getItem(CHAVE_USUARIO) || 'null'); } catch (e) { return null; } },
   expiresAt() { try { return localStorage.getItem(CHAVE_VENCIMENTO) || ''; } catch (e) { return ''; } },
-  destino() { return this.liberado() ? 'index.html' : (this.cliente() ? 'cliente.html' : 'portal.html'); },
+  destino() { return this.liberado() ? '/painel' : (this.cliente() ? 'cliente.html' : '/'); },
   save(data) {
     guardarSessao(data.session_token || '', data.user || null, data.expires_at || '');
     try { localStorage.removeItem('imovia.user.v1'); } catch (e) {}
@@ -141,7 +141,7 @@ const ImoviaAuth = {
       '<h1 style="margin:0 0 10px;font-size:24px;line-height:1.2;color:#111"></h1>' +
       '<p style="margin:0;color:#444;line-height:1.55;font-size:16px"></p>' +
       (mostrarBotoes
-        ? '<a href="portal.html" style="display:block;margin-top:24px;background:#005540;color:#fff;text-decoration:none;font-weight:800;border-radius:999px;padding:15px 22px;font-size:16px">Ver imóveis</a>' +
+        ? '<a href="/" style="display:block;margin-top:24px;background:#005540;color:#fff;text-decoration:none;font-weight:800;border-radius:999px;padding:15px 22px;font-size:16px">Ver imóveis</a>' +
           '<button type="button" id="travaSair" style="display:block;width:100%;margin-top:12px;background:transparent;border:2px solid #005540;color:#005540;font-weight:800;border-radius:999px;padding:13px 22px;font-size:15px;cursor:pointer">Sair desta conta</button>'
         : '') +
       '</section>';
@@ -163,7 +163,7 @@ const ImoviaAuth = {
       true
     );
     const box = document.getElementById('travaAcesso');
-    const ver = box && box.querySelector('a[href="portal.html"]');
+    const ver = box && box.querySelector('a[href="/"]');
     if (ver) { ver.setAttribute('href', 'cliente.html'); ver.textContent = 'Abrir minha área'; }
   },
   avisoNegado() {
@@ -224,7 +224,7 @@ const ImoviaAuth = {
         return;
       }
       if (alvo === 'login.html') {
-        if (this.liberado()) { a.setAttribute('href', 'index.html'); if (/entrar/i.test(a.textContent)) a.textContent = 'Painel'; }
+        if (this.liberado()) { a.setAttribute('href', '/painel'); if (/entrar/i.test(a.textContent)) a.textContent = 'Painel'; }
         else if (this.cliente()) { a.setAttribute('href', 'cliente.html'); if (/entrar/i.test(a.textContent)) a.textContent = 'Minha área'; }
       }
     });
@@ -234,7 +234,7 @@ const ImoviaAuth = {
   },
   async logout() {
     try { await fetch(IMOVIA_API + '/auth/logout', { method: 'POST', headers: this.headers() }); } catch (e) {}
-    this.clear(); location.href = 'portal.html';
+    this.clear(); location.href = '/';
   }
 };
 if (typeof window !== 'undefined') {

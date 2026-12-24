@@ -89,8 +89,8 @@ label.invalid .err{display:block}
 @media(max-width:430px){.formGrid{grid-template-columns:1fr}.previews{grid-template-columns:1fr}}
 </style><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"></head>
 <body class="interna"><script src="auth.js"></script><script>ImoviaAuth.guard('cadastro_imovel', true);</script>
-<header class="top"><div class="bar"><a class="brand" href="portal.html"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
-<nav><a href="portal.html">Imóveis</a><a href="meus-imoveis.html">Meus imóveis</a><a href="perfil.html">Meu perfil</a><a href="cadastro.html" aria-current="page">Anunciar imóvel</a><a href="usuarios.html" data-module="usuarios">Usuários</a><a href="index.html">Painel</a></nav></div></header>
+<header class="top"><div class="bar"><a class="brand" href="/"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
+<nav><a href="/">Imóveis</a><a href="meus-imoveis.html">Meus imóveis</a><a href="perfil.html">Meu perfil</a><a href="cadastro.html" aria-current="page">Anunciar imóvel</a><a href="usuarios.html" data-module="usuarios">Usuários</a><a href="/painel">Painel</a></nav></div></header>
 <main><div class="cadWrap">
 <div class="cadHead"><div><p class="eyebrow">Anunciar imóvel</p><h1>Cadastre o imóvel completo, em uma tela só.</h1>
 <p>Preencha por partes, na ordem que preferir. O rascunho fica salvo neste aparelho e a prévia ao lado mostra como o anúncio aparece na vitrine.</p></div>
@@ -182,6 +182,7 @@ label.invalid .err{display:block}
 <div class="publishBox"><h2 style="margin:0 0 8px">Revisar e publicar</h2>
 <p class="hint" style="color:var(--muted);margin:0 0 16px">Confira a prévia acima. Ao publicar, o imóvel entra na vitrine e em Meus imóveis.</p>
 <button class="primary" type="submit" id="publishBtn">Publicar imóvel</button>
+<button class="ghostBtn" type="button" id="infoBtn" hidden>Gerar infográfico</button>
 <button class="ghostBtn" type="button" id="clearDraft">Limpar rascunho e começar de novo</button>
 <p id="status" role="status"></p></div>
 </aside>
@@ -454,7 +455,7 @@ form.addEventListener('submit',async e=>{
    if(!cv.ok)throw new Error('erro ao marcar a foto de capa');
   }
   localStorage.removeItem(DRAFT_KEY);
-  status.innerHTML=(originalStatus==='Rascunho'?'Rascunho salvo, ainda fora da vitrine. Publique em Meus imóveis quando estiver pronto. ':editId?'Alterações salvas, sem duplicar o imóvel. ':'Imóvel publicado. ')+'<a href="meus-imoveis.html" style="color:var(--brand);font-weight:800">Ver em Meus imóveis</a> ou <a href="portal.html" style="color:var(--brand);font-weight:800">na vitrine</a>.';
+  status.innerHTML=(originalStatus==='Rascunho'?'Rascunho salvo, ainda fora da vitrine. Publique em Meus imóveis quando estiver pronto. ':editId?'Alterações salvas, sem duplicar o imóvel. ':'Imóvel publicado. ')+'<a href="meus-imoveis.html" style="color:var(--brand);font-weight:800">Ver em Meus imóveis</a> ou <a href="/" style="color:var(--brand);font-weight:800">na vitrine</a>.';
   if(!editId){form.reset();photos.forEach(p=>{if(!p.existingId)URL.revokeObjectURL(p.url);});photos=[];renderPhotos();update();}
  }catch(err){status.textContent=(editId?'Não consegui salvar: ':'Não consegui publicar: ')+err.message;}
  finally{btn.disabled=false;}
@@ -506,5 +507,6 @@ async function loadEdit(){
  }catch(err){$('#status').textContent='Não consegui carregar o imóvel: '+err.message;}
  return true;
 }
+if(editId){const ib=document.getElementById('infoBtn');ib.hidden=false;ib.onclick=async()=>{ib.disabled=true;try{const r=await ImoviaAuth.fetch('/properties/'+editId);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Não foi possível carregar o imóvel.');ImobriInfografico.abrir(d.property||d);}catch(err){document.getElementById('status').textContent=err.message;}ib.disabled=false;};}
 loadContext().then(async()=>{if(!(await loadEdit()))await restoreDraft();update();});
-</script><script src="menu-mobile.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>
+</script><script src="menu-mobile.js"></script><script src="infografico.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>
