@@ -1121,9 +1121,10 @@ function structuredData(p,photos,apiOrigin){
     numberOfBathroomsTotal:p.baths?Number(p.baths):undefined,
     floorSize:p.area?{'@type':'QuantitativeValue',value:Number(p.area),unitCode:'MTK'}:undefined,
     amenityFeature:String(p.features||'').split(',').map(x=>x.trim()).filter(Boolean).map(name=>({'@type':'LocationFeatureSpecification',name}))};
+  if(p.agent)listing.broker={'@type':'RealEstateAgent',name:p.agent,...(p.agent_creci?{identifier:p.agent_creci}:{})};
   if(!listing.amenityFeature.length)delete listing.amenityFeature;
   const crumbs={'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[
-    {'@type':'ListItem',position:1,name:'Imobri',item:SITE_ORIGIN+'/portal'},
+    {'@type':'ListItem',position:1,name:'Imobri Portal de Imóveis',item:SITE_ORIGIN+'/'},
     p.city?{'@type':'ListItem',position:2,name:'Imóveis em '+p.city,item:SITE_ORIGIN+cityPath(p)}:null,
     p.city&&p.district?{'@type':'ListItem',position:3,name:p.district,item:SITE_ORIGIN+districtPath(p)}:null,
     {'@type':'ListItem',position:p.city&&p.district?4:3,name:p.title,item:url}].filter(Boolean)};
@@ -1134,7 +1135,7 @@ function seoHead({title,description,canonical,image,robots,jsonld}){
   return '<meta name="description" content="'+escHtml(description)+'">'
     +(robots?'<meta name="robots" content="'+escHtml(robots)+'">':'')
     +'<link rel="canonical" href="'+escHtml(canonical)+'">'
-    +'<meta property="og:type" content="website"><meta property="og:site_name" content="Imobri">'
+    +'<meta property="og:type" content="website"><meta property="og:site_name" content="Imobri Portal de Imóveis">'
     +'<meta property="og:title" content="'+escHtml(title)+'">'
     +'<meta property="og:description" content="'+escHtml(description)+'">'
     +(image?'<meta property="og:image" content="'+escHtml(image)+'">':'')
@@ -1204,16 +1205,16 @@ function propertyPrerender(p,photos,similar,apiOrigin){
 async function seoPropertyRoute(env,slugOrId,url){
   const m=String(slugOrId||'').match(/(\d+)$/);
   const id=m?Number(m[1]):0;
-  if(!id)return htmlResponse(minimalSeoPage({title:'Imóvel não encontrado · Imobri',description:'Veja imóveis disponíveis no Imobri.',canonical:SITE_ORIGIN+'/portal',robots:'noindex,follow'},'<h1>Imóvel não encontrado</h1><p><a href="/portal">Ver imóveis disponíveis</a></p>'),404);
+  if(!id)return htmlResponse(minimalSeoPage({title:'Imóvel não encontrado · Imobri',description:'Veja imóveis disponíveis no Imobri.',canonical:SITE_ORIGIN+'/',robots:'noindex,follow'},'<h1>Imóvel não encontrado</h1><p><a href="/">Ver imóveis disponíveis</a></p>'),404);
   const data=await fetchPublicProperty(env,id);
-  if(!data)return htmlResponse(minimalSeoPage({title:'Imóvel não encontrado · Imobri',description:'Veja imóveis disponíveis no Imobri.',canonical:SITE_ORIGIN+'/portal',robots:'noindex,follow'},'<h1>Imóvel não encontrado</h1><p><a href="/portal">Ver imóveis disponíveis</a></p>'),404);
+  if(!data)return htmlResponse(minimalSeoPage({title:'Imóvel não encontrado · Imobri',description:'Veja imóveis disponíveis no Imobri.',canonical:SITE_ORIGIN+'/',robots:'noindex,follow'},'<h1>Imóvel não encontrado</h1><p><a href="/">Ver imóveis disponíveis</a></p>'),404);
   const p=enrichPublic(data.property);
   if(String(slugOrId)!==p.slug)return new Response(null,{status:301,headers:{Location:SITE_ORIGIN+p.path,'Cache-Control':'public, max-age=300'}});
   const image=p.cover_photo?url.origin+p.cover_photo:SITE_ORIGIN+'/assets/imobri_app_verde.svg';
   const template=await fetchTemplate('/imovel.html');
   if(!data.available){
     const seo={title:p.title+' · Imóvel indisponível · Imobri',description:'Este imóvel não está mais disponível. Veja opções parecidas no Imobri.',canonical:SITE_ORIGIN+p.path,image,robots:'noindex,follow',contentTarget:'imovel'};
-    const body='<section class="cardBox stateBox"><h1>Este imóvel não está mais disponível</h1><p>Ele pode ter sido alugado, vendido ou retirado da vitrine. Veja opções parecidas ou volte para a busca.</p><p><a href="/portal">Ver imóveis disponíveis</a></p></section>'+similarLinksHtml(data.similar);
+    const body='<section class="cardBox stateBox"><h1>Este imóvel não está mais disponível</h1><p>Ele pode ter sido alugado, vendido ou retirado da vitrine. Veja opções parecidas ou volte para a busca.</p><p><a href="/">Ver imóveis disponíveis</a></p></section>'+similarLinksHtml(data.similar);
     return htmlResponse(template?injectSeo(template,seo,body):minimalSeoPage(seo,body));
   }
   const seo={title:seoTitle(p),description:seoDescription(p),canonical:SITE_ORIGIN+p.path,image,jsonld:structuredData(p,data.photos,url.origin),contentTarget:'imovel'};
@@ -1259,8 +1260,8 @@ async function seoListRoute(env,segment,url){
   const rows=await availableList(env);
   const info=resolveListSegment(segment,rows);
   if(!info||!info.rows.length){
-    const seo={title:'Imóveis · Imobri',description:'Veja imóveis disponíveis no Imobri.',canonical:SITE_ORIGIN+'/portal',robots:'noindex,follow'};
-    return htmlResponse(minimalSeoPage(seo,'<h1>Nenhum imóvel encontrado nesta busca</h1><p><a href="/portal">Ver imóveis disponíveis</a></p>'),404);
+    const seo={title:'Imóveis · Imobri',description:'Veja imóveis disponíveis no Imobri.',canonical:SITE_ORIGIN+'/',robots:'noindex,follow'};
+    return htmlResponse(minimalSeoPage(seo,'<h1>Nenhum imóvel encontrado nesta busca</h1><p><a href="/">Ver imóveis disponíveis</a></p>'),404);
   }
   const meta=listSeo(info);
   const canonical=SITE_ORIGIN+searchPath(info);
@@ -1270,9 +1271,11 @@ async function seoListRoute(env,segment,url){
   const links=info.rows.map(r=>'<li><a href="'+escHtml(r.path)+'">'+escHtml(r.title)+'</a> · '+escHtml([r.district,r.city].filter(Boolean).join(', '))+' · '+moneyBR(r.price)+(r.purpose==='Locação'?'/mês':'')+'</li>').join('');
   const cityRows=rows.filter(r=>placeSlug(r.city,r.uf)===placeSlug(info.city,info.uf));
   const districts=[...new Map(cityRows.filter(r=>r.district).map(r=>[slugify(r.district),r])).values()];
-  const explore='<nav aria-label="Explore imóveis"><p><a href="'+escHtml(cityPath({city:info.city,uf:info.uf}))+'">Imóveis em '+escHtml(info.city)+'</a> · '
-    +'<a href="'+escHtml(searchPath({purpose:'Locação',city:info.city,uf:info.uf}))+'">Imóveis para alugar em '+escHtml(info.city)+'</a> · '
-    +'<a href="'+escHtml(searchPath({purpose:'Venda',city:info.city,uf:info.uf}))+'">Imóveis à venda em '+escHtml(info.city)+'</a></p>'
+  const typeCombos=[...new Map(cityRows.filter(r=>r.type).map(r=>[r.purpose+'|'+r.type,r])).values()];
+  const purposes=[...new Set(cityRows.map(r=>r.purpose))];
+  const explore='<nav aria-label="Explore imóveis"><p><a href="'+escHtml(cityPath({city:info.city,uf:info.uf}))+'">Imóveis em '+escHtml(info.city)+'</a>'
+    +purposes.map(purpose=>' · <a href="'+escHtml(searchPath({purpose,city:info.city,uf:info.uf}))+'">'+(purpose==='Locação'?'Imóveis para alugar':'Imóveis à venda')+' em '+escHtml(info.city)+'</a>').join('')+'</p>'
+    +(typeCombos.length?'<p>Buscas com imóveis: '+typeCombos.map(r=>'<a href="'+escHtml(searchPath({purpose:r.purpose,type:r.type,city:r.city,uf:r.uf}))+'">'+escHtml(typePluralSlug(r.type).replace(/-/g,' '))+(r.purpose==='Locação'?' para alugar':' à venda')+' em '+escHtml(r.city)+'</a>').join(' · ')+'</p>':'')
     +(districts.length?'<p>Bairros com imóveis: '+districts.map(r=>'<a href="'+escHtml(districtPath(r))+'">'+escHtml(r.district)+'</a>').join(' · ')+'</p>':'')+'</nav>';
   const body='<section class="wrap" id="seoServidor"><h2>'+escHtml(meta.h1)+'</h2><p>'+escHtml(meta.support)+'</p><ul>'+links+'</ul>'+explore+'</section>';
   const template=await fetchTemplate('/portal.html');
@@ -1281,15 +1284,28 @@ async function seoListRoute(env,segment,url){
 async function sitemapRoute(env){
   const rows=await availableList(env);
   const urls=new Map();
-  const add=(path,priority,lastmod)=>{if(path&&!urls.has(path))urls.set(path,{path,priority,lastmod});};
-  add('/portal','1.0');
-  add('/anuncie-gratis','0.9');
+  const dateOf=r=>String(r.updated_at||r.confirmed_at||r.created_at||'').slice(0,10)||null;
+  const add=(path,priority,lastmod)=>{if(!path)return;const cur=urls.get(path);if(!cur)urls.set(path,{path,priority,lastmod:lastmod||null});else if(lastmod&&(!cur.lastmod||lastmod>cur.lastmod))cur.lastmod=lastmod;};
+  const newest=rows.map(dateOf).filter(Boolean).sort().pop()||null;
+  add('/','1.0',newest);
+  add('/anuncie-gratis','0.9',newest);
+  add('/avaliar','0.9',newest);
   for(const r of rows){
-    add(cityPath(r),'0.9');
-    if(r.district)add(districtPath(r),'0.8');
-    add(searchPath({purpose:r.purpose,city:r.city,uf:r.uf}),'0.8');
-    add(searchPath({purpose:r.purpose,type:r.type,city:r.city,uf:r.uf}),'0.7');
-    add(r.path,'0.9',String(r.updated_at||r.created_at||'').slice(0,10)||null);
+    const d=dateOf(r);
+    if(r.city){
+      add(cityPath(r),'0.9',d);
+      add(searchPath({purpose:r.purpose,city:r.city,uf:r.uf}),'0.8',d);
+      if(r.type){
+        add(searchPath({type:r.type,city:r.city,uf:r.uf}),'0.7',d);
+        add(searchPath({purpose:r.purpose,type:r.type,city:r.city,uf:r.uf}),'0.7',d);
+      }
+      if(r.district){
+        add(districtPath(r),'0.8',d);
+        add(searchPath({purpose:r.purpose,city:r.city,uf:r.uf,district:r.district}),'0.7',d);
+        if(r.type)add(searchPath({purpose:r.purpose,type:r.type,city:r.city,uf:r.uf,district:r.district}),'0.6',d);
+      }
+    }
+    add(r.path,'0.9',d);
   }
   const xml='<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
     +[...urls.values()].map(u=>'<url><loc>'+escHtml(SITE_ORIGIN+u.path)+'</loc>'+(u.lastmod?'<lastmod>'+escHtml(u.lastmod)+'</lastmod>':'')+'<priority>'+u.priority+'</priority></url>').join('\n')
@@ -1297,10 +1313,12 @@ async function sitemapRoute(env){
   return new Response(xml,{headers:{'Content-Type':'application/xml; charset=utf-8','Cache-Control':'public, max-age=3600',...cors}});
 }
 function robotsRoute(){
-  const body=['User-agent: *','Allow: /','Allow: /portal','Allow: /imoveis/','Allow: /imoveis-em-','Allow: /anuncie-gratis',
-    'Disallow: /painel','Disallow: /index.html','Disallow: /login.html','Disallow: /cadastro.html',
-    'Disallow: /meus-imoveis.html','Disallow: /perfil.html','Disallow: /usuarios.html',
-    'Disallow: /alugueis','Disallow: /alugueis.html','',
+  const body=['User-agent: *','Allow: /','Allow: /imoveis/','Allow: /imoveis-em-','Allow: /anuncie-gratis','Allow: /avaliar',
+    'Disallow: /painel','Disallow: /painel.html',
+    'Disallow: /login','Disallow: /login.html','Disallow: /cadastro','Disallow: /cadastro.html',
+    'Disallow: /meus-imoveis','Disallow: /meus-imoveis.html','Disallow: /perfil','Disallow: /perfil.html',
+    'Disallow: /usuarios','Disallow: /usuarios.html','Disallow: /cliente','Disallow: /cliente.html',
+    'Disallow: /alugueis','Disallow: /alugueis.html','Disallow: /avaliacoes','Disallow: /avaliacoes.html','',
     'Sitemap: '+SITE_ORIGIN+'/sitemap.xml',''].join('\n');
   return new Response(body,{headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'public, max-age=3600',...cors}});
 }
