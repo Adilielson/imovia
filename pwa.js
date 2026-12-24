@@ -57,7 +57,7 @@
   var hadController = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', function () {
     if (!hadController) { hadController = true; return; } // primeira instalação, sem recarregar
-    var version = 'v36';
+    var version = 'v37';
     try {
       if (sessionStorage.getItem(RELOAD_KEY) === version) return; // uma vez só, sem loop
       sessionStorage.setItem(RELOAD_KEY, version);
