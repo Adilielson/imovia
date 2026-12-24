@@ -12,16 +12,16 @@
   var role = (user && user.role) || '';
   var ehAdmin = role === 'administrador';
 
-  var pagina = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
-  if (!pagina) pagina = 'index.html';
+  var pagina = (location.pathname.split('/').pop() || '').toLowerCase();
+  if (pagina === 'painel') pagina = 'painel.html';
   var hash = (location.hash || '').replace('#', '');
 
   function ativo(chave) {
-    if (chave === 'inicio') return pagina === 'index.html' && hash !== 'cadastros';
+    if (chave === 'inicio') return pagina === 'painel.html' && hash !== 'cadastros';
     if (chave === 'imoveis') return pagina === 'meus-imoveis.html';
     if (chave === 'novo') return pagina === 'cadastro.html';
     if (chave === 'avaliacoes') return pagina === 'avaliacoes.html';
-    if (chave === 'mais') return ['alugueis.html', 'usuarios.html', 'perfil.html'].indexOf(pagina) >= 0 || (pagina === 'index.html' && hash === 'cadastros');
+    if (chave === 'mais') return ['alugueis.html', 'usuarios.html', 'perfil.html'].indexOf(pagina) >= 0 || (pagina === 'painel.html' && hash === 'cadastros');
     return false;
   }
 
@@ -85,7 +85,7 @@
   nav.className = 'painelGlass';
   nav.setAttribute('aria-label', 'Ações rápidas do painel');
   nav.innerHTML =
-    item('inicio', 'index.html', 'Início') +
+    item('inicio', '/painel', 'Início') +
     item('imoveis', 'meus-imoveis.html', 'Imóveis') +
     '<a href="cadastro.html" class="destaque' + (ativo('novo') ? ' ativo' : '') + '"' + (ativo('novo') ? ' aria-current="page"' : '') + ' aria-label="Novo imóvel">' +
       iconeApp('novo') + '<span class="rotulo">Novo</span><span class="ponto" aria-hidden="true"></span></a>' +
@@ -99,12 +99,12 @@
   menu.hidden = true;
   menu.setAttribute('role', 'menu');
   var links = [
-    ['Cadastros', 'index.html#cadastros', pagina === 'index.html' && hash === 'cadastros', ''],
+    ['Cadastros', 'painel.html#cadastros', pagina === 'painel.html' && hash === 'cadastros', ''],
     ['Aluguéis', 'alugueis.html', pagina === 'alugueis.html', '']
   ];
   if (ehAdmin) links.push(['Usuários', 'usuarios.html', pagina === 'usuarios.html', 'usuarios']);
   links.push(['Perfil', 'perfil.html', pagina === 'perfil.html', '']);
-  links.push(['Ver vitrine', 'portal.html', false, '']);
+  links.push(['Ver vitrine', '/', false, '']);
   menu.innerHTML = links.map(function (l) {
     return '<a role="menuitem" href="' + l[1] + '"' + (l[2] ? ' class="ativo" aria-current="page"' : '') + '><span>' + l[0] + '</span>' +
       (l[3] ? '<span class="seloContagem" data-selo="' + l[3] + '" hidden></span>' : '') + '</a>';

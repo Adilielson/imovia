@@ -1,5 +1,144 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#005540"><title>Imobri · Gestão de imóveis</title><link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest"><meta name="description" content="Imobri: gestão inteligente da carteira de imóveis, com insights, vencimentos e anúncios."><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="forms.css"><link rel="stylesheet" href="mercado.css"><link rel="stylesheet" href="insights.css"><link rel="stylesheet" href="imobri-ui.css"></head><body><script src="auth.js"></script><script>ImoviaAuth.guard();</script>
-<header class="top"><div class="bar"><a class="brand" href="#inicio" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a><nav id="nav" aria-label="Navegação principal"></nav><div class="account"><a href="cadastro.html" data-module="cadastro_imovel" data-module-write style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Anunciar imóvel</a><a href="meus-imoveis.html" data-module="cadastro_imovel" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Meus imóveis</a><a href="perfil.html" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Meu perfil</a><a href="usuarios.html" data-module="usuarios" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Usuários</a><span id="mode"></span><button id="profile" class="avatar" aria-label="Minha conta">AB</button></div></div></header>
-<main id="main" tabindex="-1"><p>Carregando carteira…</p></main><dialog id="dialog"></dialog><div role="status" id="toast"></div>
-<script src="config.js"></script><script src="seed.js"></script><script src="repo.js"></script><script src="mercado.js"></script><script src="portais.js"></script><script src="insights.js"></script><script src="app.js"></script><script src="forms.js"></script><script src="menu-mobile.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#005540"><base href="/"><title>Imobri · Portal de Imóveis</title>
+<meta name="description" content="Imobri Portal de Imóveis. Encontre imóveis para comprar e alugar, com fotos, valores e contato direto com o corretor responsável pelo anúncio, identificado com CRECI.">
+<link rel="canonical" href="https://imobri.com.br/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Imobri Portal de Imóveis">
+<meta property="og:title" content="Imobri · Portal de Imóveis">
+<meta property="og:description" content="Portal de Imóveis com fotos, valores e corretor identificado com CRECI em cada anúncio.">
+<meta property="og:url" content="https://imobri.com.br/"><meta property="og:image" content="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&amp;fit=crop&amp;w=1200&amp;q=80"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Imobri · Portal de Imóveis"><meta name="twitter:description" content="Imóveis com fotos, valores e corretor identificado com CRECI em cada anúncio."><meta name="twitter:image" content="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&amp;fit=crop&amp;w=1200&amp;q=80">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Imobri Portal de Imóveis","url":"https://imobri.com.br/","inLanguage":"pt-BR"}</script>
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" as="image" href="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1920&q=80">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="imobri-ui.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri Portal de Imóveis"></head>
+<body>
+<header class="top"><div class="bar"><a class="brand" href="/" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
+<nav aria-label="Navegação pública"><a href="#imoveis">Comprar</a><a href="#imoveis">Alugar</a><a href="#explorar">Explorar</a><a href="#planos">Para corretores</a><a href="alugueis.html">Aluguéis</a><a href="login.html">Entrar</a><a href="/painel">Painel do corretor</a><a class="navCta" href="cadastro.html">Anunciar imóvel</a></nav></div></header>
+<main>
+<section class="hero">
+<img class="heroImg" src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1920&q=80" alt="Casa moderna de alto padrão com piscina" fetchpriority="high">
+<div class="heroShade" aria-hidden="true"></div>
+<div class="wrap heroInner">
+<h1 id="heroTitle">Seu próximo imóvel está aqui</h1><p style="margin:0 auto 22px"><a href="avaliar.html" style="display:inline-block;background:#A3D600;color:#003d2e;font-weight:900;padding:16px 28px;border-radius:999px;text-decoration:none;box-shadow:0 18px 40px rgba(0,44,34,.35)">AVALIAR meu imóvel grátis</a></p>
+
+<form id="searchForm" aria-label="Buscar imóveis">
+<div class="searchCapsule">
+<div class="purposeToggle" role="group" aria-label="Finalidade">
+<button type="button" data-purpose="Venda" aria-pressed="false">Comprar</button>
+<button type="button" data-purpose="Locação" aria-pressed="false">Alugar</button>
+</div>
+<label class="capsuleField"><span>Tipo de imóvel</span><select name="type"><option value="">Todos os tipos</option></select></label>
+<label class="capsuleField"><span>Cidade</span><select name="city"><option value="">Todas as cidades</option></select></label>
+<button class="primary searchBtn" type="submit">Buscar</button>
+</div>
+<div class="searchExtra">
+<label>Bairro<select name="district"><option value="">Todos os bairros</option></select></label>
+<label>Preço até<input name="maxPrice" type="number" min="0" inputmode="numeric" placeholder="Sem limite"></label>
+<label class="srOnly">Finalidade<select name="purpose"><option value="">Comprar e alugar</option><option>Venda</option><option>Locação</option></select></label>
+</div>
+</form>
+</div>
+</section>
+
+<section class="wrap benefits" aria-label="Benefícios do Imobri">
+<h2>Tudo para você buscar e falar com quem anuncia</h2>
+<div class="benefitGrid">
+<article><span class="benefitIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+<h3>Corretor identificado</h3><p>Nome e CRECI visíveis em cada anúncio, para você saber quem responde pelo imóvel.</p>
+<a href="#confianca">Como funciona</a></article>
+<article><span class="benefitIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-4.4-7.6L21 3l-1.2 4.2c.8 1.4 1.2 3 1.2 4.8z"/><path d="M8.5 10.5c.5 2.5 2.5 4.5 5 5l1.5-1.5 2.5 1c-.3 1.7-1.7 2.5-3.5 2.2-4-.6-7.2-3.8-7.8-7.8C5.9 7.6 6.7 6.2 8.4 6L9.5 8.5z"/></svg></span>
+<h3>WhatsApp direto</h3><p>Um toque e você chama o corretor do imóvel, com a mensagem já pronta citando o anúncio.</p>
+<a href="#imoveis">Ver imóveis</a></article>
+<article><span class="benefitIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-6h4v6"/></svg></span>
+<h3>Anúncio com autorização</h3><p>Imóvel real só entra na vitrine com autorização escrita do proprietário e dados completos.</p>
+<a href="cadastro.html">Anunciar imóvel</a></article>
+</div>
+</section>
+
+<section id="imoveis" class="wrap listingSection">
+<div class="sectitle listingHead"><div><p class="kicker">Vitrine Imobri</p><h2>Imóveis disponíveis</h2></div><span id="resultCount" role="status"></span></div>
+<div id="results" class="cards publicCards"></div>
+<p class="demoNote">Anúncios marcados como demonstração servem para mostrar como a vitrine funciona. Imóveis reais entram com foto, preço e autorização do proprietário.</p>
+</section>
+
+<section id="explorar" class="wrap bentoSection">
+<h2>Tudo para facilitar sua busca em um lugar só</h2>
+<div class="bento">
+<button type="button" class="bentoCard bentoTall" data-filter-type="Casa">
+<img src="https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=1200&q=80" alt="Casa iluminada ao entardecer" loading="lazy">
+<span class="bentoGlass"><strong>Casas para viver bem</strong><small>Espaço, quintal e privacidade para a família toda.</small><em>Ver casas</em></span>
+</button>
+<button type="button" class="bentoCard" data-filter-type="Apartamento">
+<img src="https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=1200&q=80" alt="Sala de apartamento clara e acolhedora" loading="lazy">
+<span class="bentoGlass"><strong>Apartamentos práticos</strong><small>Perto do trabalho, da escola e do que importa.</small><em>Ver apartamentos</em></span>
+</button>
+<button type="button" class="bentoCard" data-filter-type="Sala comercial">
+<img src="https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=1200&q=80" alt="Prédios comerciais vistos de baixo" loading="lazy">
+<span class="bentoGlass"><strong>Salas comerciais</strong><small>O endereço certo para o seu negócio crescer.</small><em>Ver salas</em></span>
+</button>
+<a class="bentoCard bentoWide" href="cadastro.html">
+<img src="https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?auto=format&fit=crop&w=1200&q=80" alt="Sala de jantar ampla e iluminada" loading="lazy">
+<span class="bentoGlass"><strong>Quer anunciar seu imóvel?</strong><small>Publique com fotos e receba o contato direto no seu WhatsApp.</small><em>Anunciar agora</em></span>
+</a>
+</div>
+</section>
+
+<section id="confianca" class="wrap trust">
+<div class="trustCard">
+<img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80" alt="Interior amplo e iluminado de um imóvel" loading="lazy">
+<div class="trustBody">
+<p class="kicker">Confiança desde o primeiro clique</p>
+<h2>Você sabe exatamente com quem está falando</h2>
+<p>Cada anúncio mostra o corretor ou a imobiliária responsável, com CRECI visível. A conversa acontece direto com quem conhece o imóvel, sem intermediário escondido e sem cadastro para pedir informação.</p>
+<a class="trustBtn" href="#imoveis">Buscar meu imóvel</a>
+</div>
+</div>
+</section>
+
+<section class="wrap popular">
+<h2>Buscas mais populares</h2>
+<div class="popularGrid">
+<article><button type="button" class="popularPhoto" data-filter-type="Apartamento" data-filter-purpose="Venda">
+<img src="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80" alt="Sala ampla de apartamento" loading="lazy"><span>Apartamentos à venda</span></button>
+<button type="button" class="popularLink" data-filter-type="Apartamento" data-filter-purpose="Locação">Apartamentos para alugar</button>
+<button type="button" class="popularLink" data-filter-type="Apartamento">Apartamentos com vista e varanda</button></article>
+<article><button type="button" class="popularPhoto" data-filter-type="Casa" data-filter-purpose="Venda">
+<img src="https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=1200&q=80" alt="Casa ampla com jardim" loading="lazy"><span>Casas à venda</span></button>
+<button type="button" class="popularLink" data-filter-type="Casa" data-filter-purpose="Locação">Casas para alugar</button>
+<button type="button" class="popularLink" data-filter-type="Casa">Casas com quintal amplo</button></article>
+<article><button type="button" class="popularPhoto" data-filter-type="Sala comercial" data-filter-purpose="Locação">
+<img src="https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80" alt="Escritório moderno e amplo" loading="lazy"><span>Salas para alugar</span></button>
+<button type="button" class="popularLink" data-filter-type="Sala comercial" data-filter-purpose="Venda">Salas à venda</button>
+<button type="button" class="popularLink" data-filter-purpose="Locação">Imóveis para alugar</button></article>
+</div>
+</section>
+
+<section id="seoCidades" class="wrap" hidden>
+<h2 id="seoCidadesTitulo">Imóveis por cidade e bairro</h2>
+<p id="seoCidadesTexto">Busque imóveis para comprar e alugar com fotos, valores claros e contato direto com o corretor responsável pelo anúncio, identificado com CRECI. Escolha uma cidade ou bairro para ver os imóveis disponíveis na região.</p>
+<nav id="seoCidadesLinks" aria-label="Imóveis por cidade e bairro"></nav>
+</section>
+
+<section id="planos" class="wrap"><div class="plans">
+<p class="kicker">Para corretores e imobiliárias</p>
+<h2>Sua carteira inteira em uma vitrine só</h2>
+<p>Anuncie sua carteira, receba o contato direto no seu WhatsApp e exporte para os portais grandes a partir do mesmo cadastro.</p>
+<div class="planGrid">
+<article><h3>Start</h3><strong>R$ 79,90<span>/mês</span></strong><ul><li>Até 10 imóveis</li><li>2 destaques</li><li>Contato direto no WhatsApp</li></ul></article>
+<article class="featured"><p class="tag">Mais escolhido</p><h3>Pro</h3><strong>R$ 149,90<span>/mês</span></strong><ul><li>Até 30 imóveis</li><li>6 destaques</li><li>Página própria do corretor</li><li>Relatório de contatos</li></ul></article>
+<article><h3>Imobiliária</h3><strong>R$ 299,90<span>/mês</span></strong><ul><li>Até 100 imóveis</li><li>15 destaques</li><li>Vários corretores na conta</li></ul></article>
+</div><p class="planNote">Lançamento com período fundador gratuito para os primeiros corretores da região, em troca de carteira completa e atualizada.</p>
+</div></section>
+</main>
+
+<footer class="footer">
+<div class="wrap footerGrid">
+<div class="footerBrand"><a class="brand light" href="/" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_reversa.svg" alt="Imobri"></a>
+<p>Plataforma de anúncios classificados. A negociação é feita diretamente com o corretor ou imobiliária responsável por cada anúncio, identificado com seu CRECI.</p></div>
+<nav aria-label="Encontre imóveis"><h3>Encontre imóveis</h3><a href="#imoveis">Comprar</a><a href="#imoveis">Alugar</a><span id="footerCidades"></span><a href="#explorar">Explorar por tipo</a><a href="#confianca">Como funciona</a></nav>
+<nav aria-label="Anuncie e área do corretor"><h3>Anuncie seu imóvel</h3><a href="cadastro.html">Anunciar imóvel</a><a href="meus-imoveis.html">Meus imóveis</a><a href="perfil.html">Meu perfil</a><a href="#planos">Planos para corretores</a><a href="login.html">Entrar</a><a href="/painel">Painel do corretor</a><a href="alugueis.html">Aluguéis</a></nav>
+</div>
+<div class="wrap footerBase"><p>Imobri · Anúncios com corretor identificado e CRECI no anúncio.</p><p>Fotos de apoio da Unsplash, usadas só como ilustração da vitrine.</p></div>
+</footer>
+<script src="seed.js"></script><script src="portal.js"></script>
+<script src="auth.js"></script><script src="cliente.js"></script><script src="menu-mobile.js"></script><script src="busca-voz.js?v=24"></script><script src="painel-glass.js"></script><script src="pwa.js"></script></body></html>

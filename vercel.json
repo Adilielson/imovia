@@ -52,10 +52,6 @@
       "destination": "https://imovia-api.adilielson.workers.dev/public/icons/apple-touch-icon.png"
     },
     {
-      "source": "/",
-      "destination": "/portal.html"
-    },
-    {
       "source": "/anuncie-gratis",
       "destination": "/anuncie-gratis.html"
     },
@@ -65,11 +61,7 @@
     },
     {
       "source": "/painel",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/portal",
-      "destination": "/portal.html"
+      "destination": "/painel.html"
     },
     {
       "source": "/alugueis",
@@ -106,6 +98,23 @@
     {
       "source": "/:head-em-:place",
       "destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/:head-em-:place"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/portal",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/portal.html",
+      "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/index.html",
+      "destination": "/",
+      "permanent": true
     }
   ]
 }

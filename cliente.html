@@ -31,8 +31,8 @@ label{font-weight:800;display:block}input,select,textarea{width:100%;box-sizing:
 </style>
 <script src="auth.js"></script></head>
 <body>
-<header class="top"><div class="bar"><a class="brand" href="portal.html" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
-<nav aria-label="Navegação do cliente"><a href="portal.html">Imóveis</a><a href="cliente.html">Minha área</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
+<header class="top"><div class="bar"><a class="brand" href="/" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
+<nav aria-label="Navegação do cliente"><a href="/">Imóveis</a><a href="cliente.html">Minha área</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
 <main class="wrap">
 <section class="heroCliente"><p style="font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:13px">Área do cliente</p>
 <h1 id="ola">Sua busca, organizada em um só lugar</h1>
@@ -171,7 +171,7 @@ document.getElementById('formProposta').onsubmit=async(e)=>{
 (function iniciar(){
   const u=ImoviaAuth.user();
   if(!ImoviaAuth.token()||!u){location.href='login.html?voltar=cliente.html&sessao=expirada';return;}
-  if(ImoviaAuth.liberado()){location.href='index.html';return;}
+  if(ImoviaAuth.liberado()){location.href='/painel';return;}
   carregar();
 })();
 </script>
