@@ -1,18 +1,13 @@
 (() => {
- const data=window.demoSeed||{cities:[],districts:[],properties:[]};
+ const data={cities:[],districts:[],properties:[]};
  const $=s=>document.querySelector(s);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
  const city=id=>data.cities.find(c=>c.id===id), district=id=>data.districts.find(d=>d.id===id);
- let listings=data.properties.filter(p=>p.status==='Disponível'&&p.authorized!==false).map(p=>({...p,demo:true}));
- const demoPhotos={casa:['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80','https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80','https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=1200&q=80'],residencia:['https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=1200&q=80','https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80'],apartamento:['https://images.unsplash.com/photo-1493809842364-78817add7ffb?auto=format&fit=crop&w=1200&q=80','https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=1200&q=80'],sala:['https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80']};
- const photoFor=(p,index=0)=>{
-  if(p.cover)return p.cover;
-  const options=demoPhotos[p.img]||['https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1400&q=80'];
-  const n=parseInt(p.id,10);
-  const seed=(Number.isFinite(n)?n:0)+String(p.name||'').length+index;
-  return options[seed%options.length];
- };
+ let listings=[];
+ let carregou=false;
+ let falhou=false;
+ const photoFor=(p)=>p.cover||null;
  const inicial=n=>(String(n||'?').trim()[0]||'?').toUpperCase();
  const agentHtml=(p,extra='')=>'<p class="agent">'+(p.agentPhoto?'<img class="agentAvatar" src="'+esc(p.agentPhoto)+'" alt="Foto de '+esc(p.agent||'corretor')+'" loading="lazy">':'<span class="agentAvatar agentInicial" aria-hidden="true">'+esc(inicial(p.agent))+'</span>')+'<span>'+esc(p.agent||'Corretor responsável')+extra+'<br><span>'+esc(p.agentCreci||'CRECI ainda não informado')+'</span></span></p>';
  const specsHtml=p=>'<p class="specs">'+[p.beds?p.beds+(p.beds==1?' quarto':' quartos'):'',p.suites?p.suites+(p.suites==1?' suíte':' suítes'):'',p.baths?p.baths+(p.baths==1?' banho':' banhos'):'',p.parking?p.parking+(p.parking==1?' vaga':' vagas'):'',p.area?p.area+' m² úteis':'',p.area_total?p.area_total+' m² totais':''].filter(Boolean).map(s=>'<span>'+esc(s)+'</span>').join('')+'</p>';
@@ -37,8 +32,8 @@
  }
  function resolveRoute(){
   if(!routeInfo)return null;
-  const real=listings.filter(p=>!p.demo);
-  const pool=real.length?real:listings;
+  const real=listings;
+  const pool=real;
   let cityName=null,uf=null,districtName=null;
   for(const p of pool){
    const c=p.cityName||city(p.cityId)?.name,u=p.uf||city(p.cityId)?.uf,d=p.districtName||district(p.districtId)?.name;
@@ -72,7 +67,7 @@
   const sub=$('#heroSub');if(sub)sub.textContent='Fotos, valores e o corretor responsável identificado com CRECI em cada anúncio.';
  }
  function renderSeoLinks(){
-  const real=listings.filter(p=>!p.demo&&p.cityName);
+  const real=listings.filter(p=>p.cityName);
   const box=$('#seoCidades');if(!box)return;
   if(document.getElementById('seoServidor')){box.hidden=true;return;}
   if(!real.length){box.hidden=true;return;}
@@ -111,8 +106,8 @@
  }
  function card(p,index){
   const c=city(p.cityId),d=district(p.districtId);
-  const img='<img src="'+esc(photoFor(p,index))+'" alt="Foto de '+esc(p.name)+'" loading="lazy" decoding="async" width="800" height="540">';
-  return '<article class="card publicCard"><a class="cardOpen" href="'+esc(propertyPathOf(p))+'" aria-label="Ver '+esc(p.name)+'"><div class="photo">'+img+'<span class="badge available"><i></i>'+esc(p.purpose)+'</span>'+(p.demo?'<span class="badge badgeDemo">Demonstração</span>':'')+'</div>'
+  const foto=photoFor(p);const img=foto?'<img src="'+esc(foto)+'" alt="Foto de '+esc(p.name)+'" loading="lazy" decoding="async" width="800" height="540">':'<span class="placeholder">Sem foto ainda</span>';
+  return '<article class="card publicCard"><a class="cardOpen" href="'+esc(propertyPathOf(p))+'" aria-label="Ver '+esc(p.name)+'"><div class="photo">'+img+'<span class="badge available"><i></i>'+esc(p.purpose)+'</span>'+'</div>'
   +'<div class="cardbody"><small>'+esc(p.type)+(p.subtype&&String(p.subtype).toLowerCase()!==String(p.type||'').toLowerCase()?' '+esc(String(p.subtype).toLowerCase()):'')+' · '+esc(p.districtName||d?.name||'')+', '+esc(p.cityName||c?.name||'')+'</small><h3>'+esc(p.name)+'</h3>'
   +specsHtml(p)
   +'<div class="price">'+money(p.price)+(p.purpose==='Locação'?'<em> / mês</em>':'')+'</div>'
@@ -132,13 +127,9 @@
    (!info||(placeSlugOf(cName,cUf)===placeSlugOf(info.cityName,info.uf)&&(!info.districtName||slugify(dName)===slugify(info.districtName))&&(!info.purpose||p.purpose===info.purpose)&&(!info.type||p.type===info.type)))&&
    Number(p.price)<=max;
   });
-  $('#results').innerHTML=list.length?list.map(card).join(''):'<div class="empty">Nenhum imóvel com esses filtros. Ajuste a busca ou fale com um corretor da região.</div>';
-  $('#resultCount').textContent=list.length+' imóvel(is)';
+  $('#results').innerHTML=list.length?list.map(card).join(''):(!carregou?'<div class="empty">Carregando imóveis reais…</div>':falhou?'<div class="empty"><h3>Não foi possível carregar os imóveis agora.</h3><p>Confira a conexão e tente de novo.</p><button type="button" onclick="location.reload()">Tentar novamente</button></div>':'<div class="empty">Nenhum imóvel real com esses filtros agora. Ajuste a busca ou crie um alerta na sua área.</div>');
+  $('#resultCount').textContent=carregou?(list.length===1?'1 imóvel real':list.length+' imóveis reais'):'';
  }
- document.addEventListener('click',e=>{
-  const lead=e.target.closest('[data-lead]');
-  if(lead){try{const k='imovia.leads.v1',log=JSON.parse(localStorage.getItem(k)||'[]');log.push({property:lead.dataset.lead,at:new Date().toISOString()});localStorage.setItem(k,JSON.stringify(log.slice(-200)));}catch{}}
- });
  form.addEventListener('submit',e=>{e.preventDefault();
   const cityVal=form.elements.city.value;
   const found=listings.find(p=>placeSlugOf(p.cityName||city(p.cityId)?.name,p.uf||city(p.cityId)?.uf)===cityVal);
@@ -169,9 +160,10 @@
   document.getElementById('imoveis').scrollIntoView({behavior:'smooth'});
  }));
  render();applyListSeo(resolveRoute());renderSeoLinks();
- fetch('https://imovia-api.adilielson.workers.dev/public/properties').then(r=>r.json()).then(rows=>{
-  if(Array.isArray(rows)&&rows.length){
-   listings=rows.map(p=>({id:String(p.id),name:p.title,type:p.type,subtype:p.subtype,purpose:p.purpose,price:p.price,cityId:'',districtId:'',cityName:p.city,districtName:p.district,uf:p.uf,address:p.address,address_number:p.address_number,showAddress:Number(p.show_address),beds:p.beds,suites:p.suites,baths:p.baths,parking:p.parking,area:p.area,area_total:p.area_total,condo_fee:p.condo_fee,iptu:p.iptu,other_monthly:p.other_monthly,monthly_total:p.monthly_total,features:p.features,payment_terms:p.payment_terms,guarantees:p.guarantees,description:p.description,agent:p.agent,agentCreci:p.agent_creci,agentPhone:p.agent_whatsapp,agentPhoto:p.agent_photo_url?'https://imovia-api.adilielson.workers.dev'+p.agent_photo_url:null,cover:p.cover_photo?'https://imovia-api.adilielson.workers.dev'+p.cover_photo:null,path:p.path||null,slug:p.slug||null,city_path:p.city_path||null,district_path:p.district_path||null,img:'casa'}));
+ fetch('https://imovia-api.adilielson.workers.dev/public/properties').then(r=>{if(!r.ok)throw new Error('api');return r.json();}).then(rows=>{
+  carregou=true;
+  if(Array.isArray(rows)){
+   listings=rows.map(p=>({id:String(p.id),name:p.title,type:p.type,subtype:p.subtype,purpose:p.purpose,price:p.price,cityId:'',districtId:'',cityName:p.city,districtName:p.district,uf:p.uf,address:p.address,address_number:p.address_number,showAddress:Number(p.show_address),beds:p.beds,suites:p.suites,baths:p.baths,parking:p.parking,area:p.area,area_total:p.area_total,condo_fee:p.condo_fee,iptu:p.iptu,other_monthly:p.other_monthly,monthly_total:p.monthly_total,features:p.features,payment_terms:p.payment_terms,guarantees:p.guarantees,description:p.description,agent:p.agent,agentCreci:p.agent_creci,agentPhone:p.agent_whatsapp,agentPhoto:p.agent_photo_url?'https://imovia-api.adilielson.workers.dev'+p.agent_photo_url:null,cover:p.cover_photo?'https://imovia-api.adilielson.workers.dev'+p.cover_photo:null,path:p.path||null,slug:p.slug||null,city_path:p.city_path||null,district_path:p.district_path||null,}));
    const citySel=form.elements.city,districtSel=form.elements.district;
    [...new Map(listings.filter(p=>p.cityName).map(p=>[placeSlugOf(p.cityName,p.uf),p])).values()]
     .forEach(p=>{const v=placeSlugOf(p.cityName,p.uf);if(![...citySel.options].some(o=>o.value===v))citySel.add(new Option(p.cityName+(p.uf?' / '+p.uf:''),v));});
@@ -181,5 +173,5 @@
     .forEach(t=>{if(![...form.elements.type.options].some(o=>o.value===t))form.elements.type.add(new Option(t,t));});
    render();applyListSeo(resolveRoute());renderSeoLinks();
   }
- }).catch(()=>{});
+ }).catch(()=>{carregou=true;falhou=true;render();});
 })();

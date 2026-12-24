@@ -47,10 +47,10 @@
   var css = [
     '.painelGlass{display:none}',
     '@media (max-width:900px){',
-    'body{padding-bottom:calc(136px + env(safe-area-inset-bottom))!important}',
-    '.vozMascot{bottom:calc(140px + env(safe-area-inset-bottom))!important}',
+    'body{padding-bottom:calc(150px + env(safe-area-inset-bottom))!important}',
+    '.vozMascot{bottom:calc(154px + env(safe-area-inset-bottom))!important}',
     /* Capsula flutuante: margem lateral e inferior, sem encostar nas bordas */
-    '.painelGlass{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:95;align-items:flex-start;justify-content:space-between;gap:8px;padding:12px 12px 8px;border-radius:34px;background:rgba(233,248,241,.58);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);border:1px solid rgba(255,255,255,.78);box-shadow:0 22px 50px rgba(0,44,34,.32),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35);font-family:Manrope,system-ui,sans-serif}',
+    '.painelGlass{display:flex;position:fixed!important;left:12px!important;right:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;top:auto!important;z-index:999!important;transform:translateZ(0);will-change:transform;align-items:flex-start;justify-content:space-between;gap:8px;padding:12px 12px 8px;border-radius:34px;background:rgba(233,248,241,.58);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);border:1px solid rgba(255,255,255,.78);box-shadow:0 22px 50px rgba(0,44,34,.32),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35);font-family:Manrope,system-ui,sans-serif}',
     '.painelGlass a,.painelGlass button{flex:0 1 auto;min-width:48px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;border:0;background:transparent;color:#003d2e;text-decoration:none;font:800 10px/1.1 Manrope,system-ui,sans-serif;letter-spacing:-.02em;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}',
     /* Icone de app: quadrado arredondado grande, cerca de 56px */
     '.painelGlass .appIcone{position:relative;width:min(56px,calc((100vw - 68px)/5));aspect-ratio:1;border-radius:16px;display:grid;place-items:center;color:#fff;box-shadow:0 8px 18px rgba(0,44,34,.28),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -8px 14px rgba(0,0,0,.14)}',
@@ -68,7 +68,7 @@
     /* Selo vermelho de contagem, so com pendencia real */
     '.painelGlass .seloContagem{position:absolute;top:-7px;right:-7px;min-width:24px;height:24px;padding:0 6px;border-radius:999px;display:grid;place-items:center;background:#ff3b30;color:#fff;border:2px solid rgba(255,255,255,.95);box-shadow:0 4px 10px rgba(180,20,10,.4);font:800 13px/1 Manrope,system-ui,sans-serif}',
     '.painelGlass .seloContagem[hidden]{display:none}',
-    '.painelGlassMenu{position:fixed;left:12px;right:12px;bottom:calc(124px + env(safe-area-inset-bottom));z-index:96;border-radius:28px;background:rgba(240,250,245,.78);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);border:1px solid rgba(255,255,255,.85);box-shadow:0 22px 50px rgba(0,44,34,.3),inset 0 1px 0 rgba(255,255,255,.95);padding:10px;font-family:Manrope,system-ui,sans-serif}',
+    '.painelGlassMenu{position:fixed!important;left:12px!important;right:12px!important;bottom:calc(132px + env(safe-area-inset-bottom))!important;top:auto!important;z-index:1000!important;transform:translateZ(0);border-radius:28px;background:rgba(240,250,245,.78);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);border:1px solid rgba(255,255,255,.85);box-shadow:0 22px 50px rgba(0,44,34,.3),inset 0 1px 0 rgba(255,255,255,.95);padding:10px;font-family:Manrope,system-ui,sans-serif}',
     '.painelGlassMenu[hidden]{display:none}',
     '.painelGlassMenu a{display:flex;align-items:center;justify-content:space-between;min-height:52px;padding:10px 14px;border-radius:18px;color:#005540;text-decoration:none;font:700 15px Manrope,system-ui,sans-serif}',
     '.painelGlassMenu a:active,.painelGlassMenu a.ativo{background:rgba(0,85,64,.09)}',
@@ -106,6 +106,7 @@
       iconeApp('mais') + '<span class="rotulo">Mais</span><span class="ponto" aria-hidden="true"></span></button>');
   nav.innerHTML = itens.join('');
   document.body.appendChild(nav);
+  window.addEventListener('pageshow', function () { if (nav.parentNode !== document.body) document.body.appendChild(nav); });
 
   var menu = document.createElement('div');
   menu.className = 'painelGlassMenu';

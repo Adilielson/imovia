@@ -200,7 +200,7 @@ async function carregar(){
    el.value=valores.includes(atualValor)?atualValor:'';
   }
   render();
- }catch(err){aviso(err.message,false);document.getElementById('lista').innerHTML='';}
+ }catch(err){aviso(err.message,false);document.getElementById('lista').innerHTML='<div class="vazio"><h2>Não foi possível carregar seus imóveis reais.</h2><p style="color:var(--muted)">Nada foi substituído por exemplo. Confira a conexão e tente de novo.</p><button type="button" class="primary" onclick="location.reload()">Tentar novamente</button></div>';}
 }
 async function carregarCorretores(){
  if(!ehAdmin)return;
