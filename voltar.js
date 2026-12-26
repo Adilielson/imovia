@@ -3,7 +3,7 @@
   'avaliar.html':'/', 'avaliar':'/', 'anuncie-gratis.html':'/', 'anuncie-gratis':'/',
   'imovel.html':'/', 'login.html':'/', 'cliente.html':'/',
   'cadastro.html':'/meus-imoveis.html', 'meus-imoveis.html':'/painel',
-  'alugueis.html':'/painel', 'avaliacoes.html':'/painel', 'usuarios.html':'/painel',
+  'alugueis.html':'/painel', 'avaliacoes.html':'/painel', 'usuarios.html':'/painel', 'mensagens.html':'/painel',
   'perfil.html':'/painel', 'painel.html':'/'
  };
  function page(){var p=location.pathname.split('/').filter(Boolean).pop()||'';return p;}

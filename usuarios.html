@@ -19,15 +19,38 @@
 .msg.erro{background:#fff3f3;color:#7a1f1f;border:1px solid #e5b4b4}
 </style><link rel="stylesheet" href="imobri-ui.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"></head>
 <body><script src="auth.js"></script><script>ImoviaAuth.guard('usuarios');</script>
-<header class="top"><div class="bar"><a class="brand" href="portal.html" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
-<nav aria-label="Navegação"><a href="meus-imoveis.html">Meus imóveis</a><a href="perfil.html">Meu perfil</a><a href="index.html">Painel</a><a href="portal.html" data-module="vitrine_imoveis">Vitrine</a><a href="alugueis.html" data-module="alugueis_contratos">Aluguéis</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
+<header class="top"><div class="bar"><a class="brand" href="/" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
+<nav aria-label="Navegação"><a href="meus-imoveis.html">Meus imóveis</a><a href="mensagens.html" data-module="mensagens">Mensagens</a><a href="perfil.html">Meu perfil</a><a href="/painel">Painel</a><a href="/" data-module="vitrine_imoveis">Vitrine</a><a href="alugueis.html" data-module="alugueis_contratos">Aluguéis</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
 <main class="wrap">
 <section class="head">
 <p class="eyebrow">Usuários e permissões</p>
 <h1>Quem entra, com qual papel e em quais módulos.</h1>
-<p class="sub">Quem entra com Google nasce cliente, com área própria e sem painel. Para cadastrar um secretário, mande o link <strong>imobri.com.br/cadastro.html</strong> para a pessoa entrar com Google. Depois ela aparece aqui em Clientes aguardando liberação e você libera como Secretário em um clique, já com as permissões padrão da rotina. Ajuste fino por módulo e revogação ficam no cartão da pessoa.</p>
+<p class="sub">Você, administrador geral, cadastra a equipe aqui mesmo com e-mail e senha, para quem tem dificuldade com Google, e marca as permissões de cada pessoa. Quem entra com Google nasce cliente, com área própria e sem painel, e também pode ser liberado aqui. Secretário vê e responde mensagens de todos os imóveis. Excluir, financeiro e administração geral só se você marcar. Criar usuários, redefinir senha e desativar acesso são só seus.</p>
 </section>
 <div id="msg" aria-live="polite"></div>
+<section class="card" style="margin-bottom:22px">
+<h2 style="margin-top:0">Cadastrar pessoa com e-mail e senha</h2>
+<p class="muted">Defina a senha inicial e entregue para a pessoa entrar em <strong>imobri.com.br/login.html</strong>. A senha fica guardada com hash seguro e nunca aparece de novo. Para trocar, use Redefinir senha no cartão da pessoa.</p>
+<form id="novoUsuarioForm">
+<div class="filters">
+<label>Nome<input id="novoNome" required placeholder="Nome da pessoa"></label>
+<label>E-mail de login<input id="novoEmail" type="email" required placeholder="nome@exemplo.com"></label>
+<label>Senha inicial, mínimo 8 caracteres<input id="novaSenha" type="password" required minlength="8" autocomplete="new-password" placeholder="Senha inicial"></label>
+<label>Papel<select id="novoPapel">
+<option value="secretaria" selected>Secretário</option>
+<option value="corretor">Corretor</option>
+<option value="financeiro">Financeiro</option>
+<option value="cliente">Cliente, área do cliente</option>
+<option value="administrador">Administrador geral</option>
+</select></label>
+<label id="novoAgenteWrap" hidden>Corretor vinculado<select id="novoAgente"><option value="">Escolha o corretor</option></select></label>
+</div>
+<h4>Permissões desta pessoa</h4>
+<div class="modules" id="novasPermissoes"><p class="muted">Carregando módulos…</p></div>
+<p class="muted">O módulo Usuários não entra aqui: só o administrador geral cria e edita usuários e senhas, mesmo com outras permissões marcadas.</p>
+<button class="primary big" type="submit" id="criarUsuarioBtn">Cadastrar pessoa</button>
+</form>
+</section>
 <section class="card">
 <div class="filters">
 <label>Buscar usuário<input id="busca" type="search" placeholder="Nome ou e mail"></label>
@@ -62,6 +85,57 @@ function dataHora(v){
   return isNaN(d)?v:d.toLocaleString('pt-BR');
 }
 function papelNome(r){const p=PAPEIS.find(x=>x[0]===r);return p?p[1]:r;}
+const PADRAO_PAPEL={
+ administrador:{vitrine_imoveis:'editar',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'editar',regua_cobranca:'editar',relatorios_inteligencia:'editar',avaliacoes:'editar',mensagens:'editar',excluir_registros:'editar',administracao_geral:'editar'},
+ corretor:{vitrine_imoveis:'editar',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'ver',regua_cobranca:'ver',relatorios_inteligencia:'ver',avaliacoes:'editar',mensagens:'editar',excluir_registros:'editar',administracao_geral:'sem_acesso'},
+ secretaria:{vitrine_imoveis:'editar',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'ver',avaliacoes:'editar',mensagens:'editar',excluir_registros:'sem_acesso',administracao_geral:'sem_acesso'},
+ financeiro:{vitrine_imoveis:'ver',cadastro_imovel:'sem_acesso',alugueis_contratos:'ver',financeiro:'editar',regua_cobranca:'editar',relatorios_inteligencia:'ver',avaliacoes:'sem_acesso',mensagens:'sem_acesso',excluir_registros:'sem_acesso',administracao_geral:'sem_acesso'},
+ cliente:{vitrine_imoveis:'sem_acesso',cadastro_imovel:'sem_acesso',alugueis_contratos:'sem_acesso',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'sem_acesso',avaliacoes:'sem_acesso',mensagens:'sem_acesso',excluir_registros:'sem_acesso',administracao_geral:'sem_acesso'}
+};
+function renderNovasPermissoes(){
+  const papel=document.getElementById('novoPapel').value;
+  document.getElementById('novoAgenteWrap').hidden=papel!=='corretor';
+  const padrao=PADRAO_PAPEL[papel]||{};
+  document.getElementById('novasPermissoes').innerHTML=modulos.filter(m=>m.key!=='usuarios').map(m=>
+    '<label>'+esc(m.label)+'<select data-novo-modulo="'+m.key+'"'+(papel==='administrador'?' disabled':'')+'>'
+    +NIVEIS.map(n=>'<option value="'+n[0]+'"'+((padrao[m.key]||'sem_acesso')===n[0]?' selected':'')+'>'+n[1]+'</option>').join('')
+    +'</select></label>').join('')
+    +(papel==='administrador'?'<p class="muted">Administrador geral tem acesso total, inclusive usuários e senhas. Marque só para quem deve mandar no sistema inteiro.</p>':'')
+    +(papel==='secretaria'?'<p class="muted">Secretário já nasce respondendo mensagens de todos os imóveis. Excluir registros, financeiro e administração geral só entram se você marcar acima.</p>':'');
+}
+function preencherNovoAgente(){
+  const sel=document.getElementById('novoAgente');
+  const atual=sel.value;
+  sel.innerHTML='<option value="">Escolha o corretor</option>'+corretores.map(a=>'<option value="'+a.id+'">'+esc(a.name)+(a.creci?' · '+esc(a.creci):'')+'</option>').join('');
+  sel.value=atual;
+}
+document.getElementById('novoPapel').addEventListener('change',renderNovasPermissoes);
+document.getElementById('novoUsuarioForm').addEventListener('submit',async(ev)=>{
+  ev.preventDefault();
+  const papel=document.getElementById('novoPapel').value;
+  const nome=document.getElementById('novoNome').value.trim();
+  const email=document.getElementById('novoEmail').value.trim();
+  if(papel==='corretor'&&!document.getElementById('novoAgente').value){aviso('Escolha o corretor vinculado.',false);return;}
+  if(papel==='administrador'&&!confirm('Cadastrar '+nome+' como Administrador geral, com acesso total inclusive a usuários e senhas?'))return;
+  if(!confirm('Cadastrar '+nome+' ('+email+') como '+papelNome(papel)+' com as permissões marcadas?'))return;
+  const permissions={};
+  document.querySelectorAll('[data-novo-modulo]').forEach(sel=>{permissions[sel.dataset.novoModulo]=sel.value;});
+  const btn=document.getElementById('criarUsuarioBtn');
+  btn.disabled=true;btn.textContent='Cadastrando…';
+  try{
+    const r=await ImoviaAuth.fetch('/admin/users',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({name:nome,email,password:document.getElementById('novaSenha').value,role:papel,
+        agent_id:document.getElementById('novoAgente').value?Number(document.getElementById('novoAgente').value):null,permissions})});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(data.error||'Não foi possível cadastrar.');
+    usuarios.push(data.user);
+    ev.target.reset();
+    document.getElementById('novoPapel').value='secretaria';
+    renderNovasPermissoes();render();
+    aviso((data.user.name||data.user.email)+' cadastrado como '+papelNome(data.user.role)+'. Já pode entrar com e-mail e senha na tela de login.',true);
+  }catch(e){aviso(e.message||'Não foi possível cadastrar.',false);}
+  btn.disabled=false;btn.textContent='Cadastrar pessoa';
+});
 function render(){
   const q=document.getElementById('busca').value.trim().toLowerCase();
   const visiveis=usuarios.filter(u=>!q||String(u.name||'').toLowerCase().includes(q)||String(u.email||'').toLowerCase().includes(q));
@@ -78,9 +152,13 @@ function render(){
     +'<div class="userHead">'+(u.picture?'<img src="'+esc(u.picture)+'" alt="">':'')
     +'<div><h3>'+esc(u.name||'Sem nome')+'</h3><div class="muted">'+esc(u.email)+'</div>'
     +'<div class="muted">Último acesso: '+esc(dataHora(u.last_login_at))+'</div></div>'
-    +'<span class="badge'+(pendente?' alerta':'')+'">'+esc(papelNome(u.role))+'</span></div>'
+    +'<span class="badge'+(pendente?' alerta':'')+'">'+esc(papelNome(u.role))+'</span>'
+    +'<span class="badge">'+(u.has_password&&u.has_google?'Google e senha':(u.has_password?'E-mail e senha':'Google'))+'</span>'
+    +(u.active===false?'<span class="badge alerta">Desativado</span>':'<span class="badge">Ativo</span>')+'</div>'
     +(pendente?'<p><strong>Cliente.</strong> Vê imóveis, favorita, agenda visita e envia proposta na área dele, sem painel. Para virar equipe, escolha o papel e salve.</p>':'')
-    +'<div class="filters"><label>Papel<select data-campo="role">'
+    +'<div class="filters"><label>Nome<input data-campo="name" value="'+esc(u.name||'')+'"></label>'
+    +'<label>E-mail de login<input data-campo="email" type="email" value="'+esc(u.email||'')+'"></label>'
+    +'<label>Papel<select data-campo="role">'
     +PAPEIS.map(p=>'<option value="'+p[0]+'"'+(u.role===p[0]?' selected':'')+'>'+p[1]+'</option>').join('')
     +'</select></label>'
     +'<label data-agente>Corretor vinculado<select data-campo="agent_id"><option value="">Escolha o corretor</option>'
@@ -96,6 +174,13 @@ function render(){
       +'<p class="muted">Permissões padrão: imóveis com fotos, proprietários, inquilinos, leads, visitas, documentos e aluguéis no operacional. Sem excluir, sem planos e cobrança, sem configurações e sem gerenciar usuários.</p>':'')
     +(u.role==='secretaria'?'<button type="button" data-revogar="'+u.id+'">Revogar Secretário, voltar a cliente</button>':'')
     +'<button class="primary big" type="button" data-salvar="'+u.id+'">Salvar acesso de '+esc(u.name||u.email)+'</button>'
+    +'<div class="filters" style="margin-top:16px"><label>Nova senha, mínimo 8 caracteres<input type="password" autocomplete="new-password" data-nova-senha="'+u.id+'" placeholder="Digite só para redefinir"></label></div>'
+    +'<div style="display:flex;gap:10px;flex-wrap:wrap">'
+    +'<button type="button" data-redefinir-senha="'+u.id+'">Redefinir senha</button>'
+    +(u.active===false
+      ?'<button type="button" data-status-usuario="'+u.id+'" data-ativo="1">Reativar acesso</button>'
+      :'<button type="button" data-status-usuario="'+u.id+'" data-ativo="0" style="color:#7a1f1f">Desativar acesso e encerrar sessões</button>')
+    +'</div><p class="muted">Redefinir senha e desativar encerram as sessões abertas da pessoa. A senha atual nunca é mostrada.</p>'
     +'</article>';
   };
   const secao=(titulo,lista,vazio)=>'<h2 style="margin-top:28px">'+titulo+'</h2>'+(lista.length?lista.map(cartao).join(''):'<p class="muted">'+vazio+'</p>');
@@ -112,6 +197,37 @@ function render(){
   box.querySelectorAll('[data-salvar]').forEach(btn=>btn.addEventListener('click',()=>salvar(Number(btn.dataset.salvar),btn)));
   box.querySelectorAll('[data-secretario]').forEach(btn=>btn.addEventListener('click',()=>liberarSecretario(Number(btn.dataset.secretario),btn)));
   box.querySelectorAll('[data-revogar]').forEach(btn=>btn.addEventListener('click',()=>revogarSecretario(Number(btn.dataset.revogar),btn)));
+  box.querySelectorAll('[data-redefinir-senha]').forEach(btn=>btn.addEventListener('click',()=>redefinirSenha(Number(btn.dataset.redefinirSenha),btn)));
+  box.querySelectorAll('[data-status-usuario]').forEach(btn=>btn.addEventListener('click',()=>mudarStatusUsuario(Number(btn.dataset.statusUsuario),btn.dataset.ativo==='1',btn)));
+}
+async function redefinirSenha(id,btn){
+  const u=usuarios.find(x=>Number(x.id)===id);
+  const campo=document.querySelector('[data-nova-senha="'+id+'"]');
+  const senha=campo?campo.value:'';
+  if(senha.length<8){aviso('A nova senha precisa ter pelo menos 8 caracteres.',false);return;}
+  if(!confirm('Redefinir a senha de '+(u.name||u.email)+'? As sessões abertas dela serão encerradas.'))return;
+  btn.disabled=true;
+  try{
+    const r=await ImoviaAuth.fetch('/admin/users/'+id+'/password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:senha})});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(data.error||'Não foi possível redefinir a senha.');
+    const i=usuarios.findIndex(x=>Number(x.id)===id);if(i>=0)usuarios[i]=data.user;
+    render();aviso('Senha de '+(data.user.name||data.user.email)+' redefinida. Entregue a nova senha para a pessoa entrar.',true);
+  }catch(e){aviso(e.message||'Não foi possível redefinir a senha.',false);btn.disabled=false;}
+}
+async function mudarStatusUsuario(id,ativo,btn){
+  const u=usuarios.find(x=>Number(x.id)===id);
+  const texto=ativo?'Reativar o acesso de '+(u.name||u.email)+'?'
+    :'Desativar o acesso de '+(u.name||u.email)+' e encerrar todas as sessões abertas dela?';
+  if(!confirm(texto))return;
+  btn.disabled=true;
+  try{
+    const r=await ImoviaAuth.fetch('/admin/users/'+id+'/status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({active:ativo})});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(data.error||'Não foi possível mudar o acesso.');
+    const i=usuarios.findIndex(x=>Number(x.id)===id);if(i>=0)usuarios[i]=data.user;
+    render();aviso(ativo?'Acesso de '+(data.user.name||data.user.email)+' reativado.':'Acesso de '+(data.user.name||data.user.email)+' desativado e sessões encerradas.',true);
+  }catch(e){aviso(e.message||'Não foi possível mudar o acesso.',false);btn.disabled=false;}
 }
 async function trocarPapel(id,body,btn,confirmacao,sucesso){
   const u=usuarios.find(x=>Number(x.id)===id);
@@ -141,6 +257,8 @@ async function salvar(id,btn){
   const card=document.querySelector('[data-user="'+id+'"]');
   const u=usuarios.find(x=>Number(x.id)===id);
   const role=card.querySelector('[data-campo="role"]').value;
+  const nome=card.querySelector('[data-campo="name"]').value.trim();
+  const email=card.querySelector('[data-campo="email"]').value.trim();
   const agentId=card.querySelector('[data-campo="agent_id"]').value;
   if(role==='corretor'&&!agentId){aviso('Escolha o corretor vinculado para liberar como corretor.',false);return;}
   const permissions={};
@@ -150,7 +268,7 @@ async function salvar(id,btn){
   btn.disabled=true;btn.textContent='Salvando…';
   try{
     const r=await ImoviaAuth.fetch('/admin/users/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({role,agent_id:agentId?Number(agentId):null,permissions})});
+      body:JSON.stringify({name:nome,email,role,agent_id:agentId?Number(agentId):null,permissions})});
     const data=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(data.error||'Não foi possível salvar. Tente de novo.');
     const i=usuarios.findIndex(x=>Number(x.id)===id);
@@ -281,6 +399,7 @@ async function carregar(){
     }
     const du=await ru.json(),da=await ra.json(),dl=await rl.json().catch(()=>({}));
     usuarios=du.users||[];modulos=du.modules||[];corretores=da.agents||[];
+    renderNovasPermissoes();preencherNovoAgente();
     render();renderCorretores();renderProprietarios(dl.owner_leads||[]);
   }catch(e){
     document.getElementById('lista').innerHTML='<p>Não foi possível carregar os usuários. Confira a conexão e recarregue a página.</p>';

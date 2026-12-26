@@ -23,7 +23,7 @@
   /* Trava de lugar: dock e menu do painel, nao do portal. Mesmo que este
      arquivo seja incluido por engano numa pagina publica, ele nao monta. */
   var PAGINAS_DO_PAINEL = ['painel.html', 'meus-imoveis.html', 'cadastro.html',
-    'alugueis.html', 'avaliacoes.html', 'usuarios.html', 'perfil.html'];
+    'alugueis.html', 'avaliacoes.html', 'usuarios.html', 'perfil.html', 'mensagens.html'];
   if (PAGINAS_DO_PAINEL.indexOf(pagina) < 0) return;
   var hash = (location.hash || '').replace('#', '');
 
@@ -32,6 +32,7 @@
     if (chave === 'imoveis') return pagina === 'meus-imoveis.html';
     if (chave === 'novo') return pagina === 'cadastro.html';
     if (chave === 'avaliacoes') return pagina === 'avaliacoes.html';
+    if (chave === 'mensagens') return pagina === 'mensagens.html';
     if (chave === 'mais') return ['alugueis.html', 'usuarios.html', 'perfil.html'].indexOf(pagina) >= 0 || (pagina === 'painel.html' && hash === 'cadastros');
     return false;
   }
@@ -41,6 +42,7 @@
     imoveis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 21v-6h6v6"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2"/></svg>',
     novo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
     avaliacoes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8.5 11h5M11 8.5v5"/></svg>',
+    mensagens: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 10.5h7M8.5 13.5h4"/></svg>',
     mais: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>'
   };
 
@@ -51,14 +53,15 @@
     '.vozMascot{bottom:calc(154px + env(safe-area-inset-bottom))!important}',
     /* Capsula flutuante: margem lateral e inferior, sem encostar nas bordas */
     '.painelGlass{display:flex;position:fixed!important;left:12px!important;right:12px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;top:auto!important;z-index:999!important;transform:translateZ(0);will-change:transform;align-items:flex-start;justify-content:space-between;gap:8px;padding:12px 12px 8px;border-radius:34px;background:rgba(233,248,241,.58);-webkit-backdrop-filter:blur(28px) saturate(1.8);backdrop-filter:blur(28px) saturate(1.8);border:1px solid rgba(255,255,255,.78);box-shadow:0 22px 50px rgba(0,44,34,.32),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35);font-family:Manrope,system-ui,sans-serif}',
-    '.painelGlass a,.painelGlass button{flex:0 1 auto;min-width:48px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;border:0;background:transparent;color:#003d2e;text-decoration:none;font:800 10px/1.1 Manrope,system-ui,sans-serif;letter-spacing:-.02em;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}',
+    '.painelGlass a,.painelGlass button{flex:0 1 auto;min-width:44px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;border:0;background:transparent;color:#003d2e;text-decoration:none;font:800 10px/1.1 Manrope,system-ui,sans-serif;letter-spacing:-.02em;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}',
     /* Icone de app: quadrado arredondado grande, cerca de 56px */
-    '.painelGlass .appIcone{position:relative;width:min(56px,calc((100vw - 68px)/5));aspect-ratio:1;border-radius:16px;display:grid;place-items:center;color:#fff;box-shadow:0 8px 18px rgba(0,44,34,.28),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -8px 14px rgba(0,0,0,.14)}',
+    '.painelGlass .appIcone{position:relative;width:min(56px,calc((100vw - 76px)/6));aspect-ratio:1;border-radius:16px;display:grid;place-items:center;color:#fff;box-shadow:0 8px 18px rgba(0,44,34,.28),inset 0 1px 0 rgba(255,255,255,.45),inset 0 -8px 14px rgba(0,0,0,.14)}',
     '.painelGlass .appIcone svg{width:28px;height:28px;flex:0 0 auto;filter:drop-shadow(0 1px 1px rgba(0,0,0,.18))}',
     '.painelGlass .iconeInicio{background:linear-gradient(150deg,#00916e,#005540)}',
     '.painelGlass .iconeImoveis{background:linear-gradient(150deg,#0d8a73,#04604e)}',
     '.painelGlass .iconeNovo{background:linear-gradient(150deg,#c2ec2e,#A3D600);color:#003d2e}',
     '.painelGlass .iconeAvaliacoes{background:linear-gradient(150deg,#17a398,#08706d)}',
+    '.painelGlass .iconeMensagens{background:linear-gradient(150deg,#12805c,#003d2e)}',
     '.painelGlass .iconeMais{background:linear-gradient(150deg,#4a7a6b,#24473c)}',
     '.painelGlass .rotulo{max-width:64px;white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.65)}',
     /* Ativo como no dock: brilho no icone e ponto indicador embaixo */
@@ -83,7 +86,7 @@
   document.head.appendChild(style);
 
   function iconeApp(chave) {
-    var classe = { inicio: 'iconeInicio', imoveis: 'iconeImoveis', novo: 'iconeNovo', avaliacoes: 'iconeAvaliacoes', mais: 'iconeMais' }[chave];
+    var classe = { inicio: 'iconeInicio', imoveis: 'iconeImoveis', novo: 'iconeNovo', avaliacoes: 'iconeAvaliacoes', mensagens: 'iconeMensagens', mais: 'iconeMais' }[chave];
     return '<span class="appIcone ' + classe + '">' + icones[chave] +
       '<span class="seloContagem" data-selo="' + chave + '" hidden></span></span>';
   }
@@ -101,6 +104,7 @@
   if (pode('cadastro_imovel', true)) itens.push(
     '<a href="cadastro.html" class="destaque' + (ativo('novo') ? ' ativo' : '') + '"' + (ativo('novo') ? ' aria-current="page"' : '') + ' aria-label="Novo imóvel">' +
       iconeApp('novo') + '<span class="rotulo">Novo</span><span class="ponto" aria-hidden="true"></span></a>');
+  if (pode('mensagens')) itens.push(item('mensagens', 'mensagens.html', 'Mensagens'));
   if (pode('avaliacoes')) itens.push(item('avaliacoes', 'avaliacoes.html', 'Avaliações'));
   itens.push('<button type="button" id="painelGlassMais"' + (ativo('mais') ? ' class="ativo"' : '') + ' aria-haspopup="true" aria-expanded="false">' +
       iconeApp('mais') + '<span class="rotulo">Mais</span><span class="ponto" aria-hidden="true"></span></button>');
@@ -115,6 +119,7 @@
   var links = [
     ['Cadastros', 'painel.html#cadastros', pagina === 'painel.html' && hash === 'cadastros', '']
   ];
+  if (pode('mensagens')) links.push(['Mensagens e leads', 'mensagens.html', pagina === 'mensagens.html', 'mensagens']);
   if (pode('alugueis_contratos')) links.push(['Aluguéis', 'alugueis.html', pagina === 'alugueis.html', '']);
   if (ehAdmin) links.push(['Usuários', 'usuarios.html', pagina === 'usuarios.html', 'usuarios']);
   if (pode('perfil_corretor')) links.push(['Perfil', 'perfil.html', pagina === 'perfil.html', '']);
@@ -171,6 +176,14 @@
 
   function carregarSelos() {
     if (!window.matchMedia || !window.matchMedia('(max-width:900px)').matches) return;
+    if (auth.can && auth.can('mensagens')) {
+      auth.fetch('/mensagens/badge').then(function (r) {
+        return r.ok ? r.json() : null;
+      }).then(function (d) {
+        if (!d) return;
+        mostrarSelo('mensagens', Number(d.total || 0), 'mensagens não lidas ou pendentes de envio');
+      }).catch(function () { /* sem dado, sem selo */ });
+    }
     if (auth.can && auth.can('avaliacoes')) {
       auth.fetch('/admin/valuations').then(function (r) {
         return r.ok ? r.json() : null;
