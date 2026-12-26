@@ -6,14 +6,17 @@
 const IMOVIA_API = 'https://imovia-api.adilielson.workers.dev';
 const PAPEIS_LIBERADOS = ['administrador', 'corretor', 'secretaria', 'financeiro'];
 const PADRAO_MODULOS = {
-  administrador: { vitrine_imoveis:'editar', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'editar', regua_cobranca:'editar', relatorios_inteligencia:'editar', usuarios:'editar', avaliacoes:'editar' },
-  corretor: { vitrine_imoveis:'editar', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'ver', regua_cobranca:'ver', relatorios_inteligencia:'ver', usuarios:'sem_acesso', avaliacoes:'editar' },
-  secretaria: { vitrine_imoveis:'ver', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'sem_acesso', regua_cobranca:'sem_acesso', relatorios_inteligencia:'ver', usuarios:'sem_acesso', avaliacoes:'editar' },
-  financeiro: { vitrine_imoveis:'ver', cadastro_imovel:'sem_acesso', alugueis_contratos:'ver', financeiro:'editar', regua_cobranca:'editar', relatorios_inteligencia:'ver', usuarios:'sem_acesso' }
+  administrador: { vitrine_imoveis:'editar', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'editar', regua_cobranca:'editar', relatorios_inteligencia:'editar', usuarios:'editar', avaliacoes:'editar', mensagens:'editar', excluir_registros:'editar', administracao_geral:'editar' },
+  corretor: { vitrine_imoveis:'editar', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'ver', regua_cobranca:'ver', relatorios_inteligencia:'ver', usuarios:'sem_acesso', avaliacoes:'editar', mensagens:'editar', excluir_registros:'editar', administracao_geral:'sem_acesso' },
+  // Secretario responde mensagens de todos os imoveis. Excluir e
+  // administracao geral so se o administrador marcar. Usuarios e
+  // senhas continuam so do administrador geral.
+  secretaria: { vitrine_imoveis:'editar', cadastro_imovel:'editar', alugueis_contratos:'editar', financeiro:'sem_acesso', regua_cobranca:'sem_acesso', relatorios_inteligencia:'ver', usuarios:'sem_acesso', avaliacoes:'editar', mensagens:'editar', excluir_registros:'sem_acesso', administracao_geral:'sem_acesso' },
+  financeiro: { vitrine_imoveis:'ver', cadastro_imovel:'sem_acesso', alugueis_contratos:'ver', financeiro:'editar', regua_cobranca:'editar', relatorios_inteligencia:'ver', usuarios:'sem_acesso', avaliacoes:'sem_acesso', mensagens:'sem_acesso', excluir_registros:'sem_acesso', administracao_geral:'sem_acesso' }
 };
 function permissoesDoUsuario(u) {
   if (!u || !PAPEIS_LIBERADOS.includes(u.role)) {
-    return { vitrine_imoveis:'sem_acesso', cadastro_imovel:'sem_acesso', alugueis_contratos:'sem_acesso', financeiro:'sem_acesso', regua_cobranca:'sem_acesso', relatorios_inteligencia:'sem_acesso', usuarios:'sem_acesso', avaliacoes:'sem_acesso' };
+    return { vitrine_imoveis:'sem_acesso', cadastro_imovel:'sem_acesso', alugueis_contratos:'sem_acesso', financeiro:'sem_acesso', regua_cobranca:'sem_acesso', relatorios_inteligencia:'sem_acesso', usuarios:'sem_acesso', avaliacoes:'sem_acesso', mensagens:'sem_acesso', excluir_registros:'sem_acesso', administracao_geral:'sem_acesso' };
   }
   if (u.permissions) return u.permissions;
   return PADRAO_MODULOS[u.role] || {};
@@ -34,6 +37,8 @@ const ENDERECOS_INTERNOS = [
   { arquivo: 'usuarios.html', modulo: 'usuarios' },
   { arquivo: 'perfil.html', modulo: 'perfil_corretor' },
   { arquivo: 'meus-imoveis.html', modulo: 'cadastro_imovel' },
+  { arquivo: 'mensagens.html', modulo: 'mensagens' },
+  { arquivo: 'avaliacoes.html', modulo: 'avaliacoes' },
   { arquivo: 'cadastro.html', modulo: 'cadastro_imovel', escrever: true }
 ];
 // Sessao persistente no aparelho: localStorage sobrevive ao fechar o

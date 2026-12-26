@@ -12,7 +12,73 @@ const enc=new TextEncoder();
 const b64url=(buf)=>btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 async function sha256(text){return b64url(await crypto.subtle.digest('SHA-256',enc.encode(text)));}
 function newToken(){const b=new Uint8Array(32);crypto.getRandomValues(b);return b64url(b.buffer);}
-const isPublic=(method,parts)=>method==='OPTIONS'||parts[0]==='health'||(parts[0]==='public'&&(method==='GET'||method==='HEAD')&&parts[1]==='icons')||(parts[0]==='public'&&method==='GET'&&['properties','seo','sitemap.xml','robots.txt'].includes(parts[1]))||(parts[0]==='public'&&parts[1]==='properties'&&method==='POST'&&parts[3]==='visit')||(parts[0]==='public'&&parts[1]==='owner-leads'&&method==='POST'&&!parts[2])||(parts[0]==='public'&&parts[1]==='valuation'&&method==='POST'&&!parts[2])||(parts[0]==='auth'&&parts[1]==='google'&&method==='POST')||(parts[0]==='auth'&&parts[1]==='pair'&&method==='POST')||(parts[0]==='photos'&&method==='GET')||(parts[0]==='agents'&&parts[2]==='photo'&&method==='GET')||(parts[0]==='plans'&&method==='GET');
+
+// Login por e-mail e senha, criado pelo administrador para quem tem
+// dificuldade com Google. Senha nunca em texto puro: PBKDF2 SHA-256 via
+// WebCrypto, salt aleatorio por pessoa. Hash e salt nunca saem na API.
+const PASSWORD_ITERATIONS=120000;
+const PASSWORD_MIN=8;
+function b64urlBytes(text){
+  const b64=String(text||'').replace(/-/g,'+').replace(/_/g,'/');
+  const bin=atob(b64+'='.repeat((4-b64.length%4)%4));
+  return Uint8Array.from(bin,c=>c.charCodeAt(0));
+}
+async function pbkdf2(password,saltBytes,iterations){
+  const key=await crypto.subtle.importKey('raw',enc.encode(String(password)),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:saltBytes,iterations},key,256);
+  return b64url(bits);
+}
+async function hashPassword(password){
+  const salt=new Uint8Array(16);crypto.getRandomValues(salt);
+  return {password_hash:await pbkdf2(password,salt,PASSWORD_ITERATIONS),
+    password_salt:b64url(salt.buffer),password_iterations:PASSWORD_ITERATIONS};
+}
+function timingSafeEqual(a,b){
+  const x=String(a||''),y=String(b||'');
+  let diff=x.length^y.length;
+  for(let i=0;i<Math.max(x.length,y.length);i++)diff|=(x.charCodeAt(i)||0)^(y.charCodeAt(i)||0);
+  return diff===0;
+}
+async function verifyPassword(password,user){
+  if(!user||!user.password_hash||!user.password_salt)return false;
+  const calc=await pbkdf2(password,b64urlBytes(user.password_salt),Number(user.password_iterations)||PASSWORD_ITERATIONS);
+  return timingSafeEqual(calc,user.password_hash);
+}
+function normalizeEmail(value){return String(value||'').trim().toLowerCase().slice(0,160);}
+function validEmail(value){return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizeEmail(value));}
+function validPassword(value){const s=String(value||'');return s.length>=PASSWORD_MIN&&s.length<=128;}
+let authColumnsReady=false;
+async function ensureAuthColumns(env){
+  if(authColumnsReady)return;
+  for(const sql of [
+    'ALTER TABLE users ADD COLUMN password_hash TEXT',
+    'ALTER TABLE users ADD COLUMN password_salt TEXT',
+    'ALTER TABLE users ADD COLUMN password_iterations INTEGER',
+    'ALTER TABLE users ADD COLUMN disabled_at TEXT']){
+    try{await env.DB.prepare(sql).run();}catch(e){/* coluna ja existe */}
+  }
+  try{await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users(lower(email))').run();}catch(e){/* duplicado antigo: a checagem na rota continua */}
+  try{await env.DB.prepare('CREATE TABLE IF NOT EXISTS user_module_permissions (user_id INTEGER NOT NULL,module TEXT NOT NULL,level TEXT NOT NULL,PRIMARY KEY(user_id,module))').run();}catch(e){}
+  authColumnsReady=true;
+}
+function publicUser(user){
+  if(!user)return user;
+  const out={...user};
+  delete out.password_hash;delete out.password_salt;delete out.password_iterations;delete out.google_sub;
+  out.has_password=user.has_password!==undefined?!!Number(user.has_password):!!user.password_hash;
+  out.has_google=user.has_google!==undefined?!!Number(user.has_google):!!user.google_sub;
+  out.active=!user.disabled_at;
+  return out;
+}
+async function issueSession(env,user){
+  const token=newToken();const expires=new Date(Date.now()+SESSION_DAYS*864e5).toISOString();
+  await env.DB.prepare('INSERT INTO sessions (user_id,token_hash,expires_at) VALUES (?,?,?)').bind(user.id,await sha256(token),expires).run();
+  const out=publicUser(user);
+  out.role=out.role==='pendente'?'cliente':out.role;
+  out.permissions=await loadPermissions(env,out);
+  return {ok:true,user:out,session_token:token,expires_at:expires};
+}
+const isPublic=(method,parts)=>method==='OPTIONS'||parts[0]==='health'||(parts[0]==='public'&&(method==='GET'||method==='HEAD')&&parts[1]==='icons')||(parts[0]==='public'&&method==='GET'&&['properties','seo','sitemap.xml','robots.txt'].includes(parts[1]))||(parts[0]==='public'&&parts[1]==='properties'&&method==='POST'&&parts[3]==='visit')||(parts[0]==='public'&&parts[1]==='owner-leads'&&method==='POST'&&!parts[2])||(parts[0]==='public'&&parts[1]==='valuation'&&method==='POST'&&!parts[2])||(parts[0]==='auth'&&parts[1]==='google'&&method==='POST')||(parts[0]==='auth'&&parts[1]==='password'&&method==='POST')||(parts[0]==='auth'&&parts[1]==='pair'&&method==='POST')||(parts[0]==='photos'&&method==='GET')||(parts[0]==='agents'&&parts[2]==='photo'&&method==='GET')||(parts[0]==='plans'&&method==='GET');
 
 // Permissoes por modulo. O papel define o padrao inicial e o administrador ajusta por usuario.
 const MODULES=[
@@ -22,15 +88,21 @@ const MODULES=[
  {key:'financeiro',label:'Financeiro, faturas e repasses'},
  {key:'regua_cobranca',label:'Régua de cobrança'},
  {key:'relatorios_inteligencia',label:'Relatórios e inteligência'},
- {key:'usuarios',label:'Usuários'},{key:'avaliacoes',label:'Imóveis avaliados e comparáveis'}];
+ {key:'usuarios',label:'Usuários'},{key:'avaliacoes',label:'Imóveis avaliados e comparáveis'},
+ {key:'mensagens',label:'Mensagens e leads'},
+ {key:'excluir_registros',label:'Excluir registros'},
+ {key:'administracao_geral',label:'Administração geral, sem usuários e senhas'}];
 const LEVELS=['sem_acesso','ver','editar'];
 const ROLE_DEFAULTS={
- administrador:{vitrine_imoveis:'editar',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'editar',regua_cobranca:'editar',relatorios_inteligencia:'editar',usuarios:'editar',avaliacoes:'editar'},
- corretor:{vitrine_imoveis:'editar',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'ver',regua_cobranca:'ver',relatorios_inteligencia:'ver',usuarios:'sem_acesso',avaliacoes:'editar'},
- secretaria:{vitrine_imoveis:'editar',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'ver',usuarios:'sem_acesso',avaliacoes:'editar'},
- financeiro:{vitrine_imoveis:'ver',cadastro_imovel:'sem_acesso',alugueis_contratos:'ver',financeiro:'editar',regua_cobranca:'editar',relatorios_inteligencia:'ver',usuarios:'sem_acesso',avaliacoes:'sem_acesso'},
- pendente:{vitrine_imoveis:'sem_acesso',cadastro_imovel:'sem_acesso',alugueis_contratos:'sem_acesso',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'sem_acesso',usuarios:'sem_acesso',avaliacoes:'sem_acesso'},
- cliente:{vitrine_imoveis:'sem_acesso',cadastro_imovel:'sem_acesso',alugueis_contratos:'sem_acesso',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'sem_acesso',usuarios:'sem_acesso',avaliacoes:'sem_acesso'}};
+ administrador:{vitrine_imoveis:'editar',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'editar',regua_cobranca:'editar',relatorios_inteligencia:'editar',usuarios:'editar',avaliacoes:'editar',mensagens:'editar',excluir_registros:'editar',administracao_geral:'editar'},
+ corretor:{vitrine_imoveis:'editar',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'ver',regua_cobranca:'ver',relatorios_inteligencia:'ver',usuarios:'sem_acesso',avaliacoes:'editar',mensagens:'editar',excluir_registros:'editar',administracao_geral:'sem_acesso'},
+ // Secretario atende todos os imoveis cadastrados: mensagens sem filtro
+ // por corretor dono. Continua sem financeiro, sem usuarios e sem excluir,
+ // salvo marcacao explicita do administrador nos modulos equivalentes.
+ secretaria:{vitrine_imoveis:'editar',cadastro_imovel:'editar',alugueis_contratos:'editar',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'ver',usuarios:'sem_acesso',avaliacoes:'editar',mensagens:'editar',excluir_registros:'sem_acesso',administracao_geral:'sem_acesso'},
+ financeiro:{vitrine_imoveis:'ver',cadastro_imovel:'sem_acesso',alugueis_contratos:'ver',financeiro:'editar',regua_cobranca:'editar',relatorios_inteligencia:'ver',usuarios:'sem_acesso',avaliacoes:'sem_acesso',mensagens:'sem_acesso',excluir_registros:'sem_acesso',administracao_geral:'sem_acesso'},
+ pendente:{vitrine_imoveis:'sem_acesso',cadastro_imovel:'sem_acesso',alugueis_contratos:'sem_acesso',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'sem_acesso',usuarios:'sem_acesso',avaliacoes:'sem_acesso',mensagens:'sem_acesso',excluir_registros:'sem_acesso',administracao_geral:'sem_acesso'},
+ cliente:{vitrine_imoveis:'sem_acesso',cadastro_imovel:'sem_acesso',alugueis_contratos:'sem_acesso',financeiro:'sem_acesso',regua_cobranca:'sem_acesso',relatorios_inteligencia:'sem_acesso',usuarios:'sem_acesso',avaliacoes:'sem_acesso',mensagens:'sem_acesso',excluir_registros:'sem_acesso',administracao_geral:'sem_acesso'}};
 function defaultPermissions(role){return {...(ROLE_DEFAULTS[role]||ROLE_DEFAULTS.pendente)};}
 async function loadPermissions(env,user){
   const perms=defaultPermissions(user.role);
@@ -45,11 +117,13 @@ async function loadPermissions(env,user){
 function moduleFor(parts,method){
   const p=parts[0];
   if(p==='admin'&&['valuations','comparables'].includes(parts[1]))return 'avaliacoes';
+  if(p==='admin'&&parts[1]==='agents')return 'administracao_geral';
   if(p==='admin'||p==='users')return 'usuarios';
   if(p==='collection-rules'||p==='collection-events')return 'regua_cobranca';
   if(['invoices','transfers','contract-charges'].includes(p))return 'financeiro';
   if(['contracts','inspections','inspection-photos'].includes(p))return 'alugueis_contratos';
   if(['owners','tenants'].includes(p))return 'alugueis_contratos';
+  if(p==='mensagens')return 'mensagens';
   if(p==='leads'||p==='owner-leads'||p==='marketplace')return 'vitrine_imoveis';
   if(p==='me')return 'cadastro_imovel';
   if(p==='properties')return method==='GET'?'vitrine_imoveis':'cadastro_imovel';
@@ -69,37 +143,45 @@ function moduleAllowed(perms,method,parts){
   return readOnly||level==='editar';
 }
 
-// Secretario: rotina operacional sim, exclusao, planos, cobranca,
-// configuracao e gestao de usuarios nunca, mesmo chamando a rota direto
-// ou com modulo ajustado pelo administrador. Foto de imovel pode sair
-// da galeria, e o resto do cadastro continua editavel.
-function secretarioBlocked(method,parts){
+// Secretario: rotina operacional sim. Exclusao, financeiro, planos,
+// configuracao e administracao geral so com marcacao explicita do
+// administrador no modulo equivalente. Gestao de usuarios e senhas
+// nunca: so o administrador geral cria, edita, redefine e desativa,
+// mesmo que o papel continue secretaria com outros modulos liberados.
+function secretarioBlocked(method,parts,perms){
+  const p=perms||{};
+  const podeExcluir=p.excluir_registros==='editar';
+  const podeAdministrar=p.administracao_geral==='editar';
   const write=method!=='GET';
-  if(method==='DELETE'&&parts[0]!=='photos')return true;
-  if(['invoices','transfers','contract-charges','collection-rules','collection-events'].includes(parts[0]))return true;
-  if(parts[0]==='contracts'&&parts[2]==='cancel')return true;
-  if(['plans','agents','cities','districts'].includes(parts[0])&&write)return true;
-  if(parts[0]==='admin'||parts[0]==='users'){
-    const operacional=(parts[1]==='client-activity'&&method==='GET')||(parts[1]==='proposals'&&parts[2]&&method==='PUT')||(['valuations','comparables'].includes(parts[1])&&method!=='DELETE');
+  if(parts[0]==='admin'&&parts[1]==='users')return true;
+  if(parts[0]==='users')return true;
+  if(method==='DELETE'&&parts[0]!=='photos'&&!podeExcluir)return true;
+  if(['invoices','transfers','contract-charges'].includes(parts[0])&&p.financeiro!=='editar')return true;
+  if(['collection-rules','collection-events'].includes(parts[0])&&p.regua_cobranca!=='editar')return true;
+  if(parts[0]==='contracts'&&parts[2]==='cancel'&&!podeExcluir)return true;
+  if(['plans','agents','cities','districts'].includes(parts[0])&&write&&!podeAdministrar)return true;
+  if(parts[0]==='admin'){
+    const operacional=(parts[1]==='client-activity'&&method==='GET')||(parts[1]==='proposals'&&parts[2]&&method==='PUT')||(['valuations','comparables'].includes(parts[1])&&(method!=='DELETE'||podeExcluir))||(parts[1]==='agents'&&podeAdministrar);
     return !operacional;
   }
   return false;
 }
-function roleAllowed(role,method,parts){
+function roleAllowed(role,method,parts,perms){
   if(role==='administrador')return true;
-  if(parts[0]==='admin'||parts[0]==='users')return false;
+  if(parts[0]==='users')return false;
+  if(parts[0]==='admin'&&parts[1]==='users')return false;
   const write=method!=='GET';
   const fin=['invoices','transfers','contract-charges','collection-rules','collection-events'].includes(parts[0]);
   if(role==='financeiro'){
+    if(parts[0]==='mensagens')return false;
     if(fin)return true;
     if(parts[0]==='contracts')return !write||parts[2]==='late-simulation';
     return false;
   }
   if(role==='secretaria'){
-    if(secretarioBlocked(method,parts))return false;
-    if(fin)return false;
-    if(parts[0]==='contracts'&&(parts[2]==='cancel'||method==='DELETE'))return false;
-    if(['agents','plans','users'].includes(parts[0]))return method==='GET'&&parts[0]==='agents';
+    if(secretarioBlocked(method,parts,perms))return false;
+    if(parts[0]==='contracts'&&(parts[2]==='cancel'||method==='DELETE')&&!(perms&&perms.excluir_registros==='editar'))return false;
+    if(['agents','plans'].includes(parts[0])&&write&&!(perms&&perms.administracao_geral==='editar'))return false;
     return true;
   }
   if(role==='corretor'){
@@ -113,9 +195,11 @@ async function sessionUser(req,env){
   const h=req.headers.get('Authorization')||'';
   const token=h.startsWith('Bearer ')?h.slice(7).trim():'';
   if(!token)return null;
+  await ensureAuthColumns(env);
   const hash=await sha256(token);
-  const row=await env.DB.prepare(`SELECT s.id session_id,s.expires_at,s.revoked_at,u.id,u.email,u.name,u.picture,u.role,u.agent_id,u.phone FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?`).bind(hash).first();
+  const row=await env.DB.prepare(`SELECT s.id session_id,s.expires_at,s.revoked_at,u.id,u.email,u.name,u.picture,u.role,u.agent_id,u.phone,u.disabled_at FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=?`).bind(hash).first();
   if(!row)return {session_error:'session_invalid'};
+  if(row.disabled_at)return {session_error:'session_revoked'};
   if(row.revoked_at)return {session_error:'session_revoked'};
   if(new Date(row.expires_at)<=new Date())return {session_error:'session_expired'};
   let expiresAt=row.expires_at;
@@ -535,8 +619,31 @@ async function valuationsAdminRoute(req,env,parts,user){
  return null;
 }
 
-// Tela de usuarios: somente administrador lista, libera e troca papel.
+async function saveUserPermissions(env,id,role,permissions){
+  if(role==='administrador'||!permissions||typeof permissions!=='object')return;
+  for(const m of MODULES){
+    if(m.key==='usuarios')continue;
+    const level=permissions[m.key];
+    if(!LEVELS.includes(level))continue;
+    await env.DB.prepare('INSERT INTO user_module_permissions (user_id,module,level) VALUES (?,?,?) ON CONFLICT(user_id,module) DO UPDATE SET level=excluded.level').bind(id,m.key,level).run();
+  }
+}
+async function fetchAdminUser(env,id){
+  const u=await env.DB.prepare(`SELECT u.id,u.name,u.email,u.picture,u.role,u.agent_id,u.phone,u.last_login_at,u.created_at,u.disabled_at,(u.password_hash IS NOT NULL) has_password,(u.google_sub IS NOT NULL AND u.google_sub<>'') has_google,a.name agent_name,a.creci agent_creci FROM users u LEFT JOIN agents a ON a.id=u.agent_id WHERE u.id=?`).bind(id).first();
+  if(!u)return null;
+  const out=publicUser(u);
+  out.role=out.role==='pendente'?'cliente':out.role;
+  out.permissions=await loadPermissions(env,out);
+  return out;
+}
+
+// Tela de usuarios: somente administrador lista, cria, libera, troca
+// papel, redefine senha e desativa. Secretario nunca, nem com modulos.
 async function adminRoute(req,env,parts,user){
+ if(parts[1]==='users'){
+   await ensureAuthColumns(env);
+   if(user.role!=='administrador')return json({error:'Somente o administrador geral gerencia usuários e senhas.',code:'forbidden_admin'},403);
+ }
  const valRes=await valuationsAdminRoute(req,env,parts,user);if(valRes)return valRes;
   if(parts[1]==='client-activity'&&req.method==='GET'){
     const q=async(sql)=>{try{return (await env.DB.prepare(sql).all()).results;}catch(e){return[];}};
@@ -557,7 +664,8 @@ async function adminRoute(req,env,parts,user){
     return json({ok:true,status});
   }
   if(parts[1]==='users'&&!parts[2]&&req.method==='GET'){
-    const {results}=await env.DB.prepare(`SELECT u.id,u.name,u.email,u.picture,u.role,u.agent_id,u.last_login_at,u.created_at,a.name agent_name,a.creci agent_creci FROM users u LEFT JOIN agents a ON a.id=u.agent_id ORDER BY CASE WHEN u.role IN ('cliente','pendente') THEN 1 ELSE 0 END,u.name,u.email`).all();
+    const {results}=await env.DB.prepare(`SELECT u.id,u.name,u.email,u.picture,u.role,u.agent_id,u.phone,u.last_login_at,u.created_at,u.disabled_at,(u.password_hash IS NOT NULL) has_password,(u.google_sub IS NOT NULL AND u.google_sub<>'') has_google,a.name agent_name,a.creci agent_creci FROM users u LEFT JOIN agents a ON a.id=u.agent_id ORDER BY CASE WHEN u.role IN ('cliente','pendente') THEN 1 ELSE 0 END,u.name,u.email`).all();
+    for(let i=0;i<results.length;i++)results[i]=publicUser(results[i]);
     let overrides=[];
     try{overrides=(await env.DB.prepare('SELECT user_id,module,level FROM user_module_permissions').all()).results;}catch(e){}
     for(const u of results){
@@ -590,14 +698,86 @@ async function adminRoute(req,env,parts,user){
     await audit(env,user,'DELETE',['agents',parts[2]],res.status);
     return res;
   }
+  if(parts[1]==='users'&&!parts[2]&&req.method==='POST'){
+    const body=await req.json().catch(()=>({}));
+    const name=String(body.name||'').trim().slice(0,120);
+    const email=normalizeEmail(body.email);
+    const role=String(body.role||'secretaria')==='secretario'?'secretaria':String(body.role||'secretaria');
+    const agentId=(body.agent_id===null||body.agent_id===undefined||body.agent_id==='')?null:Number(body.agent_id);
+    if(name.length<2)return json({error:'Informe o nome da pessoa.',code:'name_required'},400);
+    if(!validEmail(email))return json({error:'Confira o e-mail. Ele será o login da pessoa.',code:'email_invalid'},400);
+    if(!validPassword(body.password))return json({error:'A senha inicial precisa ter pelo menos '+PASSWORD_MIN+' caracteres.',code:'password_weak'},400);
+    if(!ALL_ROLES.includes(role))return json({error:'Escolha um papel válido.',code:'invalid_role'},400);
+    if(role==='corretor'&&!agentId)return json({error:'Escolha o corretor vinculado para liberar como corretor.',code:'agent_required'},400);
+    if(agentId){
+      const agent=await env.DB.prepare('SELECT id FROM agents WHERE id=?').bind(agentId).first();
+      if(!agent)return json({error:'Corretor vinculado não encontrado.',code:'agent_not_found'},400);
+    }
+    const existing=await env.DB.prepare('SELECT id FROM users WHERE lower(email)=?').bind(email).first();
+    if(existing)return json({error:'Já existe uma pessoa com este e-mail. Edite o cadastro dela em vez de criar outro.',code:'email_taken'},409);
+    const hashed=await hashPassword(String(body.password));
+    let created;
+    try{
+      created=await env.DB.prepare('INSERT INTO users (name,email,role,agent_id,phone,password_hash,password_salt,password_iterations) VALUES (?,?,?,?,?,?,?,?)')
+        .bind(name,email,role,agentId,String(body.phone||'').replace(/\D/g,'').slice(0,15)||null,hashed.password_hash,hashed.password_salt,hashed.password_iterations).run();
+    }catch(e){
+      if(/unique|constraint/i.test(String(e&&e.message||e)))return json({error:'Já existe uma pessoa com este e-mail.',code:'email_taken'},409);
+      throw e;
+    }
+    const id=created.meta.last_row_id;
+    await saveUserPermissions(env,id,role,body.permissions);
+    await audit(env,user,'user_create:'+role,['users',String(id)],201);
+    return json({ok:true,user:await fetchAdminUser(env,id)},201);
+  }
+  if(parts[1]==='users'&&parts[2]&&parts[3]==='password'&&req.method==='POST'){
+    const id=Number(parts[2]);
+    const body=await req.json().catch(()=>({}));
+    if(!validPassword(body.password))return json({error:'A nova senha precisa ter pelo menos '+PASSWORD_MIN+' caracteres.',code:'password_weak'},400);
+    const target=await env.DB.prepare('SELECT id FROM users WHERE id=?').bind(id).first();
+    if(!target)return json({error:'Usuário não encontrado.',code:'not_found'},404);
+    const hashed=await hashPassword(String(body.password));
+    await env.DB.prepare('UPDATE users SET password_hash=?,password_salt=?,password_iterations=? WHERE id=?')
+      .bind(hashed.password_hash,hashed.password_salt,hashed.password_iterations,id).run();
+    // Senha nova encerra as sessões abertas da pessoa, menos a do
+    // administrador quando ele redefine a própria senha.
+    if(id===Number(user.id))
+      await env.DB.prepare('UPDATE sessions SET revoked_at=CURRENT_TIMESTAMP WHERE user_id=? AND revoked_at IS NULL AND token_hash<>?').bind(id,user.token_hash||'').run();
+    else
+      await env.DB.prepare('UPDATE sessions SET revoked_at=CURRENT_TIMESTAMP WHERE user_id=? AND revoked_at IS NULL').bind(id).run();
+    await audit(env,user,'user_password_reset',['users',String(id)],200);
+    return json({ok:true,user:await fetchAdminUser(env,id)});
+  }
+  if(parts[1]==='users'&&parts[2]&&parts[3]==='status'&&req.method==='POST'){
+    const id=Number(parts[2]);
+    const body=await req.json().catch(()=>({}));
+    const active=body.active===true||body.active===1||body.active==='1';
+    const target=await env.DB.prepare('SELECT id,role,disabled_at FROM users WHERE id=?').bind(id).first();
+    if(!target)return json({error:'Usuário não encontrado.',code:'not_found'},404);
+    if(!active&&id===Number(user.id))return json({error:'Você não pode desativar o seu próprio acesso de administrador.',code:'self_deactivate'},403);
+    if(!active&&target.role==='administrador'){
+      const c=await env.DB.prepare("SELECT COUNT(*) total FROM users WHERE role='administrador' AND disabled_at IS NULL").first();
+      if(Number(c.total)<=1)return json({error:'O sistema precisa de pelo menos um administrador ativo.',code:'last_admin'},403);
+    }
+    await env.DB.prepare('UPDATE users SET disabled_at=? WHERE id=?').bind(active?null:new Date().toISOString(),id).run();
+    if(!active)await env.DB.prepare('UPDATE sessions SET revoked_at=CURRENT_TIMESTAMP WHERE user_id=? AND revoked_at IS NULL').bind(id).run();
+    await audit(env,user,active?'user_activate':'user_deactivate',['users',String(id)],200);
+    return json({ok:true,user:await fetchAdminUser(env,id)});
+  }
   if(parts[1]==='users'&&parts[2]&&req.method==='PUT'){
     const id=Number(parts[2]);
     const body=await req.json().catch(()=>({}));
-    const role=String(body.role||'')==='secretario'?'secretaria':String(body.role||'');
-    const agentId=(body.agent_id===null||body.agent_id===undefined||body.agent_id==='')?null:Number(body.agent_id);
-    if(!ALL_ROLES.includes(role))return json({error:'Escolha um papel valido.',code:'invalid_role'},400);
-    const target=await env.DB.prepare('SELECT id,role,agent_id FROM users WHERE id=?').bind(id).first();
+    const target=await env.DB.prepare('SELECT id,name,email,role,agent_id FROM users WHERE id=?').bind(id).first();
     if(!target)return json({error:'Usuario nao encontrado.',code:'not_found'},404);
+    const roleRaw=body.role===undefined||body.role===''?(target.role||'cliente'):String(body.role);
+    const role=roleRaw==='secretario'?'secretaria':roleRaw;
+    const agentId=body.agent_id===undefined?target.agent_id:((body.agent_id===null||body.agent_id==='')?null:Number(body.agent_id));
+    const name=body.name===undefined?target.name:String(body.name||'').trim().slice(0,120);
+    const email=body.email===undefined?normalizeEmail(target.email):normalizeEmail(body.email);
+    if(name.length<2)return json({error:'Informe o nome da pessoa.',code:'name_required'},400);
+    if(!validEmail(email))return json({error:'Confira o e-mail da pessoa.',code:'email_invalid'},400);
+    const emailTaken=await env.DB.prepare('SELECT id FROM users WHERE lower(email)=? AND id<>?').bind(email,id).first();
+    if(emailTaken)return json({error:'Já existe uma pessoa com este e-mail.',code:'email_taken'},409);
+    if(!ALL_ROLES.includes(role))return json({error:'Escolha um papel valido.',code:'invalid_role'},400);
     if(id===Number(user.id)&&role!=='administrador')
       return json({error:'Voce nao pode rebaixar o seu proprio acesso de administrador.',code:'self_demote'},403);
     if(target.role==='administrador'&&role!=='administrador'){
@@ -611,7 +791,7 @@ async function adminRoute(req,env,parts,user){
       if(!agent)return json({error:'Corretor vinculado nao encontrado.',code:'agent_not_found'},400);
     }
     const papelAnterior=target.role||'cliente';
-    await env.DB.prepare('UPDATE users SET role=?,agent_id=? WHERE id=?').bind(role,agentId,id).run();
+    await env.DB.prepare('UPDATE users SET name=?,email=?,role=?,agent_id=? WHERE id=?').bind(name,email,role,agentId,id).run();
     // Rebaixar papel encerra as sessoes abertas da pessoa: ela entra de
     // novo ja no lugar certo. Promover nao encerra, destrava na hora.
     if((ROLE_RANK[role]||0)<(ROLE_RANK[papelAnterior]||0))
@@ -621,23 +801,14 @@ async function adminRoute(req,env,parts,user){
     if(body.preset&&role==='secretaria'&&!(body.permissions&&typeof body.permissions==='object')){
       try{await env.DB.prepare('DELETE FROM user_module_permissions WHERE user_id=?').bind(id).run();}catch(e){}
     }
-    if(body.permissions&&typeof body.permissions==='object'&&role!=='administrador'){
-      for(const m of MODULES){
-        if(m.key==='usuarios')continue;
-        const level=body.permissions[m.key];
-        if(!LEVELS.includes(level))continue;
-        await env.DB.prepare('INSERT INTO user_module_permissions (user_id,module,level) VALUES (?,?,?) ON CONFLICT(user_id,module) DO UPDATE SET level=excluded.level').bind(id,m.key,level).run();
-      }
-    }
+    await saveUserPermissions(env,id,role,body.permissions);
     await audit(env,user,'role_change:'+papelAnterior+'->'+role,['users',String(id)],200);
-    const updated=await env.DB.prepare(`SELECT u.id,u.name,u.email,u.picture,u.role,u.agent_id,u.last_login_at,u.created_at,a.name agent_name,a.creci agent_creci FROM users u LEFT JOIN agents a ON a.id=u.agent_id WHERE u.id=?`).bind(id).first();
-    updated.permissions=await loadPermissions(env,updated);
-    return json({ok:true,user:updated});
+    return json({ok:true,user:await fetchAdminUser(env,id)});
   }
   return json({error:'not found'},404);
 }
 
-export const __test={loadPermissions,roleAllowed,secretarioBlocked,isPublic,filterForUser,sha256,moduleFor,moduleAllowed,defaultPermissions,MODULES,parseCreci,validCreci,buildCreci,SESSION_DAYS,SESSION_RENEW_WHEN_DAYS_LEFT,ROLE_RANK};
+export const __test={loadPermissions,roleAllowed,secretarioBlocked,isPublic,filterForUser,sha256,moduleFor,moduleAllowed,defaultPermissions,MODULES,parseCreci,validCreci,buildCreci,SESSION_DAYS,SESSION_RENEW_WHEN_DAYS_LEFT,ROLE_RANK,hashPassword,verifyPassword,validEmail,validPassword,normalizeEmail,publicUser,PASSWORD_MIN};
 const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Methods':'GET,POST,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Content-Type,Authorization'};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json',...cors}});
 // Icones PNG oficiais do PWA servidos pelo Worker: o envio ao GitHub
@@ -1531,7 +1702,7 @@ async function propertyCrudRoute(req,env,parts,user){
   }
 
   if(!parts[2]&&req.method==='DELETE'){
-    if(user.role==='secretaria')
+    if(user.role==='secretaria'&&!(user.permissions&&user.permissions.excluir_registros==='editar'))
       return json({error:'Secretário não exclui anúncio. Pause o anúncio ou peça ao administrador ou corretor dono.',code:'forbidden_secretario'},403);
     if(original.status==='Excluído')return json({ok:true,id,status:'Excluído',already_deleted:true});
     await env.DB.prepare("UPDATE properties SET prev_status=status,status='Excluído',deleted_at=CURRENT_TIMESTAMP WHERE id=?").bind(id).run();
@@ -1541,7 +1712,7 @@ async function propertyCrudRoute(req,env,parts,user){
   }
 
   if(parts[2]==='restore'&&req.method==='POST'){
-    if(user.role==='secretaria')
+    if(user.role==='secretaria'&&!(user.permissions&&user.permissions.excluir_registros==='editar'))
       return json({error:'Secretário não restaura anúncio excluído. Peça ao administrador ou corretor dono.',code:'forbidden_secretario'},403);
     if(original.status!=='Excluído')
       return json({error:'Este anúncio não está excluído.',code:'not_deleted'},400);
@@ -1591,15 +1762,30 @@ async function handle(req,env){
    if(!row||row.secret_hash!==await sha256(pair_secret))return json({error:'pair invalid',code:'pair_invalid'},401);
    if(row.used_at||new Date(row.expires_at)<=new Date())return json({error:'pair expired',code:'pair_expired'},410);
    if(!row.user_id)return json({ok:true,pending:true},202);
-   const user=await env.DB.prepare('SELECT id,email,name,picture,role,agent_id,phone FROM users WHERE id=?').bind(row.user_id).first();
-   if(!user)return json({error:'pair invalid',code:'pair_invalid'},401);
+   await ensureAuthColumns(env);
+   const user=await env.DB.prepare('SELECT id,email,name,picture,role,agent_id,phone,disabled_at,google_sub,(password_hash IS NOT NULL) has_password FROM users WHERE id=?').bind(row.user_id).first();
+   if(!user||user.disabled_at)return json({error:'pair invalid',code:'pair_invalid'},401);
    await env.DB.prepare('UPDATE login_pairs SET used_at=CURRENT_TIMESTAMP WHERE id=? AND used_at IS NULL').bind(pair_id).run();
-   const token=newToken();const expires=new Date(Date.now()+SESSION_DAYS*864e5).toISOString();
-   await env.DB.prepare('INSERT INTO sessions (user_id,token_hash,expires_at) VALUES (?,?,?)').bind(user.id,await sha256(token),expires).run();
-   user.role=user.role==='pendente'?'cliente':user.role;
-   if(pair_id){try{await ensurePairTable(env);await env.DB.prepare('UPDATE login_pairs SET user_id=? WHERE id=? AND used_at IS NULL AND expires_at>?').bind(user.id,pair_id,new Date().toISOString()).run();}catch(e){}}
-   user.permissions=await loadPermissions(env,user);
-   return json({ok:true,user,session_token:token,expires_at:expires});
+   return json(await issueSession(env,user));
+ }
+ if(parts[0]==='auth'&&parts[1]==='password'&&req.method==='POST'){
+   await ensureAuthColumns(env);
+   const body=await req.json().catch(()=>({}));
+   const email=normalizeEmail(body.email);
+   const password=String(body.password||'');
+   if(!validEmail(email)||!password)return json({error:'E-mail ou senha incorretos. Confira e tente de novo.',code:'invalid_credentials'},401);
+   const user=await env.DB.prepare('SELECT id,email,name,picture,role,agent_id,phone,disabled_at,google_sub,password_hash,password_salt,password_iterations FROM users WHERE lower(email)=?').bind(email).first();
+   if(!user||!user.password_hash){
+     await pbkdf2(password,new Uint8Array(16),PASSWORD_ITERATIONS);
+     return json({error:'E-mail ou senha incorretos. Confira e tente de novo.',code:'invalid_credentials'},401);
+   }
+   if(!(await verifyPassword(password,user)))
+     return json({error:'E-mail ou senha incorretos. Confira e tente de novo.',code:'invalid_credentials'},401);
+   if(user.disabled_at)
+     return json({error:'Seu acesso foi desativado pelo administrador. Fale com ele para reativar.',code:'user_disabled'},403);
+   await env.DB.prepare('UPDATE users SET last_login_at=CURRENT_TIMESTAMP WHERE id=?').bind(user.id).run().catch(()=>{});
+   if(body.pair_id){try{await ensurePairTable(env);await env.DB.prepare('UPDATE login_pairs SET user_id=? WHERE id=? AND used_at IS NULL AND expires_at>?').bind(user.id,body.pair_id,new Date().toISOString()).run();}catch(e){}}
+   return json(await issueSession(env,user));
  }
  if(parts[0]==='auth'&&parts[1]==='google'&&req.method==='POST'){
    const {credential,pair_id}=await req.json().catch(()=>({}));
@@ -1608,13 +1794,24 @@ async function handle(req,env){
    if(!r.ok) return json({error:'invalid token'},401);
    const p=await r.json();
    if(p.aud!=='813195938308-5s37v5mplhd2cr8f1lpqf1rvkr6ot4to.apps.googleusercontent.com') return json({error:'wrong audience'},401);
-   await env.DB.prepare(`INSERT INTO users (google_sub,email,name,picture,role,last_login_at) VALUES (?,?,?,?,'cliente',CURRENT_TIMESTAMP) ON CONFLICT(google_sub) DO UPDATE SET email=excluded.email,name=excluded.name,picture=excluded.picture,last_login_at=CURRENT_TIMESTAMP`).bind(p.sub,p.email,p.name||null,p.picture||null).run();
-   const user=await env.DB.prepare(`SELECT id,email,name,picture,role,agent_id,phone FROM users WHERE google_sub=?`).bind(p.sub).first();
-   const token=newToken();const expires=new Date(Date.now()+SESSION_DAYS*864e5).toISOString();
-   await env.DB.prepare('INSERT INTO sessions (user_id,token_hash,expires_at) VALUES (?,?,?)').bind(user.id,await sha256(token),expires).run();
+   if(!(p.email_verified===true||p.email_verified==='true'))return json({error:'E-mail do Google ainda não verificado.',code:'email_unverified'},401);
+   await ensureAuthColumns(env);
+   const email=normalizeEmail(p.email);
+   // Mesmo e-mail verificado do cadastro por senha: vincula o Google a
+   // mesma pessoa, mantendo papel, permissoes e senha. Sem duplicar.
+   let user=await env.DB.prepare('SELECT id,email,name,picture,role,agent_id,phone,disabled_at,google_sub,(password_hash IS NOT NULL) has_password FROM users WHERE google_sub=?').bind(p.sub).first();
+   if(!user)user=await env.DB.prepare('SELECT id,email,name,picture,role,agent_id,phone,disabled_at,google_sub,(password_hash IS NOT NULL) has_password FROM users WHERE lower(email)=?').bind(email).first();
+   if(user){
+     if(user.disabled_at)return json({error:'Seu acesso foi desativado pelo administrador. Fale com ele para reativar.',code:'user_disabled'},403);
+     await env.DB.prepare('UPDATE users SET google_sub=?,email=?,name=COALESCE(name,?),picture=COALESCE(?,picture),last_login_at=CURRENT_TIMESTAMP WHERE id=?')
+       .bind(p.sub,email,p.name||null,p.picture||null,user.id).run();
+     user=await env.DB.prepare('SELECT id,email,name,picture,role,agent_id,phone,disabled_at,google_sub,(password_hash IS NOT NULL) has_password FROM users WHERE id=?').bind(user.id).first();
+   }else{
+     await env.DB.prepare(`INSERT INTO users (google_sub,email,name,picture,role,last_login_at) VALUES (?,?,?,?,'cliente',CURRENT_TIMESTAMP)`).bind(p.sub,email,p.name||null,p.picture||null).run();
+     user=await env.DB.prepare('SELECT id,email,name,picture,role,agent_id,phone,disabled_at,google_sub,(password_hash IS NOT NULL) has_password FROM users WHERE google_sub=?').bind(p.sub).first();
+   }
    if(pair_id){try{await ensurePairTable(env);await env.DB.prepare('UPDATE login_pairs SET user_id=? WHERE id=? AND used_at IS NULL AND expires_at>?').bind(user.id,pair_id,new Date().toISOString()).run();}catch(e){}}
-   user.permissions=await loadPermissions(env,user);
-   return json({ok:true,user,session_token:token,expires_at:expires});
+   return json(await issueSession(env,user));
  }
 
  if(parts[0]==='agents'&&parts[1]&&parts[2]==='photo'&&req.method==='GET'){
@@ -1684,12 +1881,413 @@ async function handle(req,env){
  return json({error:'method not allowed'},405);
 }
 
+// Caixa de mensagens e leads unificada: site Imobri e Facebook
+// Marketplace na mesma lista, sempre com o imovel ou o assunto na frente.
+// Administrador e Secretario veem e respondem todas as conversas, de
+// todos os imoveis cadastrados, sem filtro por corretor dono. Corretor
+// ve as dos proprios imoveis. Cliente, pendente e financeiro nao entram.
+// Resposta do Facebook fica pendente_envio para a ponte Muse enviar ao
+// Messenger e confirmar aqui. Nada confirma visita, preco ou negociacao
+// automaticamente: quem escreve e a pessoa da equipe.
+const MENSAGEM_STAGES=['novo','em_atendimento','visita_solicitada','encerrado'];
+let mensagensReady=false;
+async function ensureMensagens(env){
+  await ensureMarketplace(env);
+  if(mensagensReady)return;
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS conversations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    source TEXT NOT NULL, source_key TEXT NOT NULL UNIQUE, kind TEXT,
+    property_id INTEGER, agent_id INTEGER,
+    client_name TEXT, client_phone TEXT, client_email TEXT,
+    fb_id TEXT, fb_url TEXT,
+    stage TEXT NOT NULL DEFAULT 'novo', detail_json TEXT,
+    last_message_at TEXT, last_message_preview TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`).run();
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS messages (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    conversation_id INTEGER NOT NULL, direction TEXT NOT NULL,
+    body TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'recebida',
+    author_user_id INTEGER, author_name TEXT,
+    external_id TEXT UNIQUE, read_at TEXT, sent_at TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP)`).run();
+  for(const sql of [
+    'CREATE INDEX IF NOT EXISTS idx_conversations_property ON conversations(property_id)',
+    'CREATE INDEX IF NOT EXISTS idx_conversations_stage ON conversations(stage,last_message_at)',
+    'CREATE INDEX IF NOT EXISTS idx_messages_conversation ON messages(conversation_id,created_at,id)',
+    'CREATE INDEX IF NOT EXISTS idx_messages_status ON messages(status)']){
+    try{await env.DB.prepare(sql).run();}catch(e){}
+  }
+  mensagensReady=true;
+}
+function stageFromStatus(status){
+  const s=String(status||'').toLowerCase();
+  if(['solicitada','confirmada','remarcada','visita_agendada','visita_solicitada'].includes(s))return 'visita_solicitada';
+  if(['cancelada','cancelado','descartado','descartada','encerrado','encerrada','recusada'].includes(s))return 'encerrado';
+  if(['contatado','contatada','proposta_enviada','em_atendimento','captado','aceita','em análise','em analise'].includes(s))return 'em_atendimento';
+  return 'novo';
+}
+async function upsertConversation(env,data,messages){
+  await env.DB.prepare(`INSERT OR IGNORE INTO conversations
+    (source,source_key,kind,property_id,agent_id,client_name,client_phone,client_email,fb_id,fb_url,stage,detail_json)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`)
+    .bind(data.source,data.source_key,data.kind||null,data.property_id||null,data.agent_id||null,
+      data.client_name||null,data.client_phone||null,data.client_email||null,
+      data.fb_id||null,data.fb_url||null,data.stage||'novo',
+      data.detail?JSON.stringify(data.detail):null).run();
+  const conv=await env.DB.prepare('SELECT id FROM conversations WHERE source_key=?').bind(data.source_key).first();
+  if(!conv)return null;
+  await env.DB.prepare(`UPDATE conversations SET
+    property_id=COALESCE(property_id,?),agent_id=COALESCE(agent_id,?),
+    client_name=COALESCE(NULLIF(client_name,''),?),client_phone=COALESCE(NULLIF(client_phone,''),?),
+    client_email=COALESCE(NULLIF(client_email,''),?),fb_id=COALESCE(NULLIF(fb_id,''),?),
+    fb_url=COALESCE(NULLIF(fb_url,''),?),detail_json=COALESCE(?,detail_json),
+    updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+    .bind(data.property_id||null,data.agent_id||null,data.client_name||null,data.client_phone||null,
+      data.client_email||null,data.fb_id||null,data.fb_url||null,
+      data.detail?JSON.stringify(data.detail):null,conv.id).run();
+  for(const m of messages||[]){
+    await env.DB.prepare(`INSERT OR IGNORE INTO messages
+      (conversation_id,direction,body,status,author_user_id,author_name,external_id,created_at)
+      VALUES (?,?,?,?,?,?,?,COALESCE(?,CURRENT_TIMESTAMP))`)
+      .bind(conv.id,m.direction||'entrada',String(m.body||'').slice(0,4000),m.status||'recebida',
+        m.author_user_id||null,m.author_name||null,m.external_id||null,m.created_at||null).run();
+  }
+  await env.DB.prepare(`UPDATE conversations SET
+    last_message_at=(SELECT MAX(created_at) FROM messages WHERE conversation_id=?),
+    last_message_preview=(SELECT body FROM messages WHERE conversation_id=? ORDER BY created_at DESC,id DESC LIMIT 1),
+    updated_at=CURRENT_TIMESTAMP WHERE id=?`).bind(conv.id,conv.id,conv.id).run();
+  return conv.id;
+}
+const normKey=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+async function syncMensagens(env){
+  await ensureMensagens(env);
+  const rows=async(sql)=>{try{return (await env.DB.prepare(sql).all()).results;}catch(e){return[];}};
+  // Avaliacoes: pedido repetido da mesma pessoa, mesmo imovel e mesmo
+  // dia entra na mesma conversa, com cada registro real citado.
+  const valuations=await rows('SELECT * FROM property_valuations ORDER BY id ASC LIMIT 500');
+  const valGroups=new Map();
+  for(const v of valuations){
+    const key='valuation:'+[v.phone,String(v.created_at||'').slice(0,10),normKey(v.purpose),normKey(v.type),
+      normKey(v.city),normKey(v.district),v.area||'',v.beds??'',v.baths??'',v.parking??''].join(':');
+    if(!valGroups.has(key))valGroups.set(key,[]);
+    valGroups.get(key).push(v);
+  }
+  for(const [key,group] of valGroups){
+    const v=group[group.length-1];
+    const faixa=(v.estimate_low&&v.estimate_high)?(' Faixa estimada inicial: '+moneyBR(v.estimate_low)+' a '+moneyBR(v.estimate_high)+'.'):' Ainda sem faixa suficiente, aguarda analise do corretor.';
+    await upsertConversation(env,{
+      source:'site',source_key:key,kind:'avaliacao',agent_id:null,
+      client_name:v.name,client_phone:v.phone,stage:stageFromStatus(v.status),
+      detail:{kind:'avaliacao',records:group.map(x=>x.id),purpose:v.purpose,type:v.type,city:v.city,district:v.district,
+        area:v.area,beds:v.beds,baths:v.baths,parking:v.parking,padrao:v.padrao,estado:v.estado,
+        furnished:v.furnished,notes:v.notes||null,estimate_low:v.estimate_low,estimate_central:v.estimate_central,
+        estimate_high:v.estimate_high,confidence:v.confidence,status:v.status}
+    },group.map((x,i)=>({
+      external_id:'valuation:'+x.id,created_at:x.created_at,
+      body:(i===0?'Pediu avaliacao gratuita pelo site.':'Pedido repetido registrado no site, registro #'+x.id+', agrupado nesta conversa para nao duplicar o atendimento.')
+        +' Imovel avaliado: '+(x.type||'Imovel')+' para '+String(x.purpose||'').toLowerCase()+' em '+(x.district||'')+', '+(x.city||'')
+        +(x.area?' · '+x.area+' m2':'')+(x.beds!=null?' · '+x.beds+' quartos':'')+'.'+faixa
+        +(x.notes?' Observacoes: '+x.notes:'')
+    })));
+  }
+  // Proprietarios do anuncie gratis.
+  const ownerLeads=await rows('SELECT * FROM owner_leads ORDER BY id ASC LIMIT 500');
+  const ownerLeadIds=new Set(ownerLeads.map(o=>Number(o.lead_id)).filter(Boolean));
+  for(const o of ownerLeads){
+    await upsertConversation(env,{
+      source:'site',source_key:'owner_lead:'+o.id,kind:'proprietario',agent_id:o.agent_id||null,
+      client_name:o.name,client_phone:o.phone,stage:stageFromStatus(o.status),
+      detail:{kind:'proprietario',records:[o.id],purpose:o.purpose,type:o.property_type,city:o.city,district:o.district,
+        desired_price:o.desired_price,preferred_contact:o.preferred_contact,origin:o.origin,status:o.status}
+    },[{external_id:'owner_lead:'+o.id,created_at:o.created_at,
+      body:'Quer anunciar imovel pelo site, pagina anuncie gratis. Imovel do cliente: '+(o.property_type||'Imovel')
+        +' para '+String(o.purpose||'').toLowerCase()+' em '+(o.district||'')+', '+(o.city||'')
+        +(o.desired_price?' · preco pretendido '+moneyBR(o.desired_price):' · preco nao informado')
+        +(o.preferred_contact?' · melhor contato: '+o.preferred_contact:'')+'.'}]);
+  }
+  // Leads da ficha: visita, contato e proposta. O registro resumido do
+  // proprietario e do Marketplace nao duplica a conversa detalhada.
+  const leads=await rows('SELECT l.*,u.name user_name,u.email user_email,u.phone user_phone FROM leads l LEFT JOIN users u ON u.id=l.user_id ORDER BY l.id ASC LIMIT 500');
+  const leadIds=new Set(leads.map(l=>Number(l.id)));
+  for(const l of leads){
+    if(ownerLeadIds.has(Number(l.id)))continue;
+    if(l.channel==='facebook_marketplace')continue;
+    const visita=l.channel==='agendar_visita';
+    const proposta=l.channel==='proposta';
+    await upsertConversation(env,{
+      source:'site',source_key:'lead:'+l.id,kind:visita?'visita':(proposta?'proposta':'contato'),
+      property_id:l.property_id||null,agent_id:l.agent_id||null,
+      client_name:l.name||l.user_name||null,client_phone:l.phone||l.user_phone||null,
+      client_email:l.user_email||null,stage:stageFromStatus(l.status),
+      detail:{kind:visita?'visita':(proposta?'proposta':'contato'),records:[l.id],channel:l.channel,
+        origin:l.origin||null,preferred_when:l.preferred_when||null,status:l.status||null}
+    },[{external_id:'lead:'+l.id,created_at:l.created_at||null,
+      body:(visita?'Solicitou visita pelo site.':(proposta?'Enviou proposta pelo site.':'Lead de contato pelo site.'))
+        +(l.preferred_when?' Preferencia informada: '+l.preferred_when+'.':'')
+        +(l.origin?' Origem: '+l.origin+'.':'')}]);
+  }
+  // Visitas da area do cliente sem lead vinculado.
+  const visits=await rows('SELECT v.*,u.name user_name,u.email user_email FROM client_visits v LEFT JOIN users u ON u.id=v.user_id ORDER BY v.id ASC LIMIT 500');
+  for(const v of visits){
+    if(v.lead_id&&leadIds.has(Number(v.lead_id)))continue;
+    await upsertConversation(env,{
+      source:'site',source_key:'visit:'+v.id,kind:'visita',property_id:v.property_id||null,agent_id:v.agent_id||null,
+      client_name:v.name||v.user_name||null,client_phone:v.phone||null,client_email:v.user_email||null,
+      stage:stageFromStatus(v.status),
+      detail:{kind:'visita',records:[v.id],preferred_when:v.preferred_when||null,status:v.status||null}
+    },[{external_id:'visit:'+v.id,created_at:v.created_at||null,
+      body:'Solicitou visita pela area do cliente.'+(v.preferred_when?' Preferencia informada: '+v.preferred_when+'.':'')}]);
+  }
+  // Contato aberto pelo WhatsApp a partir da ficha.
+  const clientConvs=await rows('SELECT c.*,u.name user_name,u.email user_email,u.phone user_phone FROM client_conversations c LEFT JOIN users u ON u.id=c.user_id ORDER BY c.id ASC LIMIT 500');
+  for(const c of clientConvs){
+    await upsertConversation(env,{
+      source:'site',source_key:'client_conversation:'+c.id,kind:'contato',property_id:c.property_id||null,
+      agent_id:c.agent_id||null,client_name:c.user_name||null,client_phone:c.user_phone||null,
+      client_email:c.user_email||null,stage:'novo',
+      detail:{kind:'contato',records:[c.id],channel:c.channel||'whatsapp'}
+    },[{external_id:'client_conversation:'+c.id,created_at:c.created_at||null,
+      body:'Abriu contato pelo WhatsApp a partir do imovel no site.'}]);
+  }
+  // Facebook Marketplace: mesma conversa por thread quando a ponte
+  // informa a thread, senao uma conversa por mensagem registrada.
+  const fbLeads=await rows('SELECT ml.*,lst.fb_id listing_fb_id,lst.url listing_url FROM marketplace_leads ml LEFT JOIN marketplace_listings lst ON lst.property_id=ml.property_id ORDER BY ml.id ASC LIMIT 500');
+  const fbGroups=new Map();
+  for(const m of fbLeads){
+    const key=m.fb_thread_id?('fb_thread:'+m.fb_thread_id):('marketplace_lead:'+m.id);
+    if(!fbGroups.has(key))fbGroups.set(key,[]);
+    fbGroups.get(key).push(m);
+  }
+  for(const [key,group] of fbGroups){
+    const m=group[group.length-1];
+    await upsertConversation(env,{
+      source:'facebook',source_key:key,kind:'marketplace',property_id:m.property_id||null,
+      agent_id:m.agent_id||null,client_name:m.name||null,client_phone:m.phone||null,
+      fb_id:m.listing_fb_id||null,fb_url:m.listing_url||null,stage:'novo',
+      detail:{kind:'marketplace',records:group.map(x=>x.id),fb_thread_id:m.fb_thread_id||null}
+    },group.map(x=>({external_id:'marketplace_lead:'+x.id,created_at:x.created_at,
+      body:String(x.message||'Mensagem do Facebook Marketplace sem texto registrado.')})));
+  }
+}
+function mensagensScope(user){
+  // Secretario e administrador: todos os imoveis, sem filtro.
+  if(user.role==='administrador'||user.role==='secretaria')return {where:'',args:[]};
+  return {where:'WHERE (c.agent_id=? OR p.agent_id=?)',args:[user.agent_id,user.agent_id]};
+}
+async function fetchConversations(env,user){
+  const scope=mensagensScope(user);
+  const stmt=env.DB.prepare(`SELECT c.*,
+    p.title property_title,p.price property_price,p.purpose property_purpose,p.type property_type,
+    p.city property_city,p.district property_district,p.uf property_uf,p.status property_status,
+    p.agent_id property_agent_id,p.beds property_beds,p.baths property_baths,p.area property_area,
+    (SELECT url FROM property_photos ph WHERE ph.property_id=p.id ORDER BY ph.is_cover DESC,ph.sort,ph.id LIMIT 1) cover_photo,
+    a.name agent_name,a.creci agent_creci,
+    lst.fb_id listing_fb_id,lst.url listing_url,lst.status listing_status,
+    (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id AND m.direction='entrada' AND m.read_at IS NULL) unread_count,
+    (SELECT COUNT(*) FROM messages m WHERE m.conversation_id=c.id AND m.status='pendente_envio') pending_count
+    FROM conversations c
+    LEFT JOIN properties p ON p.id=c.property_id
+    LEFT JOIN agents a ON a.id=COALESCE(c.agent_id,p.agent_id)
+    LEFT JOIN marketplace_listings lst ON lst.property_id=c.property_id
+    ${scope.where}
+    ORDER BY COALESCE(c.last_message_at,c.created_at) DESC,c.id DESC LIMIT 300`);
+  const {results}=scope.args.length?await stmt.bind(...scope.args).all():await stmt.all();
+  return results.map(presentConversation);
+}
+function presentConversation(c){
+  let detail={};
+  try{detail=JSON.parse(c.detail_json||'{}');}catch(e){}
+  const property=c.property_id?{
+    id:c.property_id,title:c.property_title||('Imovel #'+c.property_id),price:c.property_price,
+    purpose:c.property_purpose,type:c.property_type,city:c.property_city,district:c.property_district,
+    uf:c.property_uf,status:c.property_status,beds:c.property_beds,baths:c.property_baths,area:c.property_area,
+    cover_photo:c.cover_photo||null,
+    url:c.property_title?SITE_ORIGIN+propertyPath({id:c.property_id,type:c.property_type,purpose:c.property_purpose,district:c.property_district,city:c.property_city,uf:c.property_uf}):null,
+    path:c.property_title?propertyPath({id:c.property_id,type:c.property_type,purpose:c.property_purpose,district:c.property_district,city:c.property_city,uf:c.property_uf}):null
+  }:null;
+  const fbId=c.fb_id||c.listing_fb_id||null;
+  const fbUrl=c.fb_url||c.listing_url||(fbId?'https://www.facebook.com/marketplace/item/'+fbId+'/':null);
+  const subject=property?null:{
+    title:detail.type?((detail.type)+' para '+String(detail.purpose||'').toLowerCase()):'Imovel do cliente',
+    price:detail.desired_price||detail.estimate_central||null,
+    estimate_low:detail.estimate_low||null,estimate_high:detail.estimate_high||null,
+    city:detail.city||null,district:detail.district||null,type:detail.type||null,purpose:detail.purpose||null,
+    area:detail.area||null,beds:detail.beds??null,baths:detail.baths??null,parking:detail.parking??null,
+    cover_photo:null,url:null
+  };
+  return {
+    id:c.id,source:c.source,source_key:c.source_key,kind:c.kind,stage:c.stage,
+    client:{name:c.client_name||'Cliente sem nome registrado',phone:c.client_phone||null,email:c.client_email||null},
+    agent_id:c.agent_id||c.property_agent_id||null,agent_name:c.agent_name||null,agent_creci:c.agent_creci||null,
+    property,subject,detail,fb_id:fbId,fb_url:fbUrl,listing_status:c.listing_status||null,
+    unread_count:Number(c.unread_count||0),pending_count:Number(c.pending_count||0),
+    last_message_at:c.last_message_at||c.created_at,last_message_preview:c.last_message_preview||'',
+    created_at:c.created_at,updated_at:c.updated_at
+  };
+}
+function canAccessConversation(user,conv){
+  if(user.role==='administrador'||user.role==='secretaria')return true;
+  if(user.role==='corretor')return Number(conv.agent_id)===Number(user.agent_id);
+  return false;
+}
+async function mensagensRoute(req,env,parts,user,url){
+  if(!['administrador','corretor','secretaria'].includes(user.role))
+    return json({error:'Mensagens e leads sao da equipe liberada. Cliente e financeiro nao acessam.',code:'forbidden'},403);
+  await syncMensagens(env);
+  if(req.method==='GET'&&!parts[1]){
+    let list=await fetchConversations(env,user);
+    const source=url.searchParams.get('source'),stage=url.searchParams.get('stage'),q=normKey(url.searchParams.get('q')||'');
+    if(source)list=list.filter(c=>c.source===source);
+    if(stage)list=list.filter(c=>c.stage===stage);
+    if(q)list=list.filter(c=>normKey([c.client.name,c.client.phone,c.property&&c.property.title,c.subject&&c.subject.title,c.last_message_preview].join(' ')).includes(q));
+    const unread=list.reduce((s,c)=>s+c.unread_count,0);
+    const pending=list.reduce((s,c)=>s+c.pending_count,0);
+    return json({conversations:list,badge:{unread,pending,total:unread+pending},
+      scope:user.role==='corretor'?'proprios_imoveis':'todos_os_imoveis'});
+  }
+  if(req.method==='GET'&&parts[1]==='badge'){
+    const list=await fetchConversations(env,user);
+    const unread=list.reduce((s,c)=>s+c.unread_count,0);
+    const pending=list.reduce((s,c)=>s+c.pending_count,0);
+    return json({unread,pending,total:unread+pending});
+  }
+  if(req.method==='GET'&&parts[1]==='pendentes'){
+    const scope=mensagensScope(user);
+    const stmt=env.DB.prepare(`SELECT m.*,c.source,c.client_name,c.client_phone,c.property_id,c.fb_id,c.fb_url,
+      p.title property_title,lst.fb_id listing_fb_id,lst.url listing_url
+      FROM messages m JOIN conversations c ON c.id=m.conversation_id
+      LEFT JOIN properties p ON p.id=c.property_id
+      LEFT JOIN marketplace_listings lst ON lst.property_id=c.property_id
+      WHERE m.status='pendente_envio' ${scope.where?'AND (c.agent_id=? OR p.agent_id=?)':''}
+      ORDER BY m.id ASC LIMIT 200`);
+    const {results}=scope.args.length?await stmt.bind(...scope.args).all():await stmt.all();
+    return json({pending:results.map(m=>({...m,fb_id:m.fb_id||m.listing_fb_id||null,
+      fb_url:m.fb_url||m.listing_url||((m.fb_id||m.listing_fb_id)?'https://www.facebook.com/marketplace/item/'+(m.fb_id||m.listing_fb_id)+'/':null)}))});
+  }
+  if(req.method==='POST'&&parts[1]==='facebook'){
+    const body=await req.json().catch(()=>({}));
+    const pid=Number(body.property_id);
+    const message=String(body.message||'').trim().slice(0,2000);
+    if(!pid||!message)return json({error:'Informe o imovel e o texto da mensagem do Marketplace.',code:'facebook_lead_invalid'},400);
+    const prop=await env.DB.prepare('SELECT id,agent_id FROM properties WHERE id=?').bind(pid).first();
+    if(!prop)return json({error:'Imovel nao encontrado.',code:'not_found'},404);
+    if(user.role==='corretor'&&Number(prop.agent_id)!==Number(user.agent_id))
+      return json({error:'Este imovel pertence a outro corretor.',code:'forbidden_owner'},403);
+    if(body.external_id){
+      const dup=await env.DB.prepare('SELECT id FROM marketplace_leads WHERE external_id=?').bind(String(body.external_id)).first().catch(()=>null);
+      if(dup)return json({ok:true,duplicate:true,lead_id:dup.id});
+    }
+    const r=await env.DB.prepare('INSERT INTO marketplace_leads(property_id,agent_id,name,message,fb_thread_id,external_id,phone) VALUES (?,?,?,?,?,?,?)')
+      .bind(pid,prop.agent_id,String(body.name||'').slice(0,120),message,
+        body.fb_thread_id?String(body.fb_thread_id).slice(0,160):null,
+        body.external_id?String(body.external_id).slice(0,200):null,
+        String(body.phone||'').replace(/\D/g,'').slice(0,15)||null).run();
+    await syncMensagens(env);
+    const key=body.fb_thread_id?('fb_thread:'+body.fb_thread_id):('marketplace_lead:'+r.meta.last_row_id);
+    const conv=await env.DB.prepare('SELECT id FROM conversations WHERE source_key=?').bind(key).first();
+    return json({ok:true,lead_id:r.meta.last_row_id,conversation_id:conv?conv.id:null},201);
+  }
+  if(req.method==='POST'&&parts[1]==='mensagem'&&parts[2]&&parts[3]==='confirmar-envio'){
+    if(user.role==='secretaria'&&!(user.permissions&&user.permissions.administracao_geral==='editar'))
+      return json({error:'Envio ao Messenger e confirmado pela ponte do administrador ou corretor dono.',code:'forbidden'},403);
+    const msg=await env.DB.prepare('SELECT m.*,c.agent_id FROM messages m JOIN conversations c ON c.id=m.conversation_id WHERE m.id=?').bind(Number(parts[2])).first();
+    if(!msg)return json({error:'Mensagem nao encontrada.',code:'not_found'},404);
+    if(user.role==='corretor'&&Number(msg.agent_id)!==Number(user.agent_id))
+      return json({error:'Esta conversa pertence a outro corretor.',code:'forbidden_owner'},403);
+    await env.DB.prepare("UPDATE messages SET status='enviada',sent_at=CURRENT_TIMESTAMP WHERE id=? AND status='pendente_envio'").bind(msg.id).run();
+    return json({ok:true,message_id:msg.id,status:'enviada'});
+  }
+  const id=Number(parts[1]);
+  if(!id)return json({error:'Conversa nao encontrada.',code:'not_found'},404);
+  const all=await fetchConversations(env,user);
+  const conv=all.find(c=>Number(c.id)===id);
+  if(!conv||!canAccessConversation(user,conv))
+    return json({error:'Conversa nao encontrada ou fora do seu acesso.',code:'not_found'},404);
+  if(req.method==='GET'&&!parts[2]){
+    const {results}=await env.DB.prepare('SELECT id,conversation_id,direction,body,status,author_user_id,author_name,read_at,sent_at,created_at FROM messages WHERE conversation_id=? ORDER BY created_at ASC,id ASC LIMIT 500').bind(id).all();
+    return json({conversation:conv,messages:results});
+  }
+  if(req.method==='POST'&&parts[2]==='read'){
+    await env.DB.prepare("UPDATE messages SET read_at=CURRENT_TIMESTAMP WHERE conversation_id=? AND direction='entrada' AND read_at IS NULL").bind(id).run();
+    return json({ok:true,conversation_id:id,unread_count:0});
+  }
+  if(req.method==='POST'&&parts[2]==='reply'){
+    const body=await req.json().catch(()=>({}));
+    const text=String(body.body||body.message||'').trim().slice(0,2000);
+    if(!text)return json({error:'Escreva a resposta antes de registrar.',code:'message_required'},400);
+    const status=conv.source==='facebook'?'pendente_envio':'registrada';
+    const r=await env.DB.prepare('INSERT INTO messages(conversation_id,direction,body,status,author_user_id,author_name,read_at) VALUES (?,?,?,?,?,?,CURRENT_TIMESTAMP)')
+      .bind(id,'saida',text,status,user.id,user.name||user.email).run();
+    await env.DB.prepare(`UPDATE conversations SET
+      stage=CASE WHEN stage='novo' THEN 'em_atendimento' ELSE stage END,
+      last_message_at=CURRENT_TIMESTAMP,last_message_preview=?,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+      .bind(text.slice(0,300),id).run();
+    const phone=String(conv.client.phone||'').replace(/\D/g,'');
+    const phoneIntl=phone?(phone.startsWith('55')?phone:'55'+phone):null;
+    return json({ok:true,message:{id:r.meta.last_row_id,conversation_id:id,direction:'saida',body:text,status,
+      author_name:user.name||user.email,created_at:new Date().toISOString()},
+      contact:{whatsapp_url:phoneIntl?('https://wa.me/'+phoneIntl+'?text='+encodeURIComponent(text)):null,
+        tel_url:phone?('tel:+'+phoneIntl):null},
+      note:conv.source==='facebook'
+        ?'Resposta registrada como pendente de envio. A ponte Muse envia ao Messenger e confirma aqui, nao e tempo real oficial do Facebook.'
+        :'Resposta registrada na conversa. Para falar com o cliente agora, use WhatsApp ou telefone quando houver.'},201);
+  }
+  if((req.method==='PUT'||req.method==='POST')&&parts[2]==='stage'){
+    const body=await req.json().catch(()=>({}));
+    if(!MENSAGEM_STAGES.includes(body.stage))return json({error:'Escolha novo, em atendimento, visita solicitada ou encerrado.',code:'stage_invalid'},400);
+    await env.DB.prepare('UPDATE conversations SET stage=?,updated_at=CURRENT_TIMESTAMP WHERE id=?').bind(body.stage,id).run();
+    return json({ok:true,conversation_id:id,stage:body.stage});
+  }
+  if(req.method==='DELETE'&&!parts[2]){
+    if(user.role==='secretaria'&&!(user.permissions&&user.permissions.excluir_registros==='editar'))
+      return json({error:'Secretário não exclui conversa. Encerre a conversa ou peça ao administrador.',code:'forbidden_secretario'},403);
+    await env.DB.prepare('DELETE FROM messages WHERE conversation_id=?').bind(id).run();
+    await env.DB.prepare('DELETE FROM conversations WHERE id=?').bind(id).run();
+    return json({ok:true,deleted:id});
+  }
+  return json({error:'not found'},404);
+}
+
 // Facebook Marketplace: fila aprovada pelo dono. Site nao chama conector;
 // Muse executa na conta conectada com cartao por anuncio e confirma aqui.
+// Anuncios reais ja publicados no Facebook Marketplace em 26/12/2026.
+// Seed idempotente: so completa o que falta, nunca sobrescreve id, link
+// ou estado ja gravados, e so vincula imovel que existe no portal.
+const MARKETPLACE_SEED=[
+ {property_id:4,fb_id:'1866074877772204',status:'ativo'},
+ {property_id:3,fb_id:'1221126840501747',status:'ativo'},
+ {property_id:2,fb_id:'1002602619311889',status:'ativo'},
+ {property_id:5,fb_id:'1736777321496780',status:'em_revisao'}
+];
+let marketplaceReady=false;
 async function ensureMarketplace(env){
+ if(marketplaceReady)return;
  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS marketplace_listings(property_id INTEGER PRIMARY KEY,agent_id INTEGER,fb_id TEXT,status TEXT DEFAULT 'nao_publicado',url TEXT,payload_hash TEXT,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`).run();
  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS marketplace_queue(id INTEGER PRIMARY KEY AUTOINCREMENT,property_id INTEGER,agent_id INTEGER,action TEXT,status TEXT DEFAULT 'pendente',payload TEXT,requested_by INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT)`).run();
  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS marketplace_leads(id INTEGER PRIMARY KEY AUTOINCREMENT,property_id INTEGER,agent_id INTEGER,name TEXT,message TEXT,channel TEXT DEFAULT 'facebook_marketplace',created_at TEXT DEFAULT CURRENT_TIMESTAMP)`).run();
+ for(const sql of [
+   'ALTER TABLE marketplace_leads ADD COLUMN fb_thread_id TEXT',
+   'ALTER TABLE marketplace_leads ADD COLUMN external_id TEXT',
+   'ALTER TABLE marketplace_leads ADD COLUMN phone TEXT']){
+   try{await env.DB.prepare(sql).run();}catch(e){/* coluna ja existe */}
+ }
+ try{await env.DB.prepare('CREATE UNIQUE INDEX IF NOT EXISTS idx_marketplace_leads_external ON marketplace_leads(external_id)').run();}catch(e){}
+ for(const seed of MARKETPLACE_SEED){
+   try{
+     await env.DB.prepare(`INSERT INTO marketplace_listings(property_id,agent_id,fb_id,status,url,updated_at)
+       SELECT p.id,p.agent_id,?,?,?,CURRENT_TIMESTAMP FROM properties p WHERE p.id=?
+       ON CONFLICT(property_id) DO UPDATE SET
+         agent_id=COALESCE(marketplace_listings.agent_id,excluded.agent_id),
+         fb_id=COALESCE(NULLIF(marketplace_listings.fb_id,''),excluded.fb_id),
+         url=COALESCE(NULLIF(marketplace_listings.url,''),excluded.url),
+         status=CASE WHEN marketplace_listings.status IS NULL OR marketplace_listings.status IN ('nao_publicado','rascunho','')
+           THEN excluded.status ELSE marketplace_listings.status END,
+         updated_at=CURRENT_TIMESTAMP`)
+       .bind(seed.fb_id,seed.status,'https://www.facebook.com/marketplace/item/'+seed.fb_id+'/',seed.property_id).run();
+   }catch(e){/* imovel ainda nao existe neste banco */}
+ }
+ marketplaceReady=true;
 }
 async function marketplaceRoute(req,env,parts,user){
  await ensureMarketplace(env);
@@ -1717,7 +2315,7 @@ async function marketplaceRoute(req,env,parts,user){
  }
  if(parts[2]==='confirm'&&req.method==='POST'){
   // So dono ou administrador confirma publicacao executada e aprovada.
-  if(user.role==='secretaria')return json({error:'Secretario prepara. Corretor dono aprova e confirma.',code:'forbidden'},403);
+  if(user.role==='secretaria'&&!(user.permissions&&user.permissions.administracao_geral==='editar'))return json({error:'Secretario prepara. Corretor dono aprova e confirma.',code:'forbidden'},403);
   const status=['rascunho','em_revisao','ativo','vendido','alugado','removido','pausado','erro'].includes(body.status)?body.status:'em_revisao';
   await env.DB.prepare(`INSERT INTO marketplace_listings(property_id,agent_id,fb_id,status,url,updated_at) VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)
    ON CONFLICT(property_id) DO UPDATE SET fb_id=excluded.fb_id,status=excluded.status,url=excluded.url,updated_at=CURRENT_TIMESTAMP`)
@@ -1726,11 +2324,21 @@ async function marketplaceRoute(req,env,parts,user){
   return json({ok:true,status});
  }
  if(parts[2]==='lead'&&req.method==='POST'){
-  // Mensagem do Marketplace vira lead ligado ao imovel, sem negociar pelo portal.
-  const r=await env.DB.prepare('INSERT INTO marketplace_leads(property_id,agent_id,name,message) VALUES (?,?,?,?)')
-   .bind(pid,prop.agent_id,String(body.name||'').slice(0,120),String(body.message||'').slice(0,2000)).run();
-  try{await env.DB.prepare('INSERT INTO leads(property_id,agent_id,channel) VALUES (?,?,?)').bind(pid,prop.agent_id,'facebook_marketplace').run();}catch(e){}
-  return json({ok:true,lead_id:r.meta.last_row_id});
+  // Mensagem do Marketplace vira conversa na caixa unificada, ligada ao
+  // imovel, sem negociar pelo portal e sem duplicar pela ponte.
+  if(body.external_id){
+    const dup=await env.DB.prepare('SELECT id FROM marketplace_leads WHERE external_id=?').bind(String(body.external_id)).first().catch(()=>null);
+    if(dup)return json({ok:true,duplicate:true,lead_id:dup.id});
+  }
+  const r=await env.DB.prepare('INSERT INTO marketplace_leads(property_id,agent_id,name,message,fb_thread_id,external_id,phone) VALUES (?,?,?,?,?,?,?)')
+   .bind(pid,prop.agent_id,String(body.name||'').slice(0,120),String(body.message||'').slice(0,2000),
+     body.fb_thread_id?String(body.fb_thread_id).slice(0,160):null,
+     body.external_id?String(body.external_id).slice(0,200):null,
+     String(body.phone||'').replace(/\D/g,'').slice(0,15)||null).run();
+  await syncMensagens(env);
+  const key=body.fb_thread_id?('fb_thread:'+body.fb_thread_id):('marketplace_lead:'+r.meta.last_row_id);
+  const conv=await env.DB.prepare('SELECT id FROM conversations WHERE source_key=?').bind(key).first();
+  return json({ok:true,lead_id:r.meta.last_row_id,conversation_id:conv?conv.id:null},201);
  }
  return json({error:'not found'},404);
 }
@@ -1754,15 +2362,16 @@ export default { async fetch(req,env){
  if(parts[0]==='client'&&user.role!=='administrador')return json({error:'Área do cliente é para quem busca imóvel.',code:'forbidden'},403);
  if(parts[0]==='client')return clientRoute(req,env,parts,user,url);
  if(!ROLES.includes(user.role))return json({error:'Acesso aguardando liberacao do administrador.',code:'pending_role'},403);
- if(parts[0]==='contracts'&&(parts[2]==='cancel'||req.method==='DELETE')&&!['administrador','corretor'].includes(user.role))
+ if(parts[0]==='contracts'&&(parts[2]==='cancel'||req.method==='DELETE')&&!['administrador','corretor'].includes(user.role)&&!(user.role==='secretaria'&&user.permissions.excluir_registros==='editar'))
    return json({error:'Seu papel nao permite cancelar ou excluir contrato.',code:'forbidden'},403);
- if(user.role==='secretaria'&&secretarioBlocked(req.method,parts))
-   return json({error:'Secretario nao exclui registros nem acessa planos, cobranca, configuracoes ou usuarios.',code:'forbidden_secretario'},403);
- if((parts[0]==='admin'||parts[0]==='users')&&user.role!=='administrador'&&!(user.role==='secretaria'&&!secretarioBlocked(req.method,parts)))
+ if(user.role==='secretaria'&&secretarioBlocked(req.method,parts,user.permissions))
+   return json({error:'Secretário não exclui registros nem acessa financeiro, configurações ou usuários, salvo permissão marcada pelo administrador. Usuários e senhas são só do administrador geral.',code:'forbidden_secretario'},403);
+ if((parts[0]==='admin'||parts[0]==='users')&&user.role!=='administrador'&&!(user.role==='secretaria'&&!secretarioBlocked(req.method,parts,user.permissions)))
    return json({error:'Somente o administrador gerencia usuarios e papeis.',code:'forbidden_admin'},403);
- const operacionalSecretario=user.role==='secretaria'&&parts[0]==='admin'&&((parts[1]==='client-activity'&&req.method==='GET'&&user.permissions.vitrine_imoveis!=='sem_acesso')||(parts[1]==='proposals'&&parts[2]&&req.method==='PUT'&&user.permissions.vitrine_imoveis==='editar')||(['valuations','comparables'].includes(parts[1])&&user.permissions.avaliacoes!=='sem_acesso'&&(req.method==='GET'||user.permissions.avaliacoes==='editar')));
+ const operacionalSecretario=user.role==='secretaria'&&parts[0]==='admin'&&((parts[1]==='client-activity'&&req.method==='GET'&&user.permissions.vitrine_imoveis!=='sem_acesso')||(parts[1]==='proposals'&&parts[2]&&req.method==='PUT'&&user.permissions.vitrine_imoveis==='editar')||(['valuations','comparables'].includes(parts[1])&&user.permissions.avaliacoes!=='sem_acesso'&&(req.method==='GET'||user.permissions.avaliacoes==='editar'||(req.method==='DELETE'&&user.permissions.excluir_registros==='editar'))));
  if(!operacionalSecretario&&!moduleAllowed(user.permissions,req.method,parts))return json({error:'Voce nao tem acesso a este modulo ou a esta acao.',code:'forbidden_module'},403);
  if(parts[0]==='owner-leads'&&req.method==='GET'&&!parts[1]){const res=await ownerLeadsList(env,user);await audit(env,user,req.method,parts,200);return res;}
+ if(parts[0]==='mensagens'){const r=await mensagensRoute(req,env,parts,user,url);if(req.method!=='GET')await audit(env,user,req.method,parts,r.status);return r;}
  if(parts[0]==='marketplace'){const r=await marketplaceRoute(req,env,parts,user);if(req.method!=='GET')await audit(env,user,req.method,parts,r.status);return r;}
  if(parts[0]==='admin')return adminRoute(req,env,parts,user);
  if(parts[0]==='me'){
@@ -1770,7 +2379,7 @@ export default { async fetch(req,env){
    if(req.method!=='GET')await audit(env,user,req.method,parts,res.status);
    return res;
  }
- if(parts[0]==='agents'&&req.method!=='GET'&&user.role!=='administrador')
+ if(parts[0]==='agents'&&req.method!=='GET'&&user.role!=='administrador'&&!(user.role==='secretaria'&&user.permissions.administracao_geral==='editar'))
    return json({error:'Perfil de corretor se edita em Meu perfil. Você não edita o perfil de outro corretor.',code:'forbidden'},403);
  if(parts[0]==='properties'&&((!parts[1]&&req.method==='POST')||(parts[1]&&req.method==='PUT'))){
    const body=await req.clone().json().catch(()=>({}));
