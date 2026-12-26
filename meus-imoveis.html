@@ -89,6 +89,7 @@ function acoesHtml(p){
  h+='<a class="principal" href="cadastro.html?id='+p.id+'">Editar</a>';
  h+='<button type="button" data-clonar="'+p.id+'">Clonar anúncio</button>';
  h+='<button type="button" data-infografico="'+p.id+'">Gerar infográfico</button>';
+ h+='<button type="button" data-marketplace="'+p.id+'">Facebook Marketplace · '+ImobriMarketplace.estadoLabel(p.marketplace&&p.marketplace.status)+'</button>';
  if(p.status==='Disponível')h+='<button type="button" data-status="Pausado" data-id="'+p.id+'">Pausar</button>';
  if(p.status==='Pausado')h+='<button type="button" data-status="Disponível" data-id="'+p.id+'">Reativar</button>';
  if(p.status==='Rascunho')h+='<button type="button" class="principal" data-status="Disponível" data-id="'+p.id+'">Publicar rascunho</button>';
@@ -130,6 +131,7 @@ function render(){
   +acoesHtml(p)+'</article>').join('')+'</div>';
  box.querySelectorAll('[data-abrir]').forEach(b=>b.addEventListener('click',()=>abrirGaleria(Number(b.dataset.abrir))));
  box.querySelectorAll('[data-infografico]').forEach(b=>b.addEventListener('click',()=>{const p=imoveis.find(x=>Number(x.id)===Number(b.dataset.infografico));if(p)ImobriInfografico.abrir(p);}));
+ box.querySelectorAll('[data-marketplace]').forEach(b=>b.addEventListener('click',()=>{const p=imoveis.find(x=>Number(x.id)===Number(b.dataset.marketplace));if(p)ImobriMarketplace.abrir(p,eu);}));
  box.querySelectorAll('[data-clonar]').forEach(b=>b.addEventListener('click',()=>clonar(Number(b.dataset.clonar),b)));
  box.querySelectorAll('[data-status]').forEach(b=>b.addEventListener('click',()=>mudarStatus(Number(b.dataset.id),b.dataset.status,b)));
  box.querySelectorAll('[data-excluir]').forEach(b=>b.addEventListener('click',()=>excluir(Number(b.dataset.excluir),b)));
@@ -313,4 +315,4 @@ async function abrirGaleria(id,manterAberta){
 ['busca','filtroFinalidade','filtroStatus','filtroTipo','filtroCidade','filtroBairro'].forEach(id=>document.getElementById(id).addEventListener('input',render));
 document.getElementById('filtroCorretor').addEventListener('change',carregar);
 (async()=>{await carregarCorretores();await carregar();})();
-</script><script src="menu-mobile.js"></script><script src="infografico.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>
+</script><script src="menu-mobile.js"></script><script src="infografico.js"></script><script src="marketplace.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>

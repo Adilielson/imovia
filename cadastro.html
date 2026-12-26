@@ -187,7 +187,7 @@ label.invalid .err{display:block}
 <p id="status" role="status"></p></div>
 </aside>
 </div></form>
-</div></main>
+</div><button type="button" id="btnMarketplace">Facebook Marketplace</button></main>
 <script>
 const API='https://imovia-api.adilielson.workers.dev';
 const form=document.getElementById('form');
@@ -509,4 +509,4 @@ async function loadEdit(){
 }
 if(editId){const ib=document.getElementById('infoBtn');ib.hidden=false;ib.onclick=async()=>{ib.disabled=true;try{const r=await ImoviaAuth.fetch('/properties/'+editId);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Não foi possível carregar o imóvel.');ImobriInfografico.abrir(d.property||d);}catch(err){document.getElementById('status').textContent=err.message;}ib.disabled=false;};}
 loadContext().then(async()=>{if(!(await loadEdit()))await restoreDraft();update();});
-</script><script src="menu-mobile.js"></script><script src="infografico.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>
+</script><script src="menu-mobile.js"></script><script src="infografico.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script><script src="marketplace.js"></script><script>document.getElementById('btnMarketplace')?.addEventListener('click',async()=>{const id=new URLSearchParams(location.search).get('id');if(!id){alert('Salve o imóvel primeiro.');return;}const r=await ImoviaAuth.fetch('/me/properties');const d=await r.json();const p=(d.properties||[]).find(x=>Number(x.id)===Number(id));if(p)ImobriMarketplace.abrir(p,ImoviaAuth.user());else alert('Imóvel não encontrado na sua carteira.');});</script></body></html>
