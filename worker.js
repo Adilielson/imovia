@@ -50,7 +50,7 @@ function moduleFor(parts,method){
   if(['invoices','transfers','contract-charges'].includes(p))return 'financeiro';
   if(['contracts','inspections','inspection-photos'].includes(p))return 'alugueis_contratos';
   if(['owners','tenants'].includes(p))return 'alugueis_contratos';
-  if(p==='leads'||p==='owner-leads')return 'vitrine_imoveis';
+  if(p==='leads'||p==='owner-leads'||p==='marketplace')return 'vitrine_imoveis';
   if(p==='me')return 'cadastro_imovel';
   if(p==='properties')return method==='GET'?'vitrine_imoveis':'cadastro_imovel';
   if(p==='photos')return 'cadastro_imovel';
@@ -245,6 +245,8 @@ async function meRoute(req,env,parts,user,url){
       (SELECT '/agents/'||a.id||'/photo?v='||COALESCE(strftime('%s',ap.updated_at),'0') FROM agent_photos ap WHERE ap.agent_id=a.id) agent_photo_url
       FROM properties p JOIN agents a ON a.id=p.agent_id ${where} ORDER BY p.id DESC`);
     const {results}=args.length?await stmt.bind(...args).all():await stmt.all();
+    await ensureMarketplace(env);
+    for(const p of results){p.marketplace=await env.DB.prepare('SELECT property_id,agent_id,fb_id,status,url,updated_at FROM marketplace_listings WHERE property_id=?').bind(p.id).first().catch(()=>null);}
     return json({properties:results});
   }
   if(parts[1]!=='profile')return json({error:'not found'},404);
@@ -1681,6 +1683,58 @@ async function handle(req,env){
  if(req.method==='DELETE'&&id){await env.DB.prepare(`DELETE FROM ${table} WHERE id=?`).bind(id).run();return json({ok:true});}
  return json({error:'method not allowed'},405);
 }
+
+// Facebook Marketplace: fila aprovada pelo dono. Site nao chama conector;
+// Muse executa na conta conectada com cartao por anuncio e confirma aqui.
+async function ensureMarketplace(env){
+ await env.DB.prepare(`CREATE TABLE IF NOT EXISTS marketplace_listings(property_id INTEGER PRIMARY KEY,agent_id INTEGER,fb_id TEXT,status TEXT DEFAULT 'nao_publicado',url TEXT,payload_hash TEXT,updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`).run();
+ await env.DB.prepare(`CREATE TABLE IF NOT EXISTS marketplace_queue(id INTEGER PRIMARY KEY AUTOINCREMENT,property_id INTEGER,agent_id INTEGER,action TEXT,status TEXT DEFAULT 'pendente',payload TEXT,requested_by INTEGER,created_at TEXT DEFAULT CURRENT_TIMESTAMP,updated_at TEXT)`).run();
+ await env.DB.prepare(`CREATE TABLE IF NOT EXISTS marketplace_leads(id INTEGER PRIMARY KEY AUTOINCREMENT,property_id INTEGER,agent_id INTEGER,name TEXT,message TEXT,channel TEXT DEFAULT 'facebook_marketplace',created_at TEXT DEFAULT CURRENT_TIMESTAMP)`).run();
+}
+async function marketplaceRoute(req,env,parts,user){
+ await ensureMarketplace(env);
+ if(!['administrador','corretor','secretaria'].includes(user.role))return json({error:'Cliente nao acessa Marketplace do painel.',code:'forbidden'},403);
+ if(req.method==='GET'&&!parts[1]){
+  const q=user.role==='corretor'?'WHERE agent_id=?':'';
+  const st=env.DB.prepare(`SELECT * FROM marketplace_queue ${q} ORDER BY id DESC LIMIT 100`);
+  const queue=(user.role==='corretor'?await st.bind(user.agent_id).all():await st.all()).results;
+  const listings=(await env.DB.prepare('SELECT * FROM marketplace_listings').all()).results;
+  return json({queue,listings});
+ }
+ const pid=Number(parts[1]); if(!pid)return json({error:'Imovel nao encontrado.'},404);
+ const prop=await env.DB.prepare('SELECT * FROM properties WHERE id=?').bind(pid).first();
+ if(!prop)return json({error:'Imovel nao encontrado.'},404);
+ if(user.role==='corretor'&&Number(prop.agent_id)!==Number(user.agent_id))return json({error:'Este anuncio pertence a outro corretor.',code:'forbidden_owner'},403);
+ const body=await req.json().catch(()=>({}));
+ if(parts[2]==='queue'&&req.method==='POST'){
+  const action=['publicar','atualizar','remover','marcar_vendido','marcar_alugado'].includes(body.action)?body.action:'publicar';
+  const pend=await env.DB.prepare("SELECT id FROM marketplace_queue WHERE property_id=? AND status='pendente'").bind(pid).first();
+  if(pend)return json({ok:true,duplicado:true,queue_id:pend.id});
+  const r=await env.DB.prepare('INSERT INTO marketplace_queue(property_id,agent_id,action,payload,requested_by) VALUES (?,?,?,?,?)')
+   .bind(pid,prop.agent_id,action,JSON.stringify(body.package||{}).slice(0,20000),user.id).run();
+  await env.DB.prepare("INSERT INTO marketplace_listings(property_id,agent_id,status) VALUES (?,?, 'rascunho') ON CONFLICT(property_id) DO NOTHING").bind(pid,prop.agent_id).run();
+  return json({ok:true,queue_id:r.meta.last_row_id,status:'pendente'});
+ }
+ if(parts[2]==='confirm'&&req.method==='POST'){
+  // So dono ou administrador confirma publicacao executada e aprovada.
+  if(user.role==='secretaria')return json({error:'Secretario prepara. Corretor dono aprova e confirma.',code:'forbidden'},403);
+  const status=['rascunho','em_revisao','ativo','vendido','alugado','removido','pausado','erro'].includes(body.status)?body.status:'em_revisao';
+  await env.DB.prepare(`INSERT INTO marketplace_listings(property_id,agent_id,fb_id,status,url,updated_at) VALUES (?,?,?,?,?,CURRENT_TIMESTAMP)
+   ON CONFLICT(property_id) DO UPDATE SET fb_id=excluded.fb_id,status=excluded.status,url=excluded.url,updated_at=CURRENT_TIMESTAMP`)
+   .bind(pid,prop.agent_id,body.fb_id||null,status,body.url||null).run();
+  await env.DB.prepare("UPDATE marketplace_queue SET status='concluida',updated_at=CURRENT_TIMESTAMP WHERE property_id=? AND status='pendente'").bind(pid).run();
+  return json({ok:true,status});
+ }
+ if(parts[2]==='lead'&&req.method==='POST'){
+  // Mensagem do Marketplace vira lead ligado ao imovel, sem negociar pelo portal.
+  const r=await env.DB.prepare('INSERT INTO marketplace_leads(property_id,agent_id,name,message) VALUES (?,?,?,?)')
+   .bind(pid,prop.agent_id,String(body.name||'').slice(0,120),String(body.message||'').slice(0,2000)).run();
+  try{await env.DB.prepare('INSERT INTO leads(property_id,agent_id,channel) VALUES (?,?,?)').bind(pid,prop.agent_id,'facebook_marketplace').run();}catch(e){}
+  return json({ok:true,lead_id:r.meta.last_row_id});
+ }
+ return json({error:'not found'},404);
+}
+
 export default { async fetch(req,env){
  const url=new URL(req.url), parts=url.pathname.split('/').filter(Boolean);
  if(isPublic(req.method,parts))return handle(req,env);
@@ -1709,6 +1763,7 @@ export default { async fetch(req,env){
  const operacionalSecretario=user.role==='secretaria'&&parts[0]==='admin'&&((parts[1]==='client-activity'&&req.method==='GET'&&user.permissions.vitrine_imoveis!=='sem_acesso')||(parts[1]==='proposals'&&parts[2]&&req.method==='PUT'&&user.permissions.vitrine_imoveis==='editar')||(['valuations','comparables'].includes(parts[1])&&user.permissions.avaliacoes!=='sem_acesso'&&(req.method==='GET'||user.permissions.avaliacoes==='editar')));
  if(!operacionalSecretario&&!moduleAllowed(user.permissions,req.method,parts))return json({error:'Voce nao tem acesso a este modulo ou a esta acao.',code:'forbidden_module'},403);
  if(parts[0]==='owner-leads'&&req.method==='GET'&&!parts[1]){const res=await ownerLeadsList(env,user);await audit(env,user,req.method,parts,200);return res;}
+ if(parts[0]==='marketplace'){const r=await marketplaceRoute(req,env,parts,user);if(req.method!=='GET')await audit(env,user,req.method,parts,r.status);return r;}
  if(parts[0]==='admin')return adminRoute(req,env,parts,user);
  if(parts[0]==='me'){
    const res=await meRoute(req,env,parts,user,url);
