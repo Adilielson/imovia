@@ -1901,3 +1901,24 @@ body.home .heroOverlay #heroTitle{font-size:clamp(36px,5.2vw,64px)!important}
 
 /* ---------- v67 · vídeo leve rodando de verdade ---------- */
 body.home .heroVideo{will-change:transform;transform:translateZ(0)}
+
+/* ---------- v68 · hero maior na primeira dobra, busca logo abaixo ----------
+   Vídeo 1280 por 720 leve, hero ocupa mais a tela e categorias com
+   busca sobem sobre a borda inferior do vídeo, sem vão vazio. */
+body.home .heroStage{height:clamp(360px,66vh,680px);min-height:0}
+body.home .heroOverlay{padding-bottom:84px!important}
+body.home .heroSound{bottom:72px}
+body.home .heroInner{position:relative;z-index:3;margin-top:-52px;padding-top:0!important}
+body.home .olxHome{background:#fff;border:1px solid #dde6df;border-radius:20px;
+  box-shadow:0 14px 34px #00382b26;padding:6px 16px 2px!important;margin-top:0!important}
+body.home .heroInner .vozHost{margin-top:12px!important}
+@media(max-height:620px){
+  body.home .heroStage{height:clamp(340px,66vh,680px)}
+  body.home .heroOverlay #heroTitle{font-size:52px!important}
+}
+@media(max-width:900px){
+  body.home .heroStage{height:clamp(380px,60vh,560px);min-height:0}
+  body.home .heroOverlay{padding-bottom:76px!important}
+  body.home .heroSound{bottom:64px}
+  body.home .heroInner{margin-top:-44px}
+}

@@ -1,4 +1,4 @@
-/* Imobri hero v67: vídeo leve em loop, autoplay mudo reforçado,
+/* Imobri hero v68: vídeo leve em loop, autoplay mudo reforçado,
    capa imediata, botão para ouvir, pausa fora da tela e busca
    sempre abaixo do vídeo. Sem esconder o vídeo por animações
    reduzidas do sistema, a pedido do Adilielson. */
