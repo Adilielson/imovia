@@ -104,11 +104,11 @@ details{margin-top:4px}summary{font-weight:900;color:#005540;cursor:pointer;min-
 
 <section class="card" aria-label="Meus horários disponíveis">
 <h2>Meus horários disponíveis</h2>
-<p class="ajuda">Informe os dias e horários em que você pode receber visita. A IA só propõe visita dentro dessas janelas e nunca em cima de visita já marcada. Bloqueie o horário em que não puder.</p>
+<p class="ajuda">Seus dias e horários para receber visita. A IA só propõe dentro deles.</p>
 <form id="formJanela">
 <div class="dupla">
 <label>Dia<input id="jDia" type="date" required></label>
-<label>Tipo<select id="jTipo"><option value="janela">Posso receber visita</option><option value="bloqueio">Bloquear horário</option></select></label>
+<label>Tipo<select id="jTipo"><option value="janela">Posso receber</option><option value="bloqueio">Bloquear</option></select></label>
 </div>
 <div class="dupla">
 <label>Das<input id="jInicio" type="time" required></label>
@@ -121,7 +121,7 @@ details{margin-top:4px}summary{font-weight:900;color:#005540;cursor:pointer;min-
 
 <section class="card" aria-label="Agenda Google">
 <h2>Agenda Google</h2>
-<p class="ajuda" id="googleAjuda">Visita confirmada ganha o botão Adicionar à agenda, que abre sua Agenda Google já preenchida. Com a conta conectada ao Muse, a sincronização passa a ser automática, sem duplicar.</p>
+<p class="ajuda" id="googleAjuda">Visita confirmada entra na sua Agenda Google, sem duplicar.</p>
 </section>
 </main>
 <script src="visitas.js"></script><script src="menu-mobile.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script>
