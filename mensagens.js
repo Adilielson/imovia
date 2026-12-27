@@ -49,7 +49,7 @@
       (naoLidas ? ' · ' + naoLidas + ' não lidas' : '') +
       (pendentes ? ' · ' + pendentes + ' pendentes' : '');
     if (!conversas.length) {
-      lista.innerHTML = '<p class="vazio">Nenhuma conversa neste filtro ainda.<br>Leads do site, avaliações, proprietários e mensagens do Marketplace aparecem aqui quando chegarem.</p>';
+      lista.innerHTML = '<p class="vazio">Nenhuma conversa aqui ainda.</p>';
       return;
     }
     lista.innerHTML = conversas.map(function (c) {
@@ -62,8 +62,6 @@
         + (a.purpose === 'Locação' && a.price ? '/mês' : '') + (lugar ? ' · ' + esc(lugar) : '') + '</div>'
         + '<div class="prev">' + esc(c.last_message_preview || '') + '</div>'
         + '<div class="selos"><span class="selo' + (c.source === 'facebook' ? ' fb' : '') + '">' + esc(origemRotulo(c)) + '</span>'
-        + '<span class="selo">' + esc(TIPOS[c.kind] || c.kind || 'Lead') + '</span>'
-        + '<span class="selo">' + esc(ESTAGIOS[c.stage] || c.stage) + '</span>'
         + (c.unread_count ? '<span class="selo nova">' + c.unread_count + ' não lida' + (c.unread_count > 1 ? 's' : '') + '</span>' : '')
         + (c.pending_count ? '<span class="selo pendente">' + c.pending_count + ' pendente de envio</span>' : '')
         + '<span class="selo">' + esc(dataHora(c.last_message_at)) + '</span></div></span></button>';
@@ -124,15 +122,15 @@
       + (mensagensAtuais.length ? mensagensAtuais.map(function (m) {
           return '<div class="bolha ' + esc(m.direction) + '">' + esc(m.body)
             + '<small>' + esc(statusMensagem(m)) + '</small></div>';
-        }).join('') : '<p class="vazio">Sem mensagens registradas nesta conversa ainda.</p>')
+        }).join('') : '<p class="vazio">Sem mensagens ainda.</p>')
       + '</div>'
       + '<form class="responder" id="responderForm">'
       + (c.source === 'facebook'
-          ? '<div class="aviso alerta">Facebook Marketplace: a resposta fica registrada como <strong>pendente de envio</strong> e a ponte Muse envia ao Messenger e confirma aqui. Não é tempo real oficial do Facebook.</div>'
-          : '<div class="aviso info">Site Imobri: a resposta fica registrada na conversa. Para falar agora com o cliente, use WhatsApp ou telefone quando houver.</div>')
-      + '<label>Responder como equipe<textarea id="resposta" maxlength="2000" placeholder="Escreva a resposta. Visita, preço e negociação só com confirmação da equipe, nada automático."></textarea></label>'
+          ? '<div class="aviso alerta">Facebook: a resposta fica <strong>pendente de envio</strong> até a ponte confirmar.</div>'
+          : '')
+      + '<label>Responder<textarea id="resposta" maxlength="2000" placeholder="Escreva a resposta"></textarea></label>'
       + '<div class="acoes" style="margin:0"><button class="btn" type="submit" id="enviarResposta">'
-      + (c.source === 'facebook' ? 'Registrar e deixar pendente de envio' : 'Registrar resposta') + '</button>'
+      + (c.source === 'facebook' ? 'Enviar' : 'Responder') + '</button>'
       + '<label style="min-width:190px">Estágio<select id="estagio">'
       + Object.keys(ESTAGIOS).map(function (s) {
           return '<option value="' + s + '"' + (c.stage === s ? ' selected' : '') + '>' + ESTAGIOS[s] + '</option>';
@@ -192,7 +190,7 @@
       }).catch(function (e) {
         aviso(e.message || 'Não foi possível registrar a resposta.', 'alerta');
         btn.disabled = false;
-        btn.textContent = c.source === 'facebook' ? 'Registrar e deixar pendente de envio' : 'Registrar resposta';
+        btn.textContent = c.source === 'facebook' ? 'Enviar' : 'Responder';
       });
     });
     var area = document.getElementById('mensagens');

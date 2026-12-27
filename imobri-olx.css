@@ -392,7 +392,7 @@ body.interna .footer{background:none;border:0;color:var(--olx-muted)}
   .publicCard .agent,.publicCard .specs{display:none}
   .publicCard .whats{font-size:13px;min-height:44px;padding:10px 6px}
   .benefitGrid,.popularGrid,.trustGrid{grid-template-columns:1fr;gap:12px}
-  .bento{grid-template-columns:1fr 1fr;grid-auto-rows:190px;gap:12px}
+  .bentoSection .bento{grid-template-columns:1fr 1fr;grid-auto-rows:190px;gap:12px}
   .bentoTall{grid-row:auto}
   .bentoWide{grid-column:span 2}
   .bentoGlass{left:10px;right:10px;bottom:10px;padding:12px 14px}
@@ -584,4 +584,33 @@ img{max-width:100%}
   .publicCard .cardbody{padding:12px!important}
   .heading .primary{width:auto}
   main,.wrap{max-width:100%}
+}
+/* Mensagens no celular: uma coluna só, lista enxuta, pouco texto.
+   Duas colunas é só para exposição de imóveis. */
+@media(max-width:900px){
+  .wrap .bento{grid-template-columns:1fr!important;grid-auto-rows:auto!important;width:100%}
+  .colunaLista,.colunaConversa{width:100%;min-width:0}
+  .hero{padding:18px 20px!important;border-radius:22px!important}
+  .hero h1{font-size:26px!important;margin:2px 0 0!important}
+  .hero .eyebrow{display:none}
+  .topoLista{padding:14px 16px 0}
+  .filtros{padding:12px 16px 14px;gap:8px}
+  .filtros .linha{grid-template-columns:1fr 1fr}
+  .filtros label{font-size:12px}
+  .filtros input,.filtros select{min-height:44px;padding:10px 12px;border-radius:14px;min-width:0}
+  #atualizar{min-height:44px;padding:10px 16px;justify-self:start}
+  .conv{grid-template-columns:52px minmax(0,1fr);gap:10px;padding:12px 16px}
+  .conv .capa{width:52px;height:52px;border-radius:14px;font-size:18px}
+  .conv h3{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .conv .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .conv .prev{-webkit-line-clamp:1;margin-top:3px}
+  .conv .selos{margin-top:5px}
+  .cabecalho{grid-template-columns:64px minmax(0,1fr);gap:12px}
+  .cabecalho .capa{width:64px;height:64px;border-radius:16px;font-size:24px}
+  .cabecalho h2{font-size:18px}
+  .preco{font-size:18px}
+  .mensagens{padding:14px;gap:10px}
+  .bolha{padding:11px 14px;border-radius:18px}
+  .responder{padding:14px}
+  .vazio{padding:24px 18px}
 }

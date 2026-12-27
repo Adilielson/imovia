@@ -7,7 +7,6 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="forms.css"><link rel="stylesheet" href="imobri-ui.css">
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800;900&display=swap');
 *{box-sizing:border-box}body{font-family:Manrope,system-ui,sans-serif;background:linear-gradient(160deg,#eef7f1,#e2f0e7 55%,#f4f8f2);color:#12352a}
 .wrap{max-width:1240px;margin:auto;padding:22px 16px 90px}
 .hero{background:linear-gradient(135deg,#003d2e,#005540);color:#fff;border-radius:30px;padding:30px;box-shadow:0 22px 50px rgba(0,60,45,.25)}
@@ -76,26 +75,26 @@ textarea{min-height:92px;resize:vertical}
 <nav id="nav" aria-label="Navegação principal"></nav>
 <div class="account"><a href="mensagens.html" data-module="mensagens" aria-current="page" style="font-weight:800;color:#005540;text-decoration:none;margin-right:10px">Mensagens</a><a href="meus-imoveis.html" data-module="cadastro_imovel" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Meus imóveis</a><a href="avaliacoes.html" data-module="avaliacoes" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Avaliações</a><a href="/painel" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Painel</a><a href="usuarios.html" data-module="usuarios" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Usuários</a><button id="profile" class="avatar" type="button" aria-label="Minha conta">Conta</button></div></div></header>
 <main class="wrap">
-<section class="hero"><span class="eyebrow">Imobri · Painel</span><h1>Mensagens e leads</h1>
+<section class="hero"><span class="eyebrow">Imobri · Painel</span><h1>Mensagens</h1>
 </section>
 <div id="msg" aria-live="polite" style="margin-top:14px"></div>
 <div class="bento">
 <section class="card colunaLista" aria-label="Lista de conversas">
   <div class="topoLista"><h2>Conversas</h2><span class="contagem" id="contagem">carregando</span></div>
   <div class="filtros">
-    <label>Buscar<input id="busca" type="search" placeholder="Cliente, imóvel ou mensagem"></label>
+    <label>Buscar<input id="busca" type="search" placeholder="Buscar conversa"></label>
     <div class="linha">
       <label>Origem<select id="filtroOrigem"><option value="">Todas</option><option value="site">Site Imobri</option><option value="facebook">Facebook Marketplace</option></select></label>
       <label>Estágio<select id="filtroEstagio"><option value="">Todos</option><option value="novo">Novo</option><option value="em_atendimento">Em atendimento</option><option value="visita_solicitada">Visita solicitada</option><option value="encerrado">Encerrado</option></select></label>
     </div>
-    <button class="btn claro" type="button" id="atualizar">Atualizar conversas</button>
+    <button class="btn claro" type="button" id="atualizar">Atualizar</button>
   </div>
-  <div class="lista" id="lista"><p class="vazio">Carregando conversas reais…</p></div>
+  <div class="lista" id="lista"><p class="vazio">Carregando…</p></div>
 </section>
 <section class="card colunaConversa" aria-label="Conversa aberta" id="conversaBox">
-  <div class="vazio"><h2>Escolha uma conversa</h2><p>O imóvel, o anúncio de origem e o histórico aparecem aqui, com o cabeçalho fixo no topo.</p></div>
+  <div class="vazio"><h2>Escolha uma conversa</h2></div>
 </section>
 </div>
 </main>
-<script src="mensagens.js"></script><script src="menu-mobile.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script>
+<script src="mensagens.js" defer></script><script src="menu-mobile.js" defer></script><script src="painel-glass.js" defer></script><script src="pwa.js" defer></script><script src="voltar.js" defer></script>
 <script src="imobri-olx.js" defer></script></body></html>
