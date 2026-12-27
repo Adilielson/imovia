@@ -6,7 +6,7 @@
   'use strict';
   var pagina = (location.pathname.split('/').pop() || 'index.html').toLowerCase();
   if (!pagina) pagina = 'index.html';
-  var PAGINAS_PUBLICAS = ['index.html', 'portal.html', 'imovel.html', 'avaliar.html',
+  var PAGINAS_PUBLICAS = ['index.html', 'portal.html', 'imovel.html',
     'anuncie-gratis.html', 'cliente.html', 'login.html'];
   var ehPublica = PAGINAS_PUBLICAS.indexOf(pagina) >= 0 ||
     location.pathname.indexOf('/imoveis/') === 0 ||
@@ -76,7 +76,6 @@
       '<button type="button" class="olxChip" data-olx-purpose="" aria-pressed="true">Tudo</button>' +
       '<button type="button" class="olxChip" data-olx-purpose="Venda" aria-pressed="false">Comprar</button>' +
       '<button type="button" class="olxChip" data-olx-purpose="Locação" aria-pressed="false">Alugar</button>' +
-      '<a class="olxChip" href="avaliar.html" style="text-decoration:none;display:inline-flex;align-items:center">Avaliar grátis</a>' +
       '</div>' +
       '<div class="olxCats">' +
       '<button type="button" class="olxCat" data-olx-cat-purpose="Locação">' + ICONES.chave + '<span>Aluguel</span></button>' +

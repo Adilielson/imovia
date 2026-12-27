@@ -23,7 +23,7 @@
   /* Trava de lugar: dock e menu do painel, nao do portal. Mesmo que este
      arquivo seja incluido por engano numa pagina publica, ele nao monta. */
   var PAGINAS_DO_PAINEL = ['painel.html', 'meus-imoveis.html', 'cadastro.html',
-    'alugueis.html', 'avaliacoes.html', 'usuarios.html', 'perfil.html', 'mensagens.html', 'visitas.html'];
+    'alugueis.html', 'usuarios.html', 'perfil.html', 'mensagens.html', 'visitas.html'];
   if (PAGINAS_DO_PAINEL.indexOf(pagina) < 0) return;
   var hash = (location.hash || '').replace('#', '');
 
@@ -31,7 +31,7 @@
     if (chave === 'inicio') return pagina === 'painel.html' && hash !== 'cadastros';
     if (chave === 'imoveis') return pagina === 'meus-imoveis.html';
     if (chave === 'novo') return pagina === 'cadastro.html';
-    if (chave === 'avaliacoes') return pagina === 'avaliacoes.html';
+    if (chave === 'visitas') return pagina === 'visitas.html';
     if (chave === 'mensagens') return pagina === 'mensagens.html' || pagina === 'visitas.html';
     if (chave === 'mais') return ['alugueis.html', 'usuarios.html', 'perfil.html'].indexOf(pagina) >= 0 || (pagina === 'painel.html' && hash === 'cadastros');
     return false;
@@ -41,7 +41,7 @@
     inicio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-5h5v5"/></svg>',
     imoveis: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9 21v-6h6v6"/><path d="M8 7h2M14 7h2M8 11h2M14 11h2"/></svg>',
     novo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
-    avaliacoes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8.5 11h5M11 8.5v5"/></svg>',
+    visitas: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
     mensagens: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 10.5h7M8.5 13.5h4"/></svg>',
     mais: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>'
   };
@@ -60,7 +60,7 @@
     '.painelGlass .iconeInicio{background:linear-gradient(150deg,#00916e,#005540)}',
     '.painelGlass .iconeImoveis{background:linear-gradient(150deg,#0d8a73,#04604e)}',
     '.painelGlass .iconeNovo{background:linear-gradient(150deg,#c2ec2e,#A3D600);color:#003d2e}',
-    '.painelGlass .iconeAvaliacoes{background:linear-gradient(150deg,#17a398,#08706d)}',
+    '.painelGlass .iconeVisitas{background:linear-gradient(150deg,#17a398,#08706d)}',
     '.painelGlass .iconeMensagens{background:linear-gradient(150deg,#12805c,#003d2e)}',
     '.painelGlass .iconeMais{background:linear-gradient(150deg,#4a7a6b,#24473c)}',
     '.painelGlass .rotulo{max-width:64px;white-space:nowrap;text-shadow:0 1px 0 rgba(255,255,255,.65)}',
@@ -86,7 +86,7 @@
   document.head.appendChild(style);
 
   function iconeApp(chave) {
-    var classe = { inicio: 'iconeInicio', imoveis: 'iconeImoveis', novo: 'iconeNovo', avaliacoes: 'iconeAvaliacoes', mensagens: 'iconeMensagens', mais: 'iconeMais' }[chave];
+    var classe = { inicio: 'iconeInicio', imoveis: 'iconeImoveis', novo: 'iconeNovo', visitas: 'iconeVisitas', mensagens: 'iconeMensagens', mais: 'iconeMais' }[chave];
     return '<span class="appIcone ' + classe + '">' + icones[chave] +
       '<span class="seloContagem" data-selo="' + chave + '" hidden></span></span>';
   }
@@ -105,7 +105,7 @@
     '<a href="cadastro.html" class="destaque' + (ativo('novo') ? ' ativo' : '') + '"' + (ativo('novo') ? ' aria-current="page"' : '') + ' aria-label="Novo imóvel">' +
       iconeApp('novo') + '<span class="rotulo">Novo</span><span class="ponto" aria-hidden="true"></span></a>');
   if (pode('mensagens')) itens.push(item('mensagens', 'mensagens.html', 'Mensagens'));
-  if (pode('avaliacoes')) itens.push(item('avaliacoes', 'avaliacoes.html', 'Avaliações'));
+  if (pode('mensagens')) itens.push(item('visitas', 'visitas.html', 'Visitas'));
   itens.push('<button type="button" id="painelGlassMais"' + (ativo('mais') ? ' class="ativo"' : '') + ' aria-haspopup="true" aria-expanded="false">' +
       iconeApp('mais') + '<span class="rotulo">Mais</span><span class="ponto" aria-hidden="true"></span></button>');
   nav.innerHTML = itens.join('');
@@ -183,14 +183,6 @@
       }).then(function (d) {
         if (!d) return;
         mostrarSelo('mensagens', Number(d.total || 0), 'mensagens não lidas ou pendentes de envio');
-      }).catch(function () { /* sem dado, sem selo */ });
-    }
-    if (auth.can && auth.can('avaliacoes')) {
-      auth.fetch('/admin/valuations').then(function (r) {
-        return r.ok ? r.json() : null;
-      }).then(function (d) {
-        if (!d) return;
-        mostrarSelo('avaliacoes', contar(d.valuations, function (v) { return v && v.status === 'novo'; }), 'avaliações novas aguardando contato');
       }).catch(function () { /* sem dado, sem selo */ });
     }
     if (ehAdmin) {
