@@ -1877,3 +1877,26 @@ body.home .heroSound:hover{background:#005540d9}
   body.home .heroVideo{display:none}
   body.home .heroStage{background:#005540 url("assets/hero-poster.jpg") center/cover no-repeat}
 }
+
+/* ---------- v66 · hero mais baixa, busca na primeira tela ----------
+   Causa vista no Chrome dele em 1366 por 551: a hero tinha altura
+   mínima de 460px, maior que os 72vh da tela curta, e empurrava
+   categorias e busca para baixo da dobra com vão vazio embaixo.
+   Agora a altura acompanha a tela: em 551 de altura a hero fica
+   com cerca de 264px, topo 56 mais hero mais categorias mais a
+   pílula de voz fecham dentro da primeira tela, sem rolar.
+   Slogan segue grande, só encolhe em tela baixa para não cortar. */
+body.home .heroStage{height:clamp(260px,48vh,540px);min-height:0}
+body.home .heroOverlay{padding-bottom:28px!important}
+body.home .heroOverlay #heroTitle{font-size:clamp(36px,5.2vw,64px)!important}
+@media(max-height:620px){
+  body.home .heroOverlay{padding-bottom:20px!important}
+  body.home .heroKicker{margin-bottom:6px}
+  body.home .heroOverlay #heroTitle{font-size:44px!important}
+  body.home .heroSloganSub{margin-top:10px;font-size:15px}
+  body.home .heroInner{padding-top:16px!important}
+}
+@media(max-width:900px){
+  body.home .heroStage{height:clamp(300px,46vh,460px);min-height:0}
+  body.home .heroOverlay{padding-bottom:64px!important}
+}
