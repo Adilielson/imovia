@@ -1543,3 +1543,24 @@ main{padding-bottom:120px}
   background:var(--brand,#005540);color:#fff;font-weight:800}
 .purposeToggle:not(:has(button[aria-pressed="true"])) button{
   background:#e3f2e9;color:var(--brand,#005540);font-weight:800}
+
+/* ---------- v58 · barras da home no mesmo eixo e toggle legível ----------
+   Causa real do desalinhamento: a cápsula de filtros herdava
+   max-width:980px da regra antiga da .searchCapsule e margin:0 da v56,
+   então ficava com 980 encostada à esquerda dentro do formulário de
+   1040, enquanto a barra Fale ou digite ocupava os 1040 inteiros.
+   O 1040 declarado valia para os contêineres, não para a cápsula.
+   Título ficava à esquerda porque .heroInner virou text-align:left. */
+.heroInner #heroTitle,.heroInner .vozHost,.heroInner #searchForm{
+  width:100%!important;max-width:1040px!important;
+  margin-left:auto!important;margin-right:auto!important;box-sizing:border-box}
+.heroInner #heroTitle{text-align:center!important}
+.heroInner .vozPill,.heroInner .searchCapsule{
+  width:100%!important;max-width:none!important;margin-left:0!important;
+  margin-right:0!important;box-sizing:border-box}
+/* Comprar e Alugar: sem escolha, os dois neutros, sem preenchimento.
+   Escolhido, só ele verde escuro igual aos chips. */
+.purposeToggle button{background:transparent!important;
+  color:var(--olx-muted,#5b6b62)!important;font-weight:700}
+.purposeToggle button[aria-pressed="true"]{
+  background:var(--brand,#005540)!important;color:#fff!important;font-weight:800}
