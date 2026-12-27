@@ -2,7 +2,7 @@
  const data={cities:[],districts:[],properties:[]};
  const $=s=>document.querySelector(s);
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const money=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+ const money=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{maximumFractionDigits:0});
  const city=id=>data.cities.find(c=>c.id===id), district=id=>data.districts.find(d=>d.id===id);
  let listings=[];
  let carregou=false;

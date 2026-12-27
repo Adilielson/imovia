@@ -73,6 +73,7 @@
     bloco.setAttribute('aria-label', 'Atalhos de busca');
     bloco.innerHTML =
       '<div class="olxCats" role="group" aria-label="Categorias de imóveis">' +
+      '<button type="button" class="olxCat" data-olx-cat-type="" aria-pressed="true">' + ICONES.inicio + '<span>Todos</span></button>' +
       '<button type="button" class="olxCat" data-olx-cat-type="Casa" aria-pressed="false">' + ICONES.casa + '<span>Casas</span></button>' +
       '<button type="button" class="olxCat" data-olx-cat-type="Apartamento" aria-pressed="false">' + ICONES.predio + '<span>Apartamentos</span></button>' +
       '<button type="button" class="olxCat" data-olx-cat-type="Kitnet" aria-pressed="false">' + ICONES.kitnet + '<span>Kitnets</span></button>' +
@@ -83,19 +84,6 @@
     if (heroInner && vozHost) heroInner.insertBefore(bloco, vozHost);
     else if (heroInner) heroInner.insertBefore(bloco, form);
     else hero.insertAdjacentElement('afterend', bloco);
-    var faixas = document.createElement('section');
-    faixas.className = 'wrap olxFaixasSecao';
-    faixas.setAttribute('aria-label', 'Aluguel por faixa de preço');
-    faixas.innerHTML =
-      '<div class="secaoCabeca"><h2 class="olxSecao">Aluguel que cabe no bolso</h2>' +
-      '<button type="button" class="verTodos" data-olx-ver-todos>Ver todos</button></div>' +
-      '<div class="olxFaixas">' +
-      [1000, 2000, 3000, 4000].map(function (v) {
-        return '<button type="button" class="olxFaixa" data-olx-max="' + v + '"><small>Até</small><strong>R$ ' +
-          v.toLocaleString('pt-BR') + '</strong></button>';
-      }).join('') + '</div>';
-    hero.insertAdjacentElement('afterend', faixas);
-
     function aplicar() {
       form.dispatchEvent(new Event('change', { bubbles: true }));
       var alvo = document.getElementById('imoveis');
@@ -135,21 +123,15 @@
         marcarCats(); aplicar();
       });
     });
-    faixas.querySelectorAll('[data-olx-max]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        if (form.elements.purpose) form.elements.purpose.value = 'Locação';
-        if (form.elements.maxPrice) form.elements.maxPrice.value = b.dataset.olxMax;
-        marcarChips(); aplicar();
-      });
-    });
     form.addEventListener('change', function () { marcarChips(); marcarCats(); });
     document.addEventListener('click', function () { setTimeout(marcarCats, 0); });
-    var vt = faixas.querySelector('[data-olx-ver-todos]');
-    if (vt) vt.addEventListener('click', function () {
-      var alvo = document.getElementById('verTodos');
-      if (alvo) alvo.click();
-      var sec = document.getElementById('imoveis');
-      if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+    /* Um Buscar só na home: o do cartão de filtros. Se houver frase na
+       barra de voz, o mesmo Buscar dispara a busca por voz também. */
+    form.addEventListener('submit', function () {
+      var vozForm = document.querySelector('.vozPill');
+      var vozInput = vozForm ? vozForm.querySelector('.vozInput') : null;
+      if (vozForm && vozInput && vozInput.value.trim())
+        vozForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
     });
     marcarCats();
   }

@@ -274,7 +274,8 @@
       '<span class="vozSpark">' + SPARK + '</span>' +
       '<input class="vozInput" type="text" placeholder="Fale ou digite o que você procura" aria-label="Fale ou digite o que você procura" autocomplete="off">' +
       '<button class="vozMic" type="button" aria-label="Buscar por voz">' + MIC + '</button>' +
-      '<button class="vozGo" type="submit">Buscar</button></form>';
+      (document.body && document.body.classList.contains('home') ? '' :
+        '<button class="vozGo" type="submit">Buscar</button>') + '</form>';
   }
   function build() {
     if (document.querySelector('.vozPill')) return;

@@ -1695,3 +1695,55 @@ body.home .publicCard .whats{min-height:44px;margin:8px 0 0;border-radius:8px;fo
   body.home .searchCapsule{grid-template-columns:minmax(0,1fr);gap:8px;padding:16px}
   body.home .searchBtn{grid-column:auto}
 }
+
+/* ---------- v60 · correções da home vistas no Chrome ----------
+   Título visível, um Buscar só, categorias agrupadas com ativo,
+   grade sem cartão órfão, preço com espaço e topo enxuto.
+   Seção Aluguel que cabe no bolso removida no imobri-olx.js. */
+/* Topo enxuto e em fluxo: não fixa ocupando altura, menu perto da
+   logo e Anunciar na margem direita, sem vão enorme. */
+body.home .top{position:static!important;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.home .top .bar{height:56px;gap:24px}
+body.home .top .bar nav{margin-left:0;flex:1;align-items:center;gap:2px;flex-wrap:nowrap}
+body.home .top .bar nav a{padding:8px 10px;white-space:nowrap}
+body.home .top .bar nav .navCta{margin-left:auto;padding:8px 18px}
+/* Título principal visível, à esquerda no container, sem corte:
+   cor escura explícita e nada de regra antiga escondendo. */
+body.home main{padding-top:0!important}
+body.home .hero{overflow:visible!important;min-height:0!important}
+body.home .heroInner{padding-top:24px!important}
+body.home .heroInner #heroTitle{
+  display:block!important;visibility:visible!important;opacity:1!important;
+  transform:none!important;position:static!important;height:auto!important;
+  overflow:visible!important;color:#14261f!important;background:none!important;
+  margin:0!important;padding:0!important;text-align:left!important}
+/* Categorias agrupadas à esquerda, respiro regular, ativo com
+   sublinhado lima visível. Todos é o ativo sem filtro de tipo. */
+body.home .olxCats{display:flex!important;justify-content:flex-start;gap:8px;flex-wrap:wrap}
+body.home .olxCat{
+  flex:0 0 auto;min-width:112px;min-height:60px;padding:8px 16px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+body.home .olxCat[aria-pressed="true"]{
+  border-bottom:3px solid #a3d600!important;color:#005540!important;font-weight:800}
+/* Um Buscar só: o do cartão de filtros. A pílula de voz na home
+   não tem botão Buscar, só microfone, em busca-voz.js. */
+body.home .vozGo{display:none!important}
+/* Grade sem órfão: 5 colunas no computador, os 5 reais numa fileira */
+body.home .publicCards{grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 16px}
+body.home .publicCard .price{letter-spacing:0!important}
+@media(max-width:1180px){
+  body.home .top .bar nav a:nth-child(3),
+  body.home .top .bar nav a:nth-child(4),
+  body.home .top .bar nav a:nth-child(5){display:none!important}
+}
+@media(max-width:1024px){
+  body.home .publicCards{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:900px){
+  body.home .top .bar{height:56px}
+  body.home .heroInner{padding-top:16px!important}
+  body.home .olxCats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  body.home .olxCats::-webkit-scrollbar{display:none}
+  body.home .olxCat{min-width:88px;min-height:56px;padding:8px}
+  body.home .publicCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 8px}
+}
