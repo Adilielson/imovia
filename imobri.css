@@ -1747,3 +1747,36 @@ body.home .publicCard .price{letter-spacing:0!important}
   body.home .olxCat{min-width:88px;min-height:56px;padding:8px}
   body.home .publicCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 8px}
 }
+
+/* ---------- v61 · correções da home vistas no Chrome em 1366 ----------
+   Causa do órfão: regras antigas .publicCards com !important
+   (3 colunas acima de 901, 4 acima de 1280) venciam a regra de
+   5 colunas da v60, que não tinha !important. Em 1366 valiam
+   4 colunas e o quinto imóvel caía sozinho. */
+/* Grade: 5 reais numa fileira em 1366, sem buraco */
+body.home .publicCards{grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:24px 16px!important}
+@media(max-width:1024px){
+  body.home .publicCards{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:900px){
+  body.home .publicCards{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:16px 8px!important}
+}
+/* Topo distribuído no container: logo, menu centrado no espaço
+   livre e Anunciar na margem direita, sem faixa vazia larga */
+body.home .top .bar{justify-content:space-between;gap:24px}
+body.home .top .bar nav{margin-left:auto;margin-right:auto;flex:0 1 auto;justify-content:center;gap:2px}
+body.home .top .bar nav .navCta{margin-left:16px}
+@media(max-width:900px){
+  body.home .top .bar nav{margin-left:auto;margin-right:0}
+}
+/* Um Buscar só: o da barra de voz, ao lado do microfone.
+   Cartão de filtros sem botão, 4 campos em colunas regulares. */
+body.home .vozGo{display:inline-flex!important;align-items:center;min-height:44px}
+body.home .searchCapsule{grid-template-columns:repeat(4,minmax(0,1fr))}
+body.home .searchBtn{display:none!important}
+@media(max-width:1024px){
+  body.home .searchCapsule{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  body.home .searchCapsule{grid-template-columns:minmax(0,1fr)}
+}

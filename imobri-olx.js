@@ -125,13 +125,12 @@
     });
     form.addEventListener('change', function () { marcarChips(); marcarCats(); });
     document.addEventListener('click', function () { setTimeout(marcarCats, 0); });
-    /* Um Buscar só na home: o do cartão de filtros. Se houver frase na
-       barra de voz, o mesmo Buscar dispara a busca por voz também. */
-    form.addEventListener('submit', function () {
-      var vozForm = document.querySelector('.vozPill');
-      var vozInput = vozForm ? vozForm.querySelector('.vozInput') : null;
-      if (vozForm && vozInput && vozInput.value.trim())
-        vozForm.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    /* Um Buscar só na home: o da barra de voz, ao lado do microfone.
+       Ele aplica os filtros do cartão também; os filtros já aplicam
+       na mudança. O cartão de filtros não tem botão Buscar. */
+    document.addEventListener('submit', function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains('vozPill'))
+        form.dispatchEvent(new Event('change', { bubbles: true }));
     });
     marcarCats();
   }
