@@ -25,6 +25,16 @@
     return isNaN(d) ? String(v) : d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
   }
   function assunto(c) { return c.property || c.subject || {}; }
+  function etiquetaHtml(c) {
+    var f = c.followup || {};
+    var etiqueta = c.etiqueta || f.etiqueta || '';
+    if (!etiqueta) return '';
+    var etapa = Number(f.etapa || 0);
+    var texto = etiqueta + (etapa >= 2 ? ' · etapa ' + etapa : '');
+    var titulo = f.proximo_envio_at && !f.motivo_parada
+      ? 'Próximo follow-up: ' + dataHora(f.proximo_envio_at) : 'Follow-up: ' + etiqueta;
+    return '<span class="selo followup" title="' + esc(titulo) + '">' + esc(texto) + '</span>';
+  }
   function capaHtml(c, grande) {
     var a = assunto(c);
     if (a.cover_photo) {
@@ -64,6 +74,7 @@
         + '<div class="selos"><span class="selo' + (c.source === 'facebook' ? ' fb' : '') + '">' + esc(origemRotulo(c)) + '</span>'
         + (c.unread_count ? '<span class="selo nova">' + c.unread_count + ' não lida' + (c.unread_count > 1 ? 's' : '') + '</span>' : '')
         + (c.pending_count ? '<span class="selo pendente">' + c.pending_count + ' pendente de envio</span>' : '')
+        + etiquetaHtml(c)
         + '<span class="selo">' + esc(dataHora(c.last_message_at)) + '</span></div></span></button>';
     }).join('');
     lista.querySelectorAll('[data-conv]').forEach(function (btn) {
@@ -104,7 +115,8 @@
       + '<div><button type="button" class="btn claro voltarLista" id="voltarLista">‹ Conversas</button>'
       + '<div class="selos"><span class="selo' + (c.source === 'facebook' ? ' fb' : '') + '">' + esc(origemRotulo(c)) + '</span>'
       + '<span class="selo">' + esc(TIPOS[c.kind] || c.kind || 'Lead') + '</span>'
-      + (c.listing_status ? '<span class="selo">Anúncio: ' + esc(c.listing_status) + '</span>' : '') + '</div>'
+      + (c.listing_status ? '<span class="selo">Anúncio: ' + esc(c.listing_status) + '</span>' : '')
+      + etiquetaHtml(c) + '</div>'
       + '<h2>' + esc(a.title || 'Imóvel do cliente') + '</h2>'
       + '<div class="preco">' + esc(dinheiro(a.price)) + (a.purpose === 'Locação' && a.price ? '<span style="font-size:15px">/mês</span>' : '') + '</div>'
       + faixa
