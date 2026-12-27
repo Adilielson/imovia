@@ -5,6 +5,8 @@
   'use strict';
   var API = 'https://imovia-api.adilielson.workers.dev';
   var conversas = [];
+  var limiteLista = 30;
+  try { conversas = JSON.parse(sessionStorage.getItem('imobri_conversas_cache') || '[]'); } catch (e) { conversas = []; }
   var atual = null;
   var mensagensAtuais = [];
   var ESTAGIOS = { novo: 'Novo', em_atendimento: 'Em atendimento', visita_solicitada: 'Visita solicitada', encerrado: 'Encerrado' };
@@ -62,7 +64,7 @@
       lista.innerHTML = '<p class="vazio">Nenhuma conversa aqui ainda.</p>';
       return;
     }
-    lista.innerHTML = conversas.map(function (c) {
+    lista.innerHTML = conversas.slice(0, limiteLista).map(function (c) {
       var a = assunto(c);
       var lugar = [a.district, a.city].filter(Boolean).join(', ');
       return '<button type="button" class="conv' + (atual && atual.id === c.id ? ' ativa' : '') + '" data-conv="' + c.id + '">'
@@ -76,7 +78,9 @@
         + (c.pending_count ? '<span class="selo pendente">' + c.pending_count + ' pendente de envio</span>' : '')
         + etiquetaHtml(c)
         + '<span class="selo">' + esc(dataHora(c.last_message_at)) + '</span></div></span></button>';
-    }).join('');
+    }).join('') + (conversas.length > limiteLista ? '<button type="button" class="btn claro" id="maisConversas" style="width:100%;margin:12px 0">Mostrar mais conversas</button>' : '');
+    var mais = document.getElementById('maisConversas');
+    if (mais) mais.addEventListener('click', function () { limiteLista += 30; renderLista(); });
     lista.querySelectorAll('[data-conv]').forEach(function (btn) {
       btn.addEventListener('click', function () { abrir(Number(btn.dataset.conv)); });
     });
@@ -249,6 +253,7 @@
       });
     }).then(function (d) {
       conversas = d.conversations || [];
+      try { sessionStorage.setItem('imobri_conversas_cache', JSON.stringify(conversas.slice(0, 60))); } catch (e) {}
       renderLista();
       if (!manterAtual && conversas.length && window.innerWidth > 900 && !atual) abrir(conversas[0].id);
     }).catch(function (e) {
@@ -268,6 +273,7 @@
   document.getElementById('atualizar').addEventListener('click', function () {
     carregar(true).then(function () { if (atual) abrir(atual.id); });
   });
+  if (conversas.length) { renderLista(); } else { document.getElementById('lista').innerHTML = '<div class="skel" aria-label="Carregando conversas"><i></i><i></i><i></i></div>'; }
   carregar(false);
   setInterval(function () {
     var campo = document.getElementById('resposta');

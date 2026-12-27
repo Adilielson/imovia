@@ -1,10 +1,10 @@
-// Imobri PWA v52: rede primeiro, cache só como reserva offline.
+// Imobri PWA v53: rede primeiro, cache só como reserva offline.
 // Correção do atalho que não atualizava no iPhone: página, CSS e JS são
 // buscados revalidando na rede (no-cache), sem servir cópia velha do cache
 // HTTP do Safari, e o precache ignora esse cache (reload). Ao ativar, avisa
 // as telas abertas para recarregarem na versão nova.
-const CACHE = 'imobri-shell-v52';
-const SHELL = ['.', '/', 'painel.html', 'style.css', 'forms.css', 'seed.js', 'repo.js', 'app.js', 'portal.js', 'manifest.webmanifest', 'cadastro.html', 'meus-imoveis.html', 'perfil.html', 'usuarios.html', 'login.html', 'imovel.html', 'alugueis.html', 'auth.js', 'cliente.html', 'cliente.js', 'anuncie-gratis.html', 'mensagens.html', 'mensagens.js', 'visitas.html', 'visitas.js', 'menu-mobile.js', 'painel-glass.js', 'pwa.js', 'voltar.js','infografico.js','marketplace.js', 'busca-voz.js', 'imobri-ui.css', 'imobri-olx.css', 'imobri-olx.js', 'imobri-motion.js', 'portal.css', 'favicon.svg', 'assets/imobri_horizontal_principal.svg', 'assets/imobri_app_verde.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'assets/apple-touch-icon.png', 'assets/skyline.svg'];
+const CACHE = 'imobri-shell-v53';
+const SHELL = ['.', '/', 'painel.html', 'style.css', 'forms.css', 'seed.js', 'repo.js', 'app.js', 'portal.js', 'manifest.webmanifest', 'cadastro.html', 'meus-imoveis.html', 'perfil.html', 'usuarios.html', 'login.html', 'imovel.html', 'alugueis.html', 'auth.js', 'cliente.html', 'cliente.js', 'anuncie-gratis.html', 'mensagens.html', 'mensagens.js', 'visitas.html', 'visitas.js', 'menu-mobile.js', 'painel-glass.js', 'pwa.js', 'voltar.js','infografico.js','marketplace.js', 'busca-voz.js', 'imobri-ui.css', 'imobri-olx.css', 'imobri-perf.css', 'imobri-olx.js', 'portal.css', 'favicon.svg', 'assets/imobri_horizontal_principal.svg', 'assets/imobri_app_verde.svg', 'assets/icon-192.png', 'assets/icon-512.png', 'assets/icon-maskable-512.png', 'assets/apple-touch-icon.png', 'assets/skyline.svg'];
 self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE)
