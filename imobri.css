@@ -1511,3 +1511,35 @@ main{padding-bottom:120px}
 @media(max-width:560px){.vozMascotBtn{width:64px!important;height:104px!important}}
 /* Dock e menu inferior: respiro final garantido acima deles */
 .olxNav,.painelGlass{max-width:calc(100vw - 24px)}
+
+/* ---------- v57 · sem mascote e home alinhada ----------
+   Mascote removido da tela em busca-voz.js, arquivos preservados.
+   Causa do Anunciar duplicado: a normalizacao v56 pos display:inline-flex
+   em .menuMobileCta e ligou o botao mobile tambem no computador, ao lado
+   do Anunciar do menu. */
+@media(min-width:901px){
+  .menuMobileCta,.menuMobileBtn{display:none!important}
+}
+/* Busca e filtros na mesma largura e no mesmo centro */
+.heroInner #searchForm,.heroInner .vozHost{
+  width:100%;max-width:1040px;margin-left:auto;margin-right:auto}
+.heroInner .vozHost{margin-top:20px}
+.heroInner #searchForm{margin-top:12px}
+.searchCapsule{width:100%}
+/* Preco com a mesma moldura dos outros campos */
+.capsuleField select,.capsuleField input{
+  border:0!important;background:transparent!important;box-shadow:none!important;
+  font:inherit;font-weight:700;font-size:15px;color:var(--ink);
+  width:100%;min-width:0;height:28px;min-height:28px;padding:0!important;
+  border-radius:0;appearance:none;-webkit-appearance:none}
+.capsuleField input::placeholder{color:var(--ink);opacity:1}
+.capsuleField input:focus{outline:none}
+/* Toggle Comprar e Alugar com ativo marcado igual aos chips.
+   Sem escolha, os dois valem e os dois ficam marcados em verde claro. */
+.purposeToggle{background:var(--olx-surface,#fff);border:1px solid var(--olx-line,#dfe8e2);
+  border-radius:99px;padding:4px;gap:4px}
+.purposeToggle button{border-radius:99px;color:var(--olx-muted,#5b6b62)}
+.purposeToggle button[aria-pressed="true"]{
+  background:var(--brand,#005540);color:#fff;font-weight:800}
+.purposeToggle:not(:has(button[aria-pressed="true"])) button{
+  background:#e3f2e9;color:var(--brand,#005540);font-weight:800}

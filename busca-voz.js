@@ -303,7 +303,9 @@
       b.addEventListener('click', function () { input.value = b.getAttribute('data-sug'); run(input.value); });
     });
     loadListings();
-    buildMascot(input);
+    /* Mascote fora da tela por enquanto, pedido do Adilielson em 27/12/2026.
+       Codigo e imagens do mascote ficam no arquivo para voltar se ele pedir.
+       A busca por voz segue no campo de busca. */
   }
 
 
