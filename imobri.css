@@ -1,4 +1,4 @@
-/* Imobri · sistema visual unico v55.
+/* Imobri · sistema visual unico v56.
    Antes: 6 folhas concorrentes (style, portal, forms, imobri-ui,
    imobri-olx com 304 !important, imobri-perf) mais estilo interno por
    pagina. Agora uma folha so, nesta ordem: variaveis, base, componentes
@@ -1180,7 +1180,54 @@ select{text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
   .menuMobileCta{padding:10px 12px!important;font-size:13px!important}
 }
 
-/* ===== sistema final v55 ===== */
+/* ===== base consolidada: alugueis.css ===== */
+.wrap{max-width:1080px;margin:0 auto;padding:20px 16px 48px}
+.head h1{font-size:clamp(28px,6vw,44px);line-height:1.08;margin:6px 0 10px}
+.sub{color:#42534e;max-width:720px}
+.indicators{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:20px 0}
+.indicator{background:#fff;border:1px solid #dfe7e2;border-radius:16px;padding:16px}
+.indicator span{display:block;color:#5b6d67;font-size:13px}
+.indicator strong{font-size:26px;color:#164f45}
+.card{background:#fff;border:1px solid #dfe7e2;border-radius:20px;padding:18px;margin:18px 0}
+.sectitle{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.filters,.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:12px 0}
+label{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px}
+label.wide{grid-column:1/-1}
+input,select,textarea{font:inherit;font-weight:400;padding:12px;border:1px solid #c9d6d0;border-radius:12px;background:#fff;min-height:48px}
+.check{flex-direction:row;align-items:center}
+.check input{min-height:auto;width:20px;height:20px}
+details{border:1px solid #e3ebe7;border-radius:16px;padding:6px 14px;margin:12px 0}
+summary{cursor:pointer;font-weight:800;color:#164f45;padding:12px 0;font-size:17px}
+.primary{background:#164f45;color:#fff;border:0;border-radius:14px;padding:14px 20px;font:inherit;font-weight:800;cursor:pointer}
+.big{width:100%;min-height:56px;font-size:17px}
+.actions .big{width:auto;padding-inline:28px}
+.ghost{background:transparent;border:1px solid #c9d6d0;border-radius:12px;padding:10px 14px;font:inherit;font-weight:700;cursor:pointer}
+.preview{background:#eef6f2;border:1px solid #cfe3d9;border-radius:16px;padding:16px;margin:16px 0}
+.preview h3{margin:0 0 10px;color:#164f45}
+.preview dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin:0}
+.preview dt{color:#5b6d67;font-size:13px}
+.preview dd{margin:2px 0 0;font-weight:800;font-size:18px}
+.muted{color:#5b6d67}
+.error{color:#a11;font-weight:700;min-height:20px}
+.contractList{display:grid;gap:12px}
+.contractItem{border:1px solid #e3ebe7;border-radius:16px;padding:14px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center}
+.contractItem h3{margin:0 0 4px}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;background:#e3f2e9;color:#14532d;font-weight:800;font-size:12px}
+.badge.off{background:#f3e2e2;color:#7f1d1d}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid #e8efec;vertical-align:top}
+.tableWrap{overflow-x:auto}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.tabs button{border:1px solid #c9d6d0;background:#fff;border-radius:999px;padding:10px 16px;font:inherit;font-weight:800;cursor:pointer}
+.tabs button[aria-selected="true"]{background:#164f45;color:#fff}
+.smallBtn{border:1px solid #164f45;color:#164f45;background:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-weight:800;cursor:pointer}
+.danger{border-color:#a11;color:#a11}
+@media(max-width:640px){.actions .big{width:100%}.contractItem{flex-direction:column;align-items:stretch}}
+
+.thumb{width:120px;height:90px;object-fit:cover;border-radius:12px;margin:4px;border:1px solid #dfe7e2}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+
+/* ===== sistema final v56 ===== */
 /* Imobri v53 · desktop de verdade, celular coerente, performance.
    Camada final sobre imobri-olx.css. Tokens: verde #005540, lima #A3D600. */
 :root{--verde:#005540;--lima:#A3D600;--margem:16px;--raio:16px}
@@ -1377,3 +1424,90 @@ main#main,body.interna main{max-width:var(--largura-max);margin-inline:auto;padd
 .colunaLista .filtros .linha{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px}
 .painelGlass a,.painelGlass button{min-width:0!important}
 .painelGlass .rotulo{font-size:9.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- v56 · botoes alinhados, nenhum sobre outro ----------
+   Causa: botoes sem centralizacao flex e alturas misturadas de 40 a 56
+   no mesmo grupo, vindas das folhas concatenadas. Normalizacao unica:
+   texto centrado vertical e horizontal, tres alturas por papel. */
+button{font-family:inherit}
+.btn,.primary,.btnVerde,.btnLima,.trustBtn,.announceBtn,.whats,.searchBtn,
+.btn2,.ghost,.ghostBtn,.claro,.perigo,.navCta,.menuMobileCta,.contaBtn,
+.aba,.tabs button,.userFiltro,.olxChip,.purposeToggle button,.passo,
+.cartaoFunil select,.vozGo,.vozMic,.imobriVoltar,.account a.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  line-height:1.2;text-align:center;vertical-align:middle;white-space:nowrap;
+  text-decoration:none;cursor:pointer}
+.btn,.primary,.btnVerde,.btnLima,.trustBtn,.announceBtn,.whats,.searchBtn{
+  min-height:52px;padding:12px 24px}
+.btn2,.ghost,.ghostBtn,.claro,.perigo,.navCta,.menuMobileCta,.contaBtn{
+  min-height:48px;padding:10px 20px}
+.aba,.tabs button,.userFiltro,.olxChip,.purposeToggle button{
+  min-height:44px;padding:10px 18px}
+.aba,.tabs button{flex:1 1 0;min-width:0}
+.whats{width:100%}
+.publicCard .whats{width:auto}
+.iconBtn,.lbBtn,.detailClose,.fecharAmpliar,.vozMascotClose,.olxCoracao{
+  display:inline-grid;place-items:center;line-height:1;padding:0}
+.acoes,.userAcoes,.cartaoFunil .acoes,.vozActions,.actions{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.acoes>*{flex:0 1 auto;min-width:0}
+.selo,.badge,.tag,.specs span{display:inline-flex;align-items:center;gap:6px;line-height:1.2}
+.olxCat{display:grid;justify-items:center;align-content:center;gap:6px;line-height:1.2}
+.olxFaixa{display:grid;place-items:center;align-content:center;gap:2px;line-height:1.2}
+.olxNav a,.painelGlass a,.painelGlass button{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;line-height:1.15}
+input,select,textarea{line-height:1.35}
+label>select,label>input{width:100%;min-width:0}
+
+/* Topo computador: menu encostado a direita, sem metade vazia */
+@media(min-width:901px){
+  .top .bar{justify-content:flex-start}
+  .top .bar nav{margin-left:auto}
+  .top .account{margin-left:8px}
+}
+/* Home: uma busca so. Voz vira botao dentro do formulario de filtros,
+   sem segunda capsula com Buscar duplicado. */
+.heroImg{opacity:.38}
+.heroShade{background:linear-gradient(180deg,#f7f9f733 0%,#f7f9f7b8 62%,#f7f9f7 100%)!important}
+#searchForm{display:grid;gap:12px;margin-top:20px;max-width:1040px}
+.searchCapsule{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));border-radius:28px;
+  align-items:stretch;margin:0}
+.searchExtra{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;
+  gap:12px;align-items:end;margin:0;padding:12px;border-radius:24px;
+  background:#fff;border:1px solid var(--olx-line,#dfe8e2);
+  box-shadow:0 12px 32px #00554014}
+.searchExtra label{display:grid;gap:6px;text-align:left}
+.searchExtra .vozSlot{display:flex;align-items:stretch}
+.searchExtra .vozPill{margin:0;width:100%}
+.vozHost{max-width:1040px;margin-top:20px}.vozPill{display:flex;align-items:center;gap:8px;min-height:64px;max-width:none!important;margin:0!important;width:100%}
+.vozInput{flex:1;min-width:0}
+@media(max-width:900px){
+  .searchCapsule{grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:24px}
+  .purposeToggle{grid-column:1/-1}
+  .capsuleField{min-width:0}
+  .capsuleField select,.capsuleField input{width:100%;min-width:0}
+}
+/* Bento de categorias: mesma altura, sem vazio ao lado */
+.bentoSection .bento{grid-auto-rows:220px}
+.bentoCard{height:100%}
+@media(min-width:901px){.bentoSection .bento{grid-auto-rows:240px}}
+@media(max-width:900px){.bentoSection .bento{grid-auto-rows:190px}}
+/* Flutuantes: convite e mascote nao cobrem conteudo nem menu */
+body{padding-bottom:0}
+main{padding-bottom:120px}
+@media(min-width:901px){main{padding-bottom:72px}}
+.footer{padding-bottom:120px}
+@media(min-width:901px){.footer{padding-bottom:48px}}
+#imobriInstallCard{max-width:380px!important}
+@media(max-width:900px){
+  #imobriInstallCard{bottom:calc(104px + env(safe-area-inset-bottom))!important}
+  #imobriPwaToast{bottom:calc(104px + env(safe-area-inset-bottom))!important}
+}
+@media(min-width:901px){
+  #imobriInstallCard{left:20px!important;right:auto!important;bottom:20px!important}
+}
+.vozMascot{bottom:calc(104px + env(safe-area-inset-bottom))!important}
+@media(min-width:901px){.vozMascot{bottom:20px!important}}
+@media(max-width:560px){.vozMascotBtn{width:64px!important;height:104px!important}}
+/* Dock e menu inferior: respiro final garantido acima deles */
+.olxNav,.painelGlass{max-width:calc(100vw - 24px)}

@@ -3,7 +3,7 @@
 <meta name="theme-color" content="#ffffff"><title>Meu perfil · Imobri</title>
 <meta name="description" content="Foto, número do CRECI, WhatsApp e e mail de contato do corretor no Imobri.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="portal.css">
+
 <style>
 .perfilGrid{display:grid;grid-template-columns:1.2fr .8fr;gap:22px;align-items:start;margin-top:22px}
 .perfilCard{background:#ffffffd9;backdrop-filter:blur(10px);border:1px solid #ffffff80;border-radius:22px;box-shadow:0 18px 44px #00554014;padding:24px}
@@ -24,7 +24,7 @@
 .anuncioPreview{border:1px solid #e3eae4;border-radius:20px;padding:18px;background:#fff}
 .anuncioPreview .agent{display:flex;gap:12px;align-items:center;border-top:0;margin-top:0;padding-top:0}
 @media(max-width:820px){.perfilGrid{grid-template-columns:1fr}.formGrid{grid-template-columns:1fr}.creciLinha{grid-template-columns:1fr 92px 112px}}
-</style><link rel="stylesheet" href="imobri-ui.css"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"><link rel="stylesheet" href="imobri-olx.css"></head>
+</style><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"><link rel="stylesheet" href="imobri.css"></head>
 <body class="interna"><script src="auth.js"></script><script>ImoviaAuth.guard('perfil_corretor');</script>
 <header class="top"><div class="bar"><a class="brand" href="/" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
 <nav aria-label="Navegação"><a href="/">Vitrine</a><a href="meus-imoveis.html" data-module="cadastro_imovel">Meus imóveis</a><a href="mensagens.html" data-module="mensagens">Mensagens</a><a href="cadastro.html" data-module="cadastro_imovel">Anunciar imóvel</a><a href="perfil.html" aria-current="page">Meu perfil</a><a href="usuarios.html" data-module="usuarios">Usuários</a><a href="/painel">Painel</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>

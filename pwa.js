@@ -1,4 +1,4 @@
-// Imobri PWA v47: registra o service worker, aplica atualização sem loop e,
+// Imobri PWA v56: registra o service worker, aplica atualização sem loop e,
 // na primeira visita, convida a adicionar o Imobri à tela inicial do celular
 // ou à área de trabalho do computador. Quem fecha não é incomodado por
 // 14 dias e pode instalar depois pelo link no rodapé.
@@ -86,7 +86,7 @@
     function dismiss() { store(DISMISS_KEY, String(Date.now())); card.remove(); }
     var close = document.createElement('button');
     close.type = 'button'; close.textContent = '×'; close.setAttribute('aria-label', 'Agora não');
-    close.style.cssText = 'flex:0 0 auto;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;line-height:1;width:30px;height:30px;border-radius:999px;cursor:pointer';
+    close.style.cssText = 'flex:0 0 auto;border:0;background:rgba(255,255,255,.14);color:#fff;font-size:18px;line-height:1;width:44px;height:44px;border-radius:999px;cursor:pointer';
     close.addEventListener('click', dismiss);
     row.appendChild(close);
     card.appendChild(row);
@@ -156,7 +156,9 @@
   function firstVisit() {
     manualLink();
     if (isStandalone()) { store(INSTALLED_KEY, '1'); return; }
-    setTimeout(function () { installCard(false); }, 1800);
+    var shown=false;
+    function maybe(){ if(shown) return; if(window.scrollY>700){ shown=true; installCard(false); window.removeEventListener('scroll',maybe);} }
+    window.addEventListener('scroll',maybe,{passive:true});
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', firstVisit);
   else firstVisit();
