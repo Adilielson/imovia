@@ -1,11 +1,13 @@
-// Imobri PWA v44: registra o service worker, aplica atualização sem loop e,
+// Imobri PWA v47: registra o service worker, aplica atualização sem loop e,
 // na primeira visita, convida a adicionar o Imobri à tela inicial do celular
 // ou à área de trabalho do computador. Quem fecha não é incomodado por
 // 14 dias e pode instalar depois pelo link no rodapé.
 (function () {
   'use strict';
-  var RELOAD_KEY = 'imobriPwaReloadedFor';
-  var VERSION = 'v44';
+  // Guarda de loop por tempo, nunca por versão fixa: a versão fixa antiga
+  // (v44) fazia o atalho do iPhone ignorar toda atualização seguinte na
+  // mesma sessão, que no iPhone dura dias só minimizando o aplicativo.
+  var RELOAD_KEY = 'imobriPwaReloadedAt';
   var DISMISS_KEY = 'imobriPwaInstallDismissedAt';
   var INSTALLED_KEY = 'imobriPwaInstalled';
   var DISMISS_DAYS = 14;
@@ -161,11 +163,11 @@
 
   if (!('serviceWorker' in navigator)) return;
   var hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', function () {
-    if (!hadController) { hadController = true; return; }
+  function applyUpdate() {
     try {
-      if (sessionStorage.getItem(RELOAD_KEY) === VERSION) return;
-      sessionStorage.setItem(RELOAD_KEY, VERSION);
+      var last = Number(sessionStorage.getItem(RELOAD_KEY) || 0);
+      if (Date.now() - last < 15000) return;
+      sessionStorage.setItem(RELOAD_KEY, String(Date.now()));
     } catch (err) {}
     if (formDirty) {
       toast('Nova versão do Imobri pronta. Atualize quando terminar de preencher.', 'Atualizar agora', function () {
@@ -174,13 +176,28 @@
       return;
     }
     location.reload();
+  }
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (!hadController) { hadController = true; return; }
+    applyUpdate();
+  });
+  navigator.serviceWorker.addEventListener('message', function (event) {
+    if (event.data && event.data.type === 'IMOBRI_ATUALIZADO' && hadController) applyUpdate();
   });
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('/sw.js').then(function (reg) {
-      reg.update().catch(function () {});
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      function check() {
+        reg.update().then(function () {
+          if (reg.waiting) reg.waiting.postMessage('SKIP_WAITING');
+        }).catch(function () {});
+      }
+      check();
       document.addEventListener('visibilitychange', function () {
-        if (document.visibilityState === 'visible') reg.update().catch(function () {});
+        if (document.visibilityState === 'visible') check();
       });
+      window.addEventListener('pageshow', check);
+      window.addEventListener('focus', check);
+      setInterval(check, 15 * 60 * 1000);
     }).catch(function () {});
   });
 })();
