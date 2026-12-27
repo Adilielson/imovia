@@ -38,6 +38,60 @@
     coracao: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.4 4 9.6A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8 3.6c0 5.8-8 10.9-8 10.9Z"/></svg>'
   };
 
+
+  /* Ícones 3D das categorias: isométricos, sólidos preenchidos,
+     quatro tons por face, mesmo ângulo e tamanho, cores Imobri.
+     SVG leve inline, sem imagem pesada na home. */
+  function cat3d(id, corpo) {
+    return '<svg class="cat3d" viewBox="0 0 48 48" aria-hidden="true">' +
+      '<defs><linearGradient id="g' + id + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#0d8a66"/><stop offset="1" stop-color="#005540"/></linearGradient>' +
+      '<linearGradient id="l' + id + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0" stop-color="#c4ec4d"/><stop offset="1" stop-color="#a3d600"/></linearGradient></defs>' +
+      '<ellipse cx="24" cy="42" rx="15" ry="3.4" fill="#005540" opacity=".14"/>' + corpo + '</svg>';
+  }
+  var CAT3D = {
+    todos: cat3d('t',
+      '<path d="M24 38 8 30l16-8 16 8Z" fill="#dcefe2"/>' +
+      '<path d="M8 30l16 8v3L8 33Z" fill="#b9d9c4"/><path d="M40 30 24 38v3l16-8Z" fill="#9cc7ab"/>' +
+      '<path d="M15 29v-8l6-4v12Z" fill="#f4faf5"/><path d="M21 29V17l5 3v9Z" fill="#dcefe2"/>' +
+      '<path d="M13.5 21.5 18 14l4.5 3.5-4.5 3Z" fill="url(#gt)"/>' +
+      '<path d="M27 29V13l7 3.5V29Z" fill="url(#gt)"/><path d="M27 13l3-2 7 3.5-3 2Z" fill="#0d8a66"/>' +
+      '<path d="M30 18h2v2.4h-2ZM30 23h2v2.4h-2Z" fill="url(#lt)"/>' +
+      '<circle cx="36" cy="24" r="3.4" fill="url(#lt)"/><path d="M36 27v4" stroke="#005540" stroke-width="1.8" stroke-linecap="round"/>'),
+    casa: cat3d('c',
+      '<path d="M24 40 9 33l15-7 15 7Z" fill="#dcefe2"/>' +
+      '<path d="M13 32V20l11-6v18Z" fill="#f7fbf7"/><path d="M24 32V14l11 6v12Z" fill="#dcefe2"/>' +
+      '<path d="M10.5 21 24 8l13.5 13-3.5 1.6L24 13 14 22.6Z" fill="url(#gc)"/>' +
+      '<path d="M24 8l13.5 13-3.5 1.6L24 13Z" fill="#00402f"/>' +
+      '<path d="M17 32v-7h4.4v7Z" fill="url(#lc)"/><path d="M27 21h4.6v4.6H27Z" fill="#9fd8bd"/>' +
+      '<path d="M27 23.3h4.6M29.3 21v4.6" stroke="#f7fbf7" stroke-width="1"/>' +
+      '<circle cx="38.5" cy="29" r="3.6" fill="url(#lc)"/><path d="M38.5 32.4V37" stroke="#005540" stroke-width="1.8" stroke-linecap="round"/>'),
+    predio: cat3d('p',
+      '<path d="M24 41 11 35l13-6 13 6Z" fill="#dcefe2"/>' +
+      '<path d="M16 36V10l8-4v30Z" fill="url(#gp)"/><path d="M24 36V6l10 5v25Z" fill="#00402f"/>' +
+      '<path d="M14.5 11 24 4l11.5 6-1.5 2L24 7.4 16 13Z" fill="url(#lp)"/>' +
+      '<path d="M18.6 13h2.6v3h-2.6ZM18.6 19h2.6v3h-2.6ZM18.6 25h2.6v3h-2.6Z" fill="#d8f2e2"/>' +
+      '<path d="M27 14.5h3v3h-3ZM27 20.5h3v3h-3ZM27 26.5h3v3h-3Z" fill="url(#lp)"/>' +
+      '<path d="M21 36v-5h4v5Z" fill="#0d8a66"/>'),
+    kitnet: cat3d('k',
+      '<path d="M24 41 11 35l13-6 13 6Z" fill="#dcefe2"/>' +
+      '<path d="M15 36V15l9-5v26Z" fill="#f7fbf7"/><path d="M24 36V10l10 5v21Z" fill="#dcefe2"/>' +
+      '<path d="M13.5 16 24 8l11.5 6-1.5 2.4L24 11.6 15 18.4Z" fill="url(#gk)"/>' +
+      '<path d="M17.5 19h4v4.4h-4ZM27 18.6h4.4V23H27Z" fill="#9fd8bd"/>' +
+      '<path d="M26 25.5h6.4l-1.2 3H27Z" fill="url(#lk)"/>' +
+      '<path d="M18 36v-6.4h4V36Z" fill="url(#gk)"/><circle cx="20.9" cy="33" r=".7" fill="url(#lk)"/>'),
+    terreno: cat3d('e',
+      '<path d="M24 40 6 31l18-9 18 9Z" fill="url(#le)"/>' +
+      '<path d="M6 31l18 9v3.4L6 34.4Z" fill="#7fb08c"/><path d="M42 31 24 40v3.4l18-9Z" fill="#5d9470"/>' +
+      '<path d="M14 29.5 24 24.6l10 4.9-10 4.9Z" fill="#c4ec4d" opacity=".55"/>' +
+      '<path d="M12 30v-4M18 27v-4M30 27v-4M36 30v-4" stroke="#005540" stroke-width="1.7" stroke-linecap="round"/>' +
+      '<circle cx="17" cy="19" r="4.6" fill="url(#ge)"/><circle cx="20.5" cy="21.5" r="3.4" fill="#0d8a66"/>' +
+      '<path d="M18.5 23v6" stroke="#005540" stroke-width="2" stroke-linecap="round"/>' +
+      '<path d="M31 13c2.8 0 4.6 1.9 4.6 4.3 0 3.2-4.6 7.2-4.6 7.2S26.4 20.5 26.4 17.3C26.4 14.9 28.2 13 31 13Z" fill="url(#ge)"/>' +
+      '<circle cx="31" cy="17.4" r="1.9" fill="#fff"/>')
+  };
+
   /* Menu inferior público: Início, Explorar, Anunciar, Chat, Conta. */
   if (ehPublica && !document.querySelector('.olxNav')) {
     var ativo = 'inicio';
@@ -73,11 +127,11 @@
     bloco.setAttribute('aria-label', 'Atalhos de busca');
     bloco.innerHTML =
       '<div class="olxCats" role="group" aria-label="Categorias de imóveis">' +
-      '<button type="button" class="olxCat" data-olx-cat-type="" aria-pressed="true">' + ICONES.inicio + '<span>Todos</span></button>' +
-      '<button type="button" class="olxCat" data-olx-cat-type="Casa" aria-pressed="false">' + ICONES.casa + '<span>Casas</span></button>' +
-      '<button type="button" class="olxCat" data-olx-cat-type="Apartamento" aria-pressed="false">' + ICONES.predio + '<span>Apartamentos</span></button>' +
-      '<button type="button" class="olxCat" data-olx-cat-type="Kitnet" aria-pressed="false">' + ICONES.kitnet + '<span>Kitnets</span></button>' +
-      '<button type="button" class="olxCat" data-olx-cat-type="Terreno" aria-pressed="false">' + ICONES.terreno + '<span>Terrenos</span></button>' +
+      '<button type="button" class="olxCat" data-olx-cat-type="" aria-pressed="true">' + CAT3D.todos + '<span>Todos</span></button>' +
+      '<button type="button" class="olxCat" data-olx-cat-type="Casa" aria-pressed="false">' + CAT3D.casa + '<span>Casas</span></button>' +
+      '<button type="button" class="olxCat" data-olx-cat-type="Apartamento" aria-pressed="false">' + CAT3D.predio + '<span>Apartamentos</span></button>' +
+      '<button type="button" class="olxCat" data-olx-cat-type="Kitnet" aria-pressed="false">' + CAT3D.kitnet + '<span>Kitnets</span></button>' +
+      '<button type="button" class="olxCat" data-olx-cat-type="Terreno" aria-pressed="false">' + CAT3D.terreno + '<span>Terrenos</span></button>' +
       '</div>';
     var heroInner = hero.querySelector('.heroInner');
     var vozHost = heroInner ? heroInner.querySelector('.vozHost') : null;

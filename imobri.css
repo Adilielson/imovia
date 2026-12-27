@@ -1780,3 +1780,12 @@ body.home .searchBtn{display:none!important}
 @media(max-width:560px){
   body.home .searchCapsule{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Categorias com ícone 3D isométrico, texto embaixo, ativo lima */
+body.home .olxCat .cat3d{width:46px;height:46px;display:block}
+body.home .olxCat{min-height:84px;gap:2px}
+body.home .olxCat[aria-pressed="true"]{border-bottom:3px solid #a3d600!important}
+@media(max-width:900px){
+  body.home .olxCat .cat3d{width:40px;height:40px}
+  body.home .olxCat{min-height:76px}
+}
