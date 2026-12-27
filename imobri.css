@@ -1873,10 +1873,8 @@ body.home .heroSound:hover{background:#005540d9}
   body.home .heroOverlay #heroTitle{font-size:clamp(34px,10vw,48px)!important}
   body.home .heroSloganSub{font-size:15px}
 }
-@media(prefers-reduced-motion:reduce){
-  body.home .heroVideo{display:none}
-  body.home .heroStage{background:#005540 url("assets/hero-poster.jpg") center/cover no-repeat}
-}
+/* v67: vídeo da hero sempre visível, capa imediata atrás dele */
+body.home .heroStage{background:#005540 url("assets/hero-poster.jpg") center/cover no-repeat}
 
 /* ---------- v66 · hero mais baixa, busca na primeira tela ----------
    Causa vista no Chrome dele em 1366 por 551: a hero tinha altura
@@ -1900,3 +1898,6 @@ body.home .heroOverlay #heroTitle{font-size:clamp(36px,5.2vw,64px)!important}
   body.home .heroStage{height:clamp(300px,46vh,460px);min-height:0}
   body.home .heroOverlay{padding-bottom:64px!important}
 }
+
+/* ---------- v67 · vídeo leve rodando de verdade ---------- */
+body.home .heroVideo{will-change:transform;transform:translateZ(0)}

@@ -1,1 +1,178 @@
-{"buildCommand": "npm run build", "framework": null, "headers": [{"headers": [{"key": "X-Content-Type-Options", "value": "nosniff"}, {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"}, {"key": "X-Frame-Options", "value": "DENY"}], "source": "/(.*)"}, {"headers": [{"key": "Cache-Control", "value": "no-cache, no-store, must-revalidate"}], "source": "/sw.js"}, {"headers": [{"key": "Cache-Control", "value": "no-cache, must-revalidate"}], "source": "/pwa.js"}, {"headers": [{"key": "Cache-Control", "value": "public, max-age=300"}], "source": "/imoveis/(.*)"}], "outputDirectory": "dist", "redirects": [{"destination": "https://imobri.com.br/:path*", "has": [{"type": "host", "value": "www.imobri.com.br"}], "permanent": true, "source": "/:path*"}, {"destination": "/", "permanent": true, "source": "/portal"}, {"destination": "/", "permanent": true, "source": "/portal.html"}, {"destination": "/", "permanent": true, "source": "/index.html"}, {"destination": "/", "permanent": false, "source": "/avaliar"}, {"destination": "/", "permanent": false, "source": "/avaliar.html"}, {"destination": "/painel", "permanent": false, "source": "/avaliacoes.html"}], "rewrites": [{"destination": "https://imovia-api.adilielson.workers.dev/public/icons/icon-192.png", "source": "/assets/icon-192.png"}, {"destination": "https://imovia-api.adilielson.workers.dev/public/icons/icon-512.png", "source": "/assets/icon-512.png"}, {"destination": "https://imovia-api.adilielson.workers.dev/public/icons/icon-maskable-512.png", "source": "/assets/icon-maskable-512.png"}, {"destination": "https://imovia-api.adilielson.workers.dev/public/icons/apple-touch-icon.png", "source": "/assets/apple-touch-icon.png"}, {"destination": "https://imovia-api.adilielson.workers.dev/public/icons/apple-touch-icon.png", "source": "/apple-touch-icon.png"}, {"destination": "/anuncie-gratis.html", "source": "/anuncie-gratis"}, {"destination": "/painel.html", "source": "/painel"}, {"destination": "/alugueis.html", "source": "/alugueis"}, {"destination": "https://imovia-api.adilielson.workers.dev/public/robots.txt", "source": "/robots.txt"}, {"destination": "https://imovia-api.adilielson.workers.dev/public/sitemap.xml", "source": "/sitemap.xml"}, {"destination": "https://imovia-api.adilielson.workers.dev/public/properties/:id/share", "source": "/imovel/:id"}, {"destination": "https://imovia-api.adilielson.workers.dev/public/seo/imovel/:slug", "source": "/imoveis/:slug"}, {"destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/imoveis-em-:place", "source": "/imoveis-em-:place"}, {"destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/:head-para-alugar-em-:place", "source": "/:head-para-alugar-em-:place"}, {"destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/:head-a-venda-em-:place", "source": "/:head-a-venda-em-:place"}, {"destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/:head-em-:place", "source": "/:head-em-:place"}]}
+{
+  "buildCommand": "npm run build",
+  "framework": null,
+  "headers": [
+    {
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        }
+      ],
+      "source": "/(.*)"
+    },
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, no-store, must-revalidate"
+        }
+      ],
+      "source": "/sw.js"
+    },
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache, must-revalidate"
+        }
+      ],
+      "source": "/pwa.js"
+    },
+    {
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300"
+        }
+      ],
+      "source": "/imoveis/(.*)"
+    },
+    {
+      "source": "/assets/hero-tour.(webm|mp4)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    },
+    {
+      "source": "/assets/hero-poster.jpg",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=86400, stale-while-revalidate=604800"
+        }
+      ]
+    }
+  ],
+  "outputDirectory": "dist",
+  "redirects": [
+    {
+      "destination": "https://imobri.com.br/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.imobri.com.br"
+        }
+      ],
+      "permanent": true,
+      "source": "/:path*"
+    },
+    {
+      "destination": "/",
+      "permanent": true,
+      "source": "/portal"
+    },
+    {
+      "destination": "/",
+      "permanent": true,
+      "source": "/portal.html"
+    },
+    {
+      "destination": "/",
+      "permanent": true,
+      "source": "/index.html"
+    },
+    {
+      "destination": "/",
+      "permanent": false,
+      "source": "/avaliar"
+    },
+    {
+      "destination": "/",
+      "permanent": false,
+      "source": "/avaliar.html"
+    },
+    {
+      "destination": "/painel",
+      "permanent": false,
+      "source": "/avaliacoes.html"
+    }
+  ],
+  "rewrites": [
+    {
+      "destination": "https://imovia-api.adilielson.workers.dev/public/icons/icon-192.png",
+      "source": "/assets/icon-192.png"
+    },
+    {
+      "destination": "https://imovia-api.adilielson.workers.dev/public/icons/icon-512.png",
+      "source": "/assets/icon-512.png"
+    },
+    {
+      "destination": "https://imovia-api.adilielson.workers.dev/public/icons/icon-maskable-512.png",
+      "source": "/assets/icon-maskable-512.png"
+    },
+    {
+      "destination": "https://imovia-api.adilielson.workers.dev/public/icons/apple-touch-icon.png",
+      "source": "/assets/apple-touch-icon.png"
+    },
+    {
+      "destination": "https://imovia-api.adilielson.workers.dev/public/icons/apple-touch-icon.png",
+      "source": "/apple-touch-icon.png"
+    },
+    {
+      "destination": "/anuncie-gratis.html",
+      "source": "/anuncie-gratis"
+    },
+    {
+      "destination": "/painel.html",
+      "source": "/painel"
+    },
+    {
+      "destination": "/alugueis.html",
+      "source": "/alugueis"
+    },
+    {
+      "destination": "https://imovia-api.adilielson.workers.dev/public/robots.txt",
+      "source": "/robots.txt"
+    },
+    {
+      "destination": "https://imovia-api.adilielson.workers.dev/public/sitemap.xml",
+      "source": "/sitemap.xml"
+    },
+    {
+      "destination": "https://imovia-api.adilielson.workers.dev/public/properties/:id/share",
+      "source": "/imovel/:id"
+    },
+    {
+      "destination": "https://imovia-api.adilielson.workers.dev/public/seo/imovel/:slug",
+      "source": "/imoveis/:slug"
+    },
+    {
+      "destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/imoveis-em-:place",
+      "source": "/imoveis-em-:place"
+    },
+    {
+      "destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/:head-para-alugar-em-:place",
+      "source": "/:head-para-alugar-em-:place"
+    },
+    {
+      "destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/:head-a-venda-em-:place",
+      "source": "/:head-a-venda-em-:place"
+    },
+    {
+      "destination": "https://imovia-api.adilielson.workers.dev/public/seo/lista/:head-em-:place",
+      "source": "/:head-em-:place"
+    }
+  ]
+}

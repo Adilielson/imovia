@@ -21,7 +21,7 @@ for (const item of await readdir(".", {withFileTypes:true})) {
 // Vídeo e capa da hero moram codificados em texto no repo e são
 // decodificados aqui para dist/assets, sem arquivo binário no Git.
 await mkdir("dist/assets", {recursive:true});
-for (const nome of ["hero-tour.mp4", "hero-poster.jpg"]) {
+for (const nome of ["hero-tour.mp4", "hero-tour.webm", "hero-poster.jpg"]) {
   const codificado = await readFile(nome + ".b64", "utf8");
   await writeFile("dist/assets/" + nome, Buffer.from(codificado.replace(/\s/g, ""), "base64"));
 }
