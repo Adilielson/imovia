@@ -1789,3 +1789,16 @@ body.home .olxCat[aria-pressed="true"]{border-bottom:3px solid #a3d600!important
   body.home .olxCat .cat3d{width:40px;height:40px}
   body.home .olxCat{min-height:76px}
 }
+
+/* ---------- v62 · título leve e foto de ponta a ponta ---------- */
+/* Título no padrão OLX de seção: menor e peso leve, sem perder destaque */
+body.home .heroInner #heroTitle{font-size:24px;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+@media(max-width:900px){
+  body.home .heroInner #heroTitle{font-size:20px;font-weight:600}
+}
+/* Cartões: foto total, de ponta a ponta, sem respiro branco em volta.
+   Texto abaixo mantém o respiro interno. */
+body.home .publicCard{padding:0!important;overflow:hidden!important;border-radius:16px!important}
+body.home .publicCard .photo{margin:0!important;padding:0!important;width:100%!important;border-radius:0!important}
+body.home .publicCard .photo img{width:100%!important;height:100%!important;object-fit:cover;display:block;margin:0!important;border-radius:0!important}
+body.home .publicCard .cardbody{padding:12px!important}
