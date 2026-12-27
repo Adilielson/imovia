@@ -9,7 +9,7 @@
   try { conversas = JSON.parse(sessionStorage.getItem('imobri_conversas_cache') || '[]'); } catch (e) { conversas = []; }
   var atual = null;
   var mensagensAtuais = [];
-  var ESTAGIOS = { novo: 'Novo', em_atendimento: 'Em atendimento', visita_solicitada: 'Visita solicitada', encerrado: 'Encerrado' };
+  var ESTAGIOS = { novo: 'Novo', em_atendimento: 'Em atendimento', qualificado: 'Qualificado', visita_solicitada: 'Visita solicitada', visita_agendada: 'Visita agendada', proposta: 'Proposta', negociacao: 'Negociação', fechado: 'Fechado', perdido: 'Perdido', encerrado: 'Encerrado' };
   var TIPOS = { visita: 'Visita', contato: 'Contato', proposta: 'Proposta', avaliacao: 'Avaliação', proprietario: 'Proprietário', marketplace: 'Marketplace' };
 
   function esc(s) {
@@ -273,6 +273,97 @@
   document.getElementById('atualizar').addEventListener('click', function () {
     carregar(true).then(function () { if (atual) abrir(atual.id); });
   });
+
+  function paramsFunil() {
+    var p = new URLSearchParams();
+    var busca = document.getElementById('busca').value.trim();
+    var origem = document.getElementById('filtroOrigem').value;
+    var estagio = document.getElementById('filtroEstagio').value;
+    if (busca) p.set('q', busca);
+    if (origem) p.set('source', origem);
+    if (estagio) p.set('stage', estagio);
+    var r = document.getElementById('fResponsavel').value.trim();
+    var vm = document.getElementById('fValorMax').value;
+    var de = document.getElementById('fDe').value, ate = document.getElementById('fAte').value;
+    if (r) p.set('responsavel', r);
+    if (vm) p.set('valor_max', vm);
+    if (de) p.set('de', de);
+    if (ate) p.set('ate', ate);
+    return p.toString();
+  }
+  function carregarFunil() {
+    var qs = paramsFunil();
+    ImoviaAuth.fetch('/mensagens/funil' + (qs ? '?' + qs : '')).then(function (r) { return r.json(); }).then(function (d) {
+      var rel = d.relatorio || {};
+      document.getElementById('relatorioFunil').textContent =
+        rel.total + ' leads · ' + dinheiro(rel.valor_em_aberto) + ' em aberto · ' +
+        rel.fechados + ' fechados · ' + rel.perdidos + ' perdidos · conversão ' + rel.conversao + '% · origem ' +
+        Object.keys(rel.por_origem || {}).map(function (k) { return k + ' ' + rel.por_origem[k]; }).join(', ');
+      document.getElementById('quadroFunil').innerHTML = (d.etapas || []).map(function (etapa) {
+        var cartoes = (d.por_etapa[etapa] || []).map(function (c) {
+          var a = assunto(c);
+          return '<article class="cartaoFunil' + (c.parado ? ' parado' : '') + '"><h4>' + esc(c.client.name) + '</h4>'
+            + '<p>' + esc(c.client.phone || 'sem telefone') + ' · ' + esc(origemRotulo(c)) + '</p>'
+            + '<p><strong>' + esc(a.title || 'Imóvel do cliente') + '</strong> · ' + esc(dinheiro(c.deal_value)) + '</p>'
+            + '<p>Responsável: ' + esc(c.responsible_name || 'Adilielson') + '</p>'
+            + '<p>Próximo passo: ' + esc(c.next_step || 'definir') + (c.next_step_at ? ' · ' + esc(dataHora(c.next_step_at)) : '') + (c.parado ? ' · parado' : '') + '</p>'
+            + (c.lost_reason ? '<p>Motivo: ' + esc(c.lost_reason) + '</p>' : '')
+            + etiquetaHtml(c)
+            + '<div class="acoes"><select data-etapa="' + c.id + '" aria-label="Mudar etapa">'
+            + Object.keys(ESTAGIOS).map(function (e) { return '<option value="' + e + '"' + (c.stage === e ? ' selected' : '') + '>' + ESTAGIOS[e] + '</option>'; }).join('')
+            + '</select><button type="button" class="btn claro" data-pessoa="' + c.id + '">Ficha</button>'
+            + '<button type="button" class="btn claro" data-abrir="' + c.id + '">Conversa</button></div></article>';
+        }).join('');
+        return '<section class="etapaFunil"><h3>' + ESTAGIOS[etapa] + ' · ' + (d.por_etapa[etapa] || []).length + '</h3>' + (cartoes || '<p class="vazio">Nenhum</p>') + '</section>';
+      }).join('');
+      document.querySelectorAll('[data-etapa]').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+          var body = { stage: sel.value };
+          if (sel.value === 'perdido') {
+            body.lost_reason = prompt('Motivo da perda, obrigatório:') || '';
+            if (!body.lost_reason.trim()) { carregarFunil(); return; }
+          }
+          ImoviaAuth.fetch('/mensagens/' + sel.dataset.etapa + '/stage', {
+            method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body)
+          }).then(carregarFunil);
+        });
+      });
+      document.querySelectorAll('[data-abrir]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          document.getElementById('funilBox').hidden = true;
+          abrir(Number(b.dataset.abrir));
+        });
+      });
+      document.querySelectorAll('[data-pessoa]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          ImoviaAuth.fetch('/mensagens/' + b.dataset.pessoa + '/pessoa').then(function (r) { return r.json(); }).then(function (d) {
+            document.getElementById('fichaPessoa').innerHTML = '<article class="cartaoFunil"><h4>' + esc(d.pessoa.nome) + '</h4>'
+              + '<p>' + esc(d.pessoa.telefone || 'sem telefone') + (d.pessoa.email ? ' · ' + esc(d.pessoa.email) : '') + '</p>'
+              + '<p>Imóveis de interesse: ' + d.imoveis_de_interesse.map(function (i) { return esc(i.title); }).join(', ') + '</p>'
+              + '<p>' + d.conversas.length + ' conversas · ' + d.visitas.length + ' visitas · ' + d.propostas.length + ' propostas</p>'
+              + d.linha_do_tempo.slice(0, 8).map(function (l) { return '<p>' + esc(dataHora(l.em)) + ' · ' + esc(l.texto || '') + '</p>'; }).join('')
+              + '</article>';
+            document.getElementById('fichaPessoa').scrollIntoView({ behavior: 'smooth' });
+          });
+        });
+      });
+    }).catch(function (e) { aviso(e.message || 'Não foi possível carregar o funil.', 'alerta'); });
+  }
+  document.getElementById('abaFunil').addEventListener('click', function () {
+    var box = document.getElementById('funilBox');
+    box.hidden = !box.hidden;
+    if (!box.hidden) carregarFunil();
+  });
+  document.getElementById('filtrarFunil').addEventListener('click', carregarFunil);
+  document.getElementById('exportarLeads').addEventListener('click', function () {
+    var qs = paramsFunil();
+    ImoviaAuth.fetch('/mensagens/export.csv' + (qs ? '?' + qs : '')).then(function (r) { return r.blob(); }).then(function (blob) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob); a.download = 'leads-imobri.csv'; a.click();
+      URL.revokeObjectURL(a.href);
+    });
+  });
+
   if (conversas.length) { renderLista(); } else { document.getElementById('lista').innerHTML = '<div class="skel" aria-label="Carregando conversas"><i></i><i></i><i></i></div>'; }
   carregar(false);
   setInterval(function () {

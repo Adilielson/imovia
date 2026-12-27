@@ -80,7 +80,21 @@ textarea{min-height:92px;resize:vertical}
 <nav aria-label="Mensagens e visitas" style="display:flex;gap:8px;margin-top:14px">
 <a href="mensagens.html" aria-current="page" style="flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;background:#005540;color:#fff;font-weight:800;text-decoration:none">Conversas</a>
 <a href="visitas.html" style="flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;border:1px solid #cfe0d6;background:#fff;color:#005540;font-weight:800;text-decoration:none">Visitas</a>
+<button type="button" id="abaFunil" style="flex:1;min-height:44px;border-radius:999px;border:1px solid #cfe0d6;background:#fff;color:#005540;font-weight:800">Funil</button>
 </nav>
+<section id="funilBox" hidden aria-label="Funil de negócios" style="margin-top:16px">
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between">
+<h2 style="margin:0">Funil de negócios</h2>
+<button type="button" class="btn claro" id="exportarLeads">Exportar leads</button></div>
+<div class="filtros" style="margin-top:12px"><div class="linha">
+<label>Responsável<input id="fResponsavel" type="search" placeholder="Nome"></label>
+<label>Valor até<input id="fValorMax" type="number" inputmode="numeric" placeholder="R$"></label></div>
+<div class="linha"><label>De<input id="fDe" type="date"></label><label>Até<input id="fAte" type="date"></label></div>
+<button type="button" class="btn claro" id="filtrarFunil" style="width:100%">Aplicar filtros</button></div>
+<p id="relatorioFunil" class="contagem" style="margin:12px 0"></p>
+<div id="quadroFunil" class="quadroFunil"></div>
+<div id="fichaPessoa"></div>
+</section>
 <div id="msg" aria-live="polite" style="margin-top:14px"></div>
 <div class="bento">
 <section class="card colunaLista" aria-label="Lista de conversas">
@@ -89,7 +103,7 @@ textarea{min-height:92px;resize:vertical}
     <label>Buscar<input id="busca" type="search" placeholder="Buscar conversa"></label>
     <div class="linha">
       <label>Origem<select id="filtroOrigem"><option value="">Todas</option><option value="site">Site Imobri</option><option value="facebook">Facebook Marketplace</option></select></label>
-      <label>Estágio<select id="filtroEstagio"><option value="">Todos</option><option value="novo">Novo</option><option value="em_atendimento">Em atendimento</option><option value="visita_solicitada">Visita solicitada</option><option value="encerrado">Encerrado</option></select></label>
+      <label>Estágio<select id="filtroEstagio"><option value="">Todos</option><option value="novo">Novo</option><option value="em_atendimento">Em atendimento</option><option value="qualificado">Qualificado</option><option value="visita_solicitada">Visita solicitada</option><option value="visita_agendada">Visita agendada</option><option value="proposta">Proposta</option><option value="negociacao">Negociação</option><option value="fechado">Fechado</option><option value="perdido">Perdido</option><option value="encerrado">Encerrado</option></select></label>
     </div>
     <button class="btn claro" type="button" id="atualizar">Atualizar</button>
   </div>
