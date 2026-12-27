@@ -1818,3 +1818,15 @@ body.home .olxCat{min-height:96px}
   body.home .olxCat .cat3d{width:48px;height:48px}
   body.home .olxCat{min-height:84px}
 }
+
+/* ---------- v64 · preço alinhado na vitrine ---------- */
+/* Área de chips com altura travada em duas fileiras: o lote, com uma
+   fileira só, não sobe o preço acima dos demais cartões. Chip de
+   12px, linha 1.2, respiro 4+4 e borda 1+1 = 24,4px; duas fileiras
+   mais o vão de 4px = 52,8px. */
+body.home .publicCard .specs{min-height:53px;align-content:flex-start}
+@media(max-width:900px){
+  /* Celular: chips ocultos, preço já cai na mesma linha; trava a
+     linha de bairro e cidade para nada empurrar o preço. */
+  body.home .publicCard .cardbody small{min-height:1.2em;line-height:1.2}
+}
