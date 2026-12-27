@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#101418"><title>Imobri · Usuários e permissões</title>
+<meta name="theme-color" content="#ffffff"><title>Imobri · Usuários e permissões</title>
 <meta name="description" content="Libere usuários e ajuste o acesso de cada pessoa por módulo do Imobri.">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="alugueis.css">
@@ -24,13 +24,12 @@
 <main class="wrap">
 <section class="head">
 <p class="eyebrow">Usuários e permissões</p>
-<h1>Quem entra, com qual papel e em quais módulos.</h1>
-<p class="sub">Você, administrador geral, cadastra a equipe aqui mesmo com e-mail e senha, para quem tem dificuldade com Google, e marca as permissões de cada pessoa. Quem entra com Google nasce cliente, com área própria e sem painel, e também pode ser liberado aqui. Secretário vê e responde mensagens de todos os imóveis. Excluir, financeiro e administração geral só se você marcar. Criar usuários, redefinir senha e desativar acesso são só seus.</p>
+<h1>Usuários</h1>
 </section>
 <div id="msg" aria-live="polite"></div>
 <section class="card" style="margin-bottom:22px">
 <h2 style="margin-top:0">Cadastrar pessoa com e-mail e senha</h2>
-<p class="muted">Defina a senha inicial e entregue para a pessoa entrar em <strong>imobri.com.br/login.html</strong>. A senha fica guardada com hash seguro e nunca aparece de novo. Para trocar, use Redefinir senha no cartão da pessoa.</p>
+
 <form id="novoUsuarioForm">
 <div class="filters">
 <label>Nome<input id="novoNome" required placeholder="Nome da pessoa"></label>
@@ -47,26 +46,34 @@
 </div>
 <h4>Permissões desta pessoa</h4>
 <div class="modules" id="novasPermissoes"><p class="muted">Carregando módulos…</p></div>
-<p class="muted">O módulo Usuários não entra aqui: só o administrador geral cria e edita usuários e senhas, mesmo com outras permissões marcadas.</p>
+
 <button class="primary big" type="submit" id="criarUsuarioBtn">Cadastrar pessoa</button>
 </form>
 </section>
 <section class="card">
-<div class="filters">
-<label>Buscar usuário<input id="busca" type="search" placeholder="Nome ou e mail"></label>
+<div class="userTools">
+<div class="search"><input id="busca" type="search" placeholder="Buscar por nome ou e-mail" aria-label="Buscar usuário"></div>
+<div class="userFiltros" role="group" aria-label="Filtrar por papel">
+<button type="button" class="userFiltro" data-filtro-papel="" aria-pressed="true">Todos</button>
+<button type="button" class="userFiltro" data-filtro-papel="cliente" aria-pressed="false">Clientes</button>
+<button type="button" class="userFiltro" data-filtro-papel="secretaria" aria-pressed="false">Secretários</button>
+<button type="button" class="userFiltro" data-filtro-papel="corretor" aria-pressed="false">Corretores</button>
+<button type="button" class="userFiltro" data-filtro-papel="administrador" aria-pressed="false">Administradores</button>
+<button type="button" class="userFiltro" data-filtro-papel="financeiro" aria-pressed="false">Financeiro</button>
+</div>
 </div>
 <div id="lista"><p class="muted">Carregando usuários…</p></div>
 </section>
 <section class="head" style="margin-top:34px">
 <p class="eyebrow">Proprietários interessados</p>
 <h2>Quem pediu para anunciar grátis.</h2>
-<p class="sub">Leads da página de captura de proprietários, com cidade, bairro, tipo do imóvel, finalidade e origem da campanha. Chame no WhatsApp e ajude a completar o anúncio com fotos.</p>
+
 </section>
 <section class="card"><div id="listaProprietarios"><p class="muted">Carregando proprietários…</p></div></section>
 <section class="head" style="margin-top:34px">
 <p class="eyebrow">Corretores cadastrados</p>
 <h2>Foto e CRECI de cada corretor.</h2>
-<p class="sub">Como administrador, você vê e edita a foto, o número do CRECI, o WhatsApp e o e mail de contato de qualquer corretor. É isso que aparece nos anúncios dele na vitrine.</p>
+
 </section>
 <section class="card"><div id="listaCorretores"><p class="muted">Carregando corretores…</p></div></section>
 </main>
@@ -100,8 +107,7 @@ function renderNovasPermissoes(){
     '<label>'+esc(m.label)+'<select data-novo-modulo="'+m.key+'"'+(papel==='administrador'?' disabled':'')+'>'
     +NIVEIS.map(n=>'<option value="'+n[0]+'"'+((padrao[m.key]||'sem_acesso')===n[0]?' selected':'')+'>'+n[1]+'</option>').join('')
     +'</select></label>').join('')
-    +(papel==='administrador'?'<p class="muted">Administrador geral tem acesso total, inclusive usuários e senhas. Marque só para quem deve mandar no sistema inteiro.</p>':'')
-    +(papel==='secretaria'?'<p class="muted">Secretário já nasce respondendo mensagens de todos os imóveis. Excluir registros, financeiro e administração geral só entram se você marcar acima.</p>':'');
+    +'';
 }
 function preencherNovoAgente(){
   const sel=document.getElementById('novoAgente');
@@ -136,58 +142,67 @@ document.getElementById('novoUsuarioForm').addEventListener('submit',async(ev)=>
   }catch(e){aviso(e.message||'Não foi possível cadastrar.',false);}
   btn.disabled=false;btn.textContent='Cadastrar pessoa';
 });
+let filtroPapel='';
+document.querySelectorAll('[data-filtro-papel]').forEach(btn=>btn.addEventListener('click',()=>{
+  filtroPapel=btn.dataset.filtroPapel;
+  document.querySelectorAll('[data-filtro-papel]').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+  render();
+}));
 function render(){
   const q=document.getElementById('busca').value.trim().toLowerCase();
-  const visiveis=usuarios.filter(u=>!q||String(u.name||'').toLowerCase().includes(q)||String(u.email||'').toLowerCase().includes(q));
+  const visiveis=usuarios.filter(u=>(!filtroPapel||u.role===filtroPapel||(filtroPapel==='cliente'&&u.role==='pendente'))
+    &&(!q||String(u.name||'').toLowerCase().includes(q)||String(u.email||'').toLowerCase().includes(q)));
   const box=document.getElementById('lista');
   if(!visiveis.length){box.innerHTML='<p class="muted">Nenhum usuário encontrado.</p>';return;}
-  const administradores=visiveis.filter(u=>u.role==='administrador');
-  const secretarios=visiveis.filter(u=>u.role==='secretaria');
-  const equipe=visiveis.filter(u=>!['cliente','pendente','administrador','secretaria'].includes(u.role));
-  const clientes=visiveis.filter(u=>u.role==='cliente'||u.role==='pendente');
+  const grupos=[
+    ['Clientes aguardando liberação',visiveis.filter(u=>u.role==='cliente'||u.role==='pendente')],
+    ['Secretários',visiveis.filter(u=>u.role==='secretaria')],
+    ['Corretores',visiveis.filter(u=>u.role==='corretor')],
+    ['Administradores',visiveis.filter(u=>u.role==='administrador')],
+    ['Financeiro',visiveis.filter(u=>u.role==='financeiro')],
+    ['Outra equipe',visiveis.filter(u=>!['cliente','pendente','secretaria','corretor','administrador','financeiro'].includes(u.role))]
+  ].filter(g=>g[1].length);
   const cartao=u=>{
     const pendente=u.role==='cliente'||u.role==='pendente';
     const admin=u.role==='administrador';
-    return '<article class="userCard'+(pendente?' pendente':'')+'" data-user="'+u.id+'">'
-    +'<div class="userHead">'+(u.picture?'<img src="'+esc(u.picture)+'" alt="">':'')
-    +'<div><h3>'+esc(u.name||'Sem nome')+'</h3><div class="muted">'+esc(u.email)+'</div>'
-    +'<div class="muted">Último acesso: '+esc(dataHora(u.last_login_at))+'</div></div>'
-    +'<span class="badge'+(pendente?' alerta':'')+'">'+esc(papelNome(u.role))+'</span>'
+    const nome=u.name||'Sem nome';
+    return '<article class="userRow'+(pendente?' pendente':'')+'" data-user="'+u.id+'">'
+    +'<div class="userRowTopo">'
+    +(u.picture?'<img class="userAvatar" src="'+esc(u.picture)+'" alt="" loading="lazy" decoding="async">'
+      :'<span class="userAvatar" aria-hidden="true">'+esc(inicialNome(nome))+'</span>')
+    +'<div class="userInfo"><h3>'+esc(nome)+'</h3>'
+    +'<div class="contato">'+esc(u.email)+'</div>'
+    +'<div class="ultimo">Último acesso: '+esc(dataHora(u.last_login_at))+'</div>'
+    +'<div class="userEtiquetas"><span class="badge'+(pendente?' alerta':'')+'">'+esc(papelNome(u.role))+'</span>'
     +'<span class="badge">'+(u.has_password&&u.has_google?'Google e senha':(u.has_password?'E-mail e senha':'Google'))+'</span>'
-    +(u.active===false?'<span class="badge alerta">Desativado</span>':'<span class="badge">Ativo</span>')+'</div>'
-    +(pendente?'<p><strong>Cliente.</strong> Vê imóveis, favorita, agenda visita e envia proposta na área dele, sem painel. Para virar equipe, escolha o papel e salve.</p>':'')
+    +(u.active===false?'<span class="badge alerta">Desativado</span>':'<span class="badge">Ativo</span>')
+    +'</div></div></div>'
+    +(pendente?'<div class="userAcoes"><button class="primary" type="button" data-secretario="'+u.id+'">Liberar como Secretário</button></div>':'')
+    +(u.role==='secretaria'?'<div class="userAcoes"><button class="ghost" type="button" data-revogar="'+u.id+'">Revogar Secretário</button></div>':'')
+    +'<details class="userDetalhes"><summary>Editar acesso</summary>'
     +'<div class="filters"><label>Nome<input data-campo="name" value="'+esc(u.name||'')+'"></label>'
     +'<label>E-mail de login<input data-campo="email" type="email" value="'+esc(u.email||'')+'"></label>'
     +'<label>Papel<select data-campo="role">'
-    +PAPEIS.map(p=>'<option value="'+p[0]+'"'+(u.role===p[0]?' selected':'')+'>'+p[1]+'</option>').join('')
+    +PAPEIS.map(pp=>'<option value="'+pp[0]+'"'+(u.role===pp[0]?' selected':'')+'>'+pp[1]+'</option>').join('')
     +'</select></label>'
     +'<label data-agente>Corretor vinculado<select data-campo="agent_id"><option value="">Escolha o corretor</option>'
     +corretores.map(a=>'<option value="'+a.id+'"'+(Number(u.agent_id)===Number(a.id)?' selected':'')+'>'+esc(a.name)+(a.creci?' · '+esc(a.creci):'')+'</option>').join('')
     +'</select></label></div>'
-    +(admin?'<p class="muted">Administrador tem acesso total a todos os módulos. Isso não pode ser reduzido aqui, para ninguém se trancar fora do sistema.</p>'
-      :'<h4>Acesso por módulo</h4><div class="modules">'
+    +(admin?'':'<h4>Permissões</h4><div class="modules">'
       +modulos.filter(m=>m.key!=='usuarios').map(m=>'<label>'+esc(m.label)+'<select data-modulo="'+m.key+'">'
         +NIVEIS.map(n=>'<option value="'+n[0]+'"'+((u.permissions||{})[m.key]===n[0]?' selected':'')+'>'+n[1]+'</option>').join('')
         +'</select></label>').join('')
-      +'</div><p class="muted">O módulo Usuários é só do administrador.</p>')
-    +(pendente?'<button class="primary big" type="button" data-secretario="'+u.id+'">Liberar '+esc(u.name||u.email)+' como Secretário</button>'
-      +'<p class="muted">Permissões padrão: imóveis com fotos, proprietários, inquilinos, leads, visitas, documentos e aluguéis no operacional. Sem excluir, sem planos e cobrança, sem configurações e sem gerenciar usuários.</p>':'')
-    +(u.role==='secretaria'?'<button type="button" data-revogar="'+u.id+'">Revogar Secretário, voltar a cliente</button>':'')
-    +'<button class="primary big" type="button" data-salvar="'+u.id+'">Salvar acesso de '+esc(u.name||u.email)+'</button>'
-    +'<div class="filters" style="margin-top:16px"><label>Nova senha, mínimo 8 caracteres<input type="password" autocomplete="new-password" data-nova-senha="'+u.id+'" placeholder="Digite só para redefinir"></label></div>'
-    +'<div style="display:flex;gap:10px;flex-wrap:wrap">'
-    +'<button type="button" data-redefinir-senha="'+u.id+'">Redefinir senha</button>'
+      +'</div>')
+    +'<div class="userAcoes"><button class="primary" type="button" data-salvar="'+u.id+'">Salvar acesso</button></div>'
+    +'<div class="filters"><label>Nova senha, mínimo 8 caracteres<input type="password" autocomplete="new-password" data-nova-senha="'+u.id+'" placeholder="Digite só para redefinir"></label></div>'
+    +'<div class="userAcoes">'
+    +'<button class="ghost" type="button" data-redefinir-senha="'+u.id+'">Redefinir senha</button>'
     +(u.active===false
-      ?'<button type="button" data-status-usuario="'+u.id+'" data-ativo="1">Reativar acesso</button>'
-      :'<button type="button" data-status-usuario="'+u.id+'" data-ativo="0" style="color:#7a1f1f">Desativar acesso e encerrar sessões</button>')
-    +'</div><p class="muted">Redefinir senha e desativar encerram as sessões abertas da pessoa. A senha atual nunca é mostrada.</p>'
-    +'</article>';
+      ?'<button class="ghost" type="button" data-status-usuario="'+u.id+'" data-ativo="1">Reativar acesso</button>'
+      :'<button class="ghost perigo" type="button" data-status-usuario="'+u.id+'" data-ativo="0">Desativar acesso</button>')
+    +'</div></details></article>';
   };
-  const secao=(titulo,lista,vazio)=>'<h2 style="margin-top:28px">'+titulo+'</h2>'+(lista.length?lista.map(cartao).join(''):'<p class="muted">'+vazio+'</p>');
-  box.innerHTML=secao('Clientes aguardando liberação',clientes,'Nenhum cliente aguardando liberação. Quem entrar pelo cadastro com Google aparece aqui.')
-    +secao('Secretários',secretarios,'Nenhum secretário liberado ainda.')
-    +secao('Administradores',administradores,'Nenhum administrador encontrado.')
-    +secao('Outra equipe',equipe,'Nenhuma outra pessoa da equipe encontrada.');
+  box.innerHTML=grupos.map(g=>'<h2 class="userSecao">'+g[0]+' · '+g[1].length+'</h2>'+g[1].map(cartao).join('')).join('');
   box.querySelectorAll('[data-user]').forEach(card=>{
     const papel=card.querySelector('[data-campo="role"]');
     const agente=card.querySelector('[data-agente]');

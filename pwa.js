@@ -1,11 +1,11 @@
-// Imobri PWA v42: registra o service worker, aplica atualização sem loop e,
+// Imobri PWA v43: registra o service worker, aplica atualização sem loop e,
 // na primeira visita, convida a adicionar o Imobri à tela inicial do celular
 // ou à área de trabalho do computador. Quem fecha não é incomodado por
 // 14 dias e pode instalar depois pelo link no rodapé.
 (function () {
   'use strict';
   var RELOAD_KEY = 'imobriPwaReloadedFor';
-  var VERSION = 'v42';
+  var VERSION = 'v43';
   var DISMISS_KEY = 'imobriPwaInstallDismissedAt';
   var INSTALLED_KEY = 'imobriPwaInstalled';
   var DISMISS_DAYS = 14;

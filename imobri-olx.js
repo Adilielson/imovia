@@ -1,4 +1,4 @@
-/* Imobri · padrão de aplicativo das telas enviadas em 26/12/2026.
+/* Imobri · padrão de aplicativo, fundo claro desde 26/12/2026 21:50.
    Menu inferior público no celular, bloco de categorias e faixas na home
    ligado aos filtros reais, e coração de favorito nos cartões.
    O dock do painel continua só logado, em painel-glass.js. */
@@ -170,6 +170,20 @@
   var resultados = document.getElementById('results');
   if (resultados && window.MutationObserver) {
     new MutationObserver(function () { pintarCoracoes(resultados); })
+      .observe(resultados, { childList: true });
+  }
+
+  /* Fluidez: foto fora da primeira dobra carrega preguiçosa, sem salto. */
+  function fotosPreguicosas(raiz) {
+    (raiz || document).querySelectorAll('.publicCard img, .imovelCard img, .similar img, .popularPhoto img')
+      .forEach(function (img) {
+        if (!img.hasAttribute('loading')) img.setAttribute('loading', 'lazy');
+        img.setAttribute('decoding', 'async');
+      });
+  }
+  fotosPreguicosas(document);
+  if (resultados && window.MutationObserver) {
+    new MutationObserver(function () { fotosPreguicosas(resultados); })
       .observe(resultados, { childList: true });
   }
 })();
