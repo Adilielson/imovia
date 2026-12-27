@@ -1802,3 +1802,19 @@ body.home .publicCard{padding:0!important;overflow:hidden!important;border-radiu
 body.home .publicCard .photo{margin:0!important;padding:0!important;width:100%!important;border-radius:0!important}
 body.home .publicCard .photo img{width:100%!important;height:100%!important;object-fit:cover;display:block;margin:0!important;border-radius:0!important}
 body.home .publicCard .cardbody{padding:12px!important}
+
+/* ---------- v63 · topo fecha na margem e ícones legíveis ---------- */
+/* Anunciar encostado na margem direita do container, menu centrado */
+body.home .top .bar{position:relative}
+body.home .top .bar nav{flex:1;margin-left:0!important;margin-right:0!important;justify-content:center}
+body.home .top .bar nav .navCta{position:absolute;right:0;top:50%;transform:translateY(-50%);margin-left:0}
+@media(max-width:900px){
+  body.home .top .bar nav .navCta{position:static;transform:none}
+}
+/* Ícones 3D maiores, desenho simplificado para ler no tamanho exibido */
+body.home .olxCat .cat3d{width:56px;height:56px}
+body.home .olxCat{min-height:96px}
+@media(max-width:900px){
+  body.home .olxCat .cat3d{width:48px;height:48px}
+  body.home .olxCat{min-height:84px}
+}
