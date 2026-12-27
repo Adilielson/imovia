@@ -155,6 +155,13 @@
   syncPurpose();render();
  }));
  form.elements.purpose.addEventListener('change',syncPurpose);
+ syncPurpose();
+ const verTodos=document.getElementById('verTodos');
+ if(verTodos)verTodos.addEventListener('click',()=>{
+  form.elements.type.value='';form.elements.city.value='';form.elements.district.value='';
+  form.elements.maxPrice.value='';form.elements.purpose.value='';
+  syncPurpose();form.dispatchEvent(new Event('change',{bubbles:true}));render();
+ });
  document.querySelectorAll('[data-filter-type],[data-filter-purpose]').forEach(el=>el.addEventListener('click',()=>{
   if(el.dataset.filterType){
    const s=form.elements.type;

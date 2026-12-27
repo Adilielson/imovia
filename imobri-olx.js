@@ -34,6 +34,7 @@
     predio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="1.5"/><path d="M9 21v-4h6v4M9 7h2M13 7h2M9 11h2M13 11h2"/></svg>',
     terreno: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20 9 8l4 6 3-4 5 10Z"/><circle cx="18" cy="5" r="2"/></svg>',
     loja: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v10h16V10"/><path d="M3 6.5 5 3h14l2 3.5a3.2 3.2 0 0 1-6.4 0 3.2 3.2 0 0 1-5.2 0A3.2 3.2 0 0 1 3 6.5Z"/><path d="M9.5 20v-5h5v5"/></svg>',
+    kitnet: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 21v-5h6v5M8 7h3M13 7h3M8 11h3M13 11h3"/></svg>',
     coracao: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S4 15.4 4 9.6A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8 3.6c0 5.8-8 10.9-8 10.9Z"/></svg>'
   };
 
@@ -71,32 +72,40 @@
     bloco.className = 'wrap olxHome';
     bloco.setAttribute('aria-label', 'Atalhos de busca');
     bloco.innerHTML =
-      '<p class="olxLocal">' + ICONES.local + '<span>São Mateus e região</span><span class="seta" aria-hidden="true">›</span></p>' +
-      '<div class="olxChips" role="group" aria-label="Finalidade">' +
-      '<button type="button" class="olxChip" data-olx-purpose="" aria-pressed="true">Tudo</button>' +
-      '<button type="button" class="olxChip" data-olx-purpose="Venda" aria-pressed="false">Comprar</button>' +
-      '<button type="button" class="olxChip" data-olx-purpose="Locação" aria-pressed="false">Alugar</button>' +
-      '</div>' +
-      '<div class="olxCats">' +
-      '<button type="button" class="olxCat" data-olx-cat-purpose="Locação">' + ICONES.chave + '<span>Aluguel</span></button>' +
-      '<button type="button" class="olxCat" data-olx-cat-purpose="Venda">' + ICONES.casa + '<span>Venda</span></button>' +
-      '<button type="button" class="olxCat" data-olx-cat-type="Casa">' + ICONES.casa + '<span>Casas</span></button>' +
-      '<button type="button" class="olxCat" data-olx-cat-type="Apartamento">' + ICONES.predio + '<span>Apartamentos</span></button>' +
-      '<button type="button" class="olxCat" data-olx-cat-type="Terreno">' + ICONES.terreno + '<span>Terrenos</span></button>' +
-      '</div>' +
-      '<h2 class="olxSecao">Aluguel que cabe no bolso</h2>' +
+      '<div class="olxCats" role="group" aria-label="Categorias de imóveis">' +
+      '<button type="button" class="olxCat" data-olx-cat-type="Casa" aria-pressed="false">' + ICONES.casa + '<span>Casas</span></button>' +
+      '<button type="button" class="olxCat" data-olx-cat-type="Apartamento" aria-pressed="false">' + ICONES.predio + '<span>Apartamentos</span></button>' +
+      '<button type="button" class="olxCat" data-olx-cat-type="Kitnet" aria-pressed="false">' + ICONES.kitnet + '<span>Kitnets</span></button>' +
+      '<button type="button" class="olxCat" data-olx-cat-type="Terreno" aria-pressed="false">' + ICONES.terreno + '<span>Terrenos</span></button>' +
+      '</div>';
+    var heroInner = hero.querySelector('.heroInner');
+    var vozHost = heroInner ? heroInner.querySelector('.vozHost') : null;
+    if (heroInner && vozHost) heroInner.insertBefore(bloco, vozHost);
+    else if (heroInner) heroInner.insertBefore(bloco, form);
+    else hero.insertAdjacentElement('afterend', bloco);
+    var faixas = document.createElement('section');
+    faixas.className = 'wrap olxFaixasSecao';
+    faixas.setAttribute('aria-label', 'Aluguel por faixa de preço');
+    faixas.innerHTML =
+      '<div class="secaoCabeca"><h2 class="olxSecao">Aluguel que cabe no bolso</h2>' +
+      '<button type="button" class="verTodos" data-olx-ver-todos>Ver todos</button></div>' +
       '<div class="olxFaixas">' +
       [1000, 2000, 3000, 4000].map(function (v) {
         return '<button type="button" class="olxFaixa" data-olx-max="' + v + '"><small>Até</small><strong>R$ ' +
           v.toLocaleString('pt-BR') + '</strong></button>';
-      }).join('') +
-      '</div>';
-    hero.insertAdjacentElement('afterend', bloco);
+      }).join('') + '</div>';
+    hero.insertAdjacentElement('afterend', faixas);
 
     function aplicar() {
       form.dispatchEvent(new Event('change', { bubbles: true }));
       var alvo = document.getElementById('imoveis');
       if (alvo) alvo.scrollIntoView({ behavior: 'smooth' });
+    }
+    function marcarCats() {
+      var tipo = form.elements.type ? form.elements.type.value : '';
+      bloco.querySelectorAll('[data-olx-cat-type]').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.olxCatType === tipo));
+      });
     }
     function marcarChips() {
       var atual = form.elements.purpose ? form.elements.purpose.value : '';
@@ -120,19 +129,29 @@
     bloco.querySelectorAll('[data-olx-cat-type]').forEach(function (b) {
       b.addEventListener('click', function () {
         var s = form.elements.type;
-        if (s) s.value = [].some.call(s.options, function (o) { return o.value === b.dataset.olxCatType; })
-          ? b.dataset.olxCatType : '';
-        aplicar();
+        if (s && ![].some.call(s.options, function (o) { return o.value === b.dataset.olxCatType; }))
+          s.add(new Option(b.dataset.olxCatType, b.dataset.olxCatType));
+        if (s) s.value = (s.value === b.dataset.olxCatType) ? '' : b.dataset.olxCatType;
+        marcarCats(); aplicar();
       });
     });
-    bloco.querySelectorAll('[data-olx-max]').forEach(function (b) {
+    faixas.querySelectorAll('[data-olx-max]').forEach(function (b) {
       b.addEventListener('click', function () {
         if (form.elements.purpose) form.elements.purpose.value = 'Locação';
         if (form.elements.maxPrice) form.elements.maxPrice.value = b.dataset.olxMax;
         marcarChips(); aplicar();
       });
     });
-    form.addEventListener('change', marcarChips);
+    form.addEventListener('change', function () { marcarChips(); marcarCats(); });
+    document.addEventListener('click', function () { setTimeout(marcarCats, 0); });
+    var vt = faixas.querySelector('[data-olx-ver-todos]');
+    if (vt) vt.addEventListener('click', function () {
+      var alvo = document.getElementById('verTodos');
+      if (alvo) alvo.click();
+      var sec = document.getElementById('imoveis');
+      if (sec) sec.scrollIntoView({ behavior: 'smooth' });
+    });
+    marcarCats();
   }
 
   /* Coração de favorito nos cartões da vitrine, guardado no aparelho. */

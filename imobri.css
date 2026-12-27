@@ -1564,3 +1564,134 @@ main{padding-bottom:120px}
   color:var(--olx-muted,#5b6b62)!important;font-weight:700}
 .purposeToggle button[aria-pressed="true"]{
   background:var(--brand,#005540)!important;color:#fff!important;font-weight:800}
+
+/* ---------- v59 · home na disposição de portal de classificados ----------
+   Container único de 1240 para topo, categorias, busca, filtros e
+   vitrine, margens laterais constantes de 16. Identidade Imobri:
+   verde escuro #005540, lima #a3d600 só destaque, Manrope, fundo claro.
+   Regra nova só nesta folha. */
+body.home{background:#f7f9f7;font-family:Manrope,'Segoe UI',system-ui,sans-serif}
+body.home .wrap,body.home .top .bar{
+  width:min(1240px,calc(100% - 32px))!important;max-width:1240px!important;
+  margin-left:auto!important;margin-right:auto!important;
+  padding-left:0!important;padding-right:0!important;box-sizing:border-box}
+body.home .top{background:#fff;border-bottom:1px solid #dde6df}
+body.home .top .bar{height:64px;gap:24px}
+body.home .top .bar nav{margin-left:auto;gap:4px}
+body.home .top .bar nav a{font-size:14px;font-weight:600;padding:10px 12px;min-height:44px}
+body.home .navCta{background:#a3d600!important;color:#14261f!important;font-weight:800;border-radius:999px}
+body.home .navCta:hover{background:#92c000!important;color:#14261f!important}
+/* Hero enxuto e claro, sem banner escondendo imóvel */
+body.home .hero{background:#f7f9f7;color:#14261f;overflow:visible}
+body.home .heroImg{display:none}
+body.home .heroShade{display:none}
+body.home .heroInner{padding-top:24px!important;padding-bottom:24px!important;text-align:left!important}
+body.home .heroInner #heroTitle{
+  width:100%!important;max-width:none!important;margin:0!important;
+  text-align:left!important;font-size:28px;line-height:1.2;font-weight:800;letter-spacing:-.02em}
+/* Faixa de categorias: ícone mais texto, sublinhado lima na atual */
+body.home .olxHome{width:100%!important;max-width:none!important;margin:16px 0 0!important;padding:0!important}
+body.home .olxCats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0;border-bottom:1px solid #dde6df}
+body.home .olxCat{
+  min-height:64px;padding:8px 4px;gap:4px;background:transparent;border:0;border-radius:0;
+  border-bottom:3px solid transparent;color:#52665c;font-size:14px;font-weight:600}
+body.home .olxCat svg{width:24px;height:24px;color:#005540}
+body.home .olxCat[aria-pressed="true"]{border-bottom-color:#a3d600;color:#005540;font-weight:800}
+body.home .olxCat:hover{color:#005540}
+/* Busca por voz dentro do container, largura inteira */
+body.home .heroInner .vozHost{width:100%!important;max-width:none!important;margin:16px 0 0!important}
+body.home .heroInner .vozPill{
+  width:100%!important;max-width:none!important;min-height:56px;margin:0!important;
+  background:#fff;border:1px solid #c9d8ce;border-radius:999px;
+  box-shadow:0 4px 16px #00554014;padding:6px 6px 6px 20px}
+/* Abas segmentadas Tudo, Comprar, Alugar: ativo inconfundível */
+body.home .heroInner #searchForm{width:100%!important;max-width:none!important;margin:16px 0 0!important;display:grid;gap:8px}
+body.home .purposeToggle{
+  display:inline-flex;justify-self:start;gap:0;padding:4px;background:#eef3f0;
+  border:1px solid #dde6df;border-radius:999px}
+body.home .purposeToggle button{
+  min-height:44px;padding:8px 24px;border:0;border-radius:999px;background:transparent!important;
+  color:#52665c!important;font-size:15px;font-weight:700}
+body.home .purposeToggle button[aria-pressed="true"]{background:#005540!important;color:#fff!important;font-weight:800}
+/* Filtros: cartão branco em grade, rótulo acima, campo com borda */
+body.home .searchCapsule{
+  display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr)) auto;gap:16px;
+  width:100%!important;max-width:none!important;margin:0!important;padding:16px;
+  background:#fff;border:1px solid #dde6df;border-radius:16px;
+  box-shadow:0 4px 16px #0055400d;align-items:end;backdrop-filter:none}
+body.home .capsuleField{display:grid;gap:8px;background:transparent;border-radius:0;padding:0;min-width:0}
+body.home .capsuleField span{font-size:12px;font-weight:700;text-transform:none;letter-spacing:0;color:#52665c}
+body.home .capsuleField select,body.home .capsuleField input{
+  height:48px!important;min-height:48px!important;width:100%;min-width:0;padding:0 12px!important;
+  border:1px solid #c9d8ce!important;border-radius:8px!important;background:#fff!important;
+  font-size:15px;font-weight:600;color:#14261f;appearance:auto;-webkit-appearance:auto}
+body.home .capsuleField select:focus,body.home .capsuleField input:focus{
+  outline:2px solid #005540;outline-offset:1px;border-color:#005540!important}
+body.home .capsuleField input::placeholder{color:#71837a;opacity:1}
+body.home .searchBtn{
+  min-height:48px;height:48px;padding:0 32px;border:0;border-radius:8px;
+  background:#005540;color:#fff;font-size:16px;font-weight:800;align-self:end}
+body.home .searchBtn:hover{background:#00402f}
+/* Seções: título à esquerda, Ver todos à direita, mesma linha */
+body.home .secaoCabeca,body.home .listingHead{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px}
+body.home .secaoCabeca h2,body.home .listingHead h2{font-size:20px;font-weight:800;letter-spacing:-.01em;text-align:left}
+body.home .listingHead .kicker{display:none}
+body.home .listingMeta{display:inline-flex;align-items:center;gap:16px}
+body.home #resultCount{font-size:14px;color:#52665c;background:transparent}
+body.home .verTodos{
+  display:inline-flex;align-items:center;min-height:44px;padding:8px 4px;border:0;background:none;
+  color:#005540;font-size:14px;font-weight:800;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+body.home .listingSection{padding-top:24px}
+body.home .olxFaixasSecao{padding-top:24px}
+body.home .olxFaixas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0}
+body.home .olxFaixa{min-height:56px;border-radius:12px}
+body.home .benefits,body.home .bentoSection,body.home .popular,body.home .trust{padding-top:40px}
+body.home .benefits{text-align:left}
+/* Cartões: foto fixa arredondada, título 2 linhas, preço forte */
+body.home .publicCards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 16px}
+body.home .publicCard{background:transparent;border:0;border-radius:0;overflow:visible;box-shadow:none}
+body.home .publicCard:hover{transform:none;box-shadow:none}
+body.home .publicCard .photo{aspect-ratio:4/3;border-radius:16px;overflow:hidden;position:relative;background:#eef3f0}
+body.home .publicCard .photo img{width:100%;height:100%;object-fit:cover;display:block}
+body.home .publicCard .badge{top:8px;left:8px;font-size:12px;padding:4px 10px}
+body.home .olxCoracao{top:8px;right:8px;width:44px;height:44px}
+body.home .publicCard .cardbody{padding:8px 0 0;display:flex;flex-direction:column}
+body.home .publicCard h3{
+  order:1;font-size:16px;font-weight:600;line-height:1.3;margin:0;min-height:calc(2 * 1.3em);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.home .publicCard .cardbody small{order:2;font-size:14px;font-weight:400;color:#52665c;text-transform:none;letter-spacing:0;margin-top:4px}
+body.home .publicCard .specs{order:3;margin-top:8px;gap:4px}
+body.home .publicCard .specs span{font-size:12px;padding:4px 8px;border-radius:6px}
+body.home .publicCard .price{order:4;font-size:20px;font-weight:800;color:#14261f;margin-top:8px;border:0;padding:0}
+body.home .publicCard .price em{font-size:14px;font-weight:600;color:#52665c}
+body.home .publicCard .agent{order:5;margin-top:8px;padding-top:8px;font-size:13px}
+body.home .publicCard .agentAvatar{width:32px;height:32px}
+body.home .publicCard .whats{min-height:44px;margin:8px 0 0;border-radius:8px;font-size:14px}
+@media(max-width:1024px){
+  body.home .publicCards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  body.home .searchCapsule{grid-template-columns:repeat(2,minmax(0,1fr))}
+  body.home .searchBtn{grid-column:1/-1;width:100%}
+}
+@media(max-width:900px){
+  body.home .top .bar nav{display:none!important}
+  body.home .heroInner{padding-top:16px!important;padding-bottom:16px!important}
+  body.home .heroInner #heroTitle{font-size:24px}
+  body.home .olxCat{font-size:12px;min-height:56px}
+  body.home .olxCat svg{width:22px;height:22px}
+  body.home .purposeToggle{display:flex;width:100%}
+  body.home .purposeToggle button{flex:1;padding:8px 8px}
+  body.home .publicCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 8px}
+  body.home .publicCard h3{font-size:14px}
+  body.home .publicCard .cardbody small{font-size:12px}
+  body.home .publicCard .price{font-size:16px}
+  body.home .publicCard .specs{display:none}
+  body.home .publicCard .agent span{display:none}
+  body.home .olxFaixas{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  body.home .benefitGrid,body.home .popularGrid{grid-template-columns:minmax(0,1fr)}
+  body.home .bentoSection .bento{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:560px){
+  body.home .searchCapsule{grid-template-columns:minmax(0,1fr);gap:8px;padding:16px}
+  body.home .searchBtn{grid-column:auto}
+}

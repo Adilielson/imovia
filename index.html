@@ -11,7 +11,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" as="image" href="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=70" media="(max-width:900px)">
 <meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri Portal de Imóveis"><link rel="preconnect" href="https://imovia-api.adilielson.workers.dev" crossorigin><link rel="stylesheet" href="imobri.css"></head>
-<body>
+<body class="home">
 <header class="top"><div class="bar"><a class="brand" href="/" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
 <nav aria-label="Navegação pública"><a href="#imoveis">Comprar</a><a href="#imoveis">Alugar</a><a href="#explorar">Explorar</a><a href="#planos">Para corretores</a><a href="alugueis.html">Aluguéis</a><a href="login.html">Entrar</a><a href="/painel">Painel do corretor</a><a class="navCta" href="cadastro.html">Anunciar imóvel</a></nav></div></header>
 <main>
@@ -21,19 +21,26 @@
 <div class="wrap heroInner">
 <h1 id="heroTitle">Seu próximo imóvel está aqui</h1>
 <form id="searchForm" aria-label="Buscar imóveis">
-<div class="searchCapsule">
 <div class="purposeToggle" role="group" aria-label="Finalidade">
+<button type="button" data-purpose="" aria-pressed="true">Tudo</button>
 <button type="button" data-purpose="Venda" aria-pressed="false">Comprar</button>
 <button type="button" data-purpose="Locação" aria-pressed="false">Alugar</button>
 </div>
+<div class="searchCapsule">
 <label class="capsuleField"><span>Tipo de imóvel</span><select name="type"><option value="">Todos os tipos</option></select></label>
 <label class="capsuleField"><span>Cidade</span><select name="city"><option value="">Todas as cidades</option></select></label>
 <label class="capsuleField"><span>Bairro</span><select name="district"><option value="">Todos os bairros</option></select></label>
 <label class="capsuleField"><span>Preço até</span><input name="maxPrice" type="number" min="0" inputmode="numeric" placeholder="Sem limite"></label>
+<button class="searchBtn" type="submit">Buscar</button>
 <label class="srOnly">Finalidade<select name="purpose"><option value="">Comprar e alugar</option><option>Venda</option><option>Locação</option></select></label>
 </div>
 </form>
 </div>
+</section>
+
+<section id="imoveis" class="wrap listingSection">
+<div class="sectitle listingHead"><div><p class="kicker">Vitrine Imobri</p><h2>Imóveis disponíveis</h2></div><span class="listingMeta"><span id="resultCount" role="status"></span><button type="button" id="verTodos" class="verTodos">Ver todos</button></span></div>
+<div id="results" class="cards publicCards"></div>
 </section>
 
 <section class="wrap benefits" aria-label="Benefícios do Imobri">
@@ -51,13 +58,9 @@
 </div>
 </section>
 
-<section id="imoveis" class="wrap listingSection">
-<div class="sectitle listingHead"><div><p class="kicker">Vitrine Imobri</p><h2>Imóveis disponíveis</h2></div><span id="resultCount" role="status"></span></div>
-<div id="results" class="cards publicCards"></div>
-</section>
 
 <section id="explorar" class="wrap bentoSection">
-<h2>Tudo para facilitar sua busca em um lugar só</h2>
+<div class="secaoCabeca"><h2>Explorar por tipo</h2><a class="verTodos" href="#imoveis">Ver todos</a></div>
 <div class="bento">
 <button type="button" class="bentoCard bentoTall" data-filter-type="Casa">
 <img src="https://images.unsplash.com/photo-1568605114967-8130f3a36994?auto=format&fit=crop&w=640&q=68" alt="Casa iluminada ao entardecer" loading="lazy">
@@ -91,7 +94,7 @@
 </section>
 
 <section class="wrap popular">
-<h2>Buscas mais populares</h2>
+<div class="secaoCabeca"><h2>Buscas mais populares</h2><a class="verTodos" href="#imoveis">Ver todos</a></div>
 <div class="popularGrid">
 <article><button type="button" class="popularPhoto" data-filter-type="Apartamento" data-filter-purpose="Venda">
 <img src="https://images.unsplash.com/photo-1560448204-e02f11c3d0e2?auto=format&fit=crop&w=640&q=68" alt="Sala ampla de apartamento" loading="lazy"><span>Apartamentos à venda</span></button>
