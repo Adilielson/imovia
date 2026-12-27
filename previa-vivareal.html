@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Imobri · Prévia formato Viva Real</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--verde:#005540;--verde2:#00402f;--lima:#a3d600;--tinta:#12211b;--cinza:#5b6b63;--fundo:#f7faf7;--linha:#e2ece4;--raio:18px}
+*{box-sizing:border-box;margin:0}
+body{font-family:Manrope,system-ui,sans-serif;color:var(--tinta);background:var(--fundo);line-height:1.5}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+.previa{background:var(--tinta);color:#fff;text-align:center;font-size:13px;font-weight:600;padding:8px 16px}
+.previa b{color:var(--lima)}
+header{background:#fff;border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:10}
+.topo{display:flex;align-items:center;gap:28px;height:64px}
+.logo{font-size:26px;font-weight:800;color:var(--verde);letter-spacing:-.5px}
+.logo i{font-style:normal;color:var(--lima)}
+nav{display:flex;gap:22px;margin-left:auto;font-size:15px;font-weight:600}
+nav a:hover{color:var(--verde)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;cursor:pointer;font:inherit;font-weight:700;border-radius:999px;padding:13px 26px;font-size:15px;min-height:48px}
+.btn-lima{background:var(--lima);color:#1d2b00}
+.btn-verde{background:var(--verde);color:#fff}
+.btn-claro{background:#fff;color:var(--verde);border:2px solid var(--verde)}
+.hero{background:linear-gradient(160deg,#eaf5ec 0%,#f7faf7 70%);padding:56px 0 64px}
+.hero h1{font-size:clamp(30px,4.6vw,50px);font-weight:800;letter-spacing:-1px;line-height:1.12;max-width:760px}
+.hero h1 em{font-style:normal;color:var(--verde);box-shadow:inset 0 -12px 0 rgba(163,214,0,.45)}
+.hero p.sub{margin:18px 0 30px;font-size:18px;color:var(--cinza);max-width:640px}
+.busca{background:#fff;border-radius:22px;box-shadow:0 18px 44px rgba(0,85,64,.13);padding:22px;max-width:920px}
+.abas{display:flex;gap:6px;background:#eef4ef;border-radius:999px;padding:5px;width:max-content;max-width:100%;margin-bottom:18px}
+.abas button{border:0;background:transparent;font:inherit;font-weight:700;font-size:15px;padding:10px 24px;border-radius:999px;cursor:pointer;color:var(--cinza);min-height:44px}
+.abas button.ativo{background:var(--verde);color:#fff}
+.voz{display:flex;gap:10px;margin-bottom:14px}
+.voz .campo{flex:1;display:flex;align-items:center;gap:10px;border:2px solid var(--linha);border-radius:999px;padding:0 8px 0 20px;min-height:56px}
+.voz input{flex:1;border:0;outline:0;font:inherit;font-size:16px;min-width:0;background:transparent}
+.mic{width:44px;height:44px;border-radius:50%;border:0;background:var(--lima);cursor:pointer;font-size:19px;flex:none}
+.campos{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.campos label{font-size:12px;font-weight:700;color:var(--cinza);text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:6px}
+.campos select{width:100%;height:48px;border:1.5px solid var(--linha);border-radius:12px;padding:0 12px;font:inherit;font-size:15px;background:#fff}
+.selos{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:26px;font-size:14px;font-weight:600;color:var(--verde)}
+.selos span::before{content:"✓ ";color:#6aa500;font-weight:800}
+section{padding:64px 0}
+.sec-cab{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:28px}
+h2{font-size:clamp(24px,3vw,34px);font-weight:800;letter-spacing:-.6px}
+.sec-cab a{font-weight:700;color:var(--verde);white-space:nowrap}
+.cats{display:flex;gap:8px;flex-wrap:wrap}
+.cat{background:#fff;border:1.5px solid var(--linha);border-radius:var(--raio);padding:16px 10px 12px;width:132px;text-align:center;font-weight:700;font-size:14px;cursor:pointer;font-family:inherit}
+.cat svg{width:56px;height:56px;display:block;margin:0 auto 6px}
+.cat.ativo{border-color:var(--verde);box-shadow:inset 0 -4px 0 var(--lima)}
+.grade{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.card{background:#fff;border:1px solid var(--linha);border-radius:var(--raio);overflow:hidden;display:flex;flex-direction:column}
+.foto{aspect-ratio:4/3;background:linear-gradient(150deg,#0d8a66,var(--verde) 65%);display:flex;align-items:flex-end;padding:12px;position:relative}
+.foto svg{width:64px;height:64px;position:absolute;inset:0;margin:auto;opacity:.95}
+.tag{background:#fff;color:var(--verde);font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;position:relative}
+.card .txt{padding:14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.card h3{font-size:15px;font-weight:700;line-height:1.35;min-height:40px}
+.card .local{font-size:13px;color:var(--cinza)}
+.card .preco{font-size:19px;font-weight:800;color:var(--verde);margin-top:auto;padding-top:8px}
+.card .creci{font-size:12px;color:var(--cinza);border-top:1px solid var(--linha);padding-top:8px;margin-top:8px}
+.prova{background:var(--verde);color:#fff}
+.prova .nums{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;text-align:center}
+.prova .num{font-size:clamp(30px,4vw,46px);font-weight:800;color:var(--lima)}
+.prova p{color:#d7e9dc;font-size:15px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.bloco{background:#fff;border:1px solid var(--linha);border-radius:24px;padding:36px}
+.bloco .rotulo{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:#6aa500}
+.bloco h2{margin:10px 0 12px}
+.bloco p{color:var(--cinza);margin-bottom:16px}
+.bloco ul{list-style:none;padding:0;margin-bottom:24px;display:grid;gap:10px;font-weight:600;font-size:15px}
+.bloco li::before{content:"✓ ";color:#6aa500;font-weight:800}
+.bloco .preco-plano{font-size:14px;color:var(--cinza);margin-top:12px}
+.beneficio{display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+.beneficio p{color:var(--cinza);margin:14px 0 24px;font-size:17px}
+.arte{background:linear-gradient(150deg,#e3f2e6,#f2f8e8);border-radius:24px;min-height:300px;display:flex;align-items:center;justify-content:center}
+.arte svg{width:180px;height:180px}
+.alt{background:#fff}
+.cta-final{background:linear-gradient(150deg,var(--verde),var(--verde2));color:#fff;text-align:center;border-radius:28px;padding:56px 24px}
+.cta-final h2{margin-bottom:12px}
+.cta-final p{color:#d7e9dc;margin-bottom:28px}
+footer{background:#fff;border-top:1px solid var(--linha);padding:36px 0;color:var(--cinza);font-size:14px}
+footer .wrap{display:flex;gap:24px;flex-wrap:wrap;align-items:center}
+@media(max-width:900px){
+ nav a:not(.btn){display:none}
+ .grade{grid-template-columns:repeat(2,1fr)}
+ .duo,.beneficio{grid-template-columns:1fr}
+ .campos{grid-template-columns:1fr 1fr}
+ .prova .nums{grid-template-columns:1fr;gap:28px}
+ .cat{width:calc(33.33% - 6px)}
+ section{padding:44px 0}
+ .voz{flex-direction:column}
+ .voz .btn{width:100%}
+}
+</style>
+</head>
+<body>
+<div class="previa">Prévia para avaliação · <b>não é a home atual</b> · formato inspirado no Viva Real, identidade Imobri</div>
+
+<header><div class="wrap topo">
+  <a class="logo" href="#">imobri<i>.</i></a>
+  <nav>
+    <a href="#imoveis">Comprar</a><a href="#imoveis">Alugar</a>
+    <a href="#corretor">Para corretores</a><a href="#proprietario">Para proprietários</a>
+    <a href="#">Entrar</a>
+    <a class="btn btn-lima" href="#proprietario" style="min-height:44px;padding:10px 22px">Anunciar imóvel</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="hero"><div class="wrap">
+  <h1>Encontre seu imóvel falando com <em>quem realmente anuncia</em></h1>
+  <p class="sub">Cada anúncio mostra o corretor responsável, com nome e CRECI visíveis. Você chama direto no WhatsApp, sem cadastro e sem intermediário escondido.</p>
+
+  <div class="busca">
+    <div class="abas" role="group" aria-label="Finalidade">
+      <button class="ativo" type="button">Tudo</button><button type="button">Comprar</button><button type="button">Alugar</button>
+    </div>
+    <form class="voz" onsubmit="return buscar(event)">
+      <div class="campo">
+        <input id="q" type="text" placeholder="Fale ou digite o que você procura" aria-label="Busca por voz ou texto">
+        <button class="mic" type="button" onclick="ouvir()" aria-label="Buscar por voz">🎙</button>
+      </div>
+      <button class="btn btn-verde" type="submit">Buscar</button>
+    </form>
+    <div class="campos">
+      <div><label for="tipo">Tipo de imóvel</label><select id="tipo"><option>Todos</option><option>Casa</option><option>Apartamento</option><option>Kitnet</option><option>Terreno</option></select></div>
+      <div><label for="cidade">Cidade</label><select id="cidade"><option>São Mateus · ES</option></select></div>
+      <div><label for="bairro">Bairro</label><select id="bairro"><option>Todos</option><option>Centro</option><option>Boa Vista</option><option>Aviação</option></select></div>
+      <div><label for="preco">Preço até</label><select id="preco"><option>Sem limite</option><option>R$ 1.500/mês</option><option>R$ 2.000/mês</option><option>R$ 700.000</option></select></div>
+    </div>
+  </div>
+
+  <div class="selos">
+    <span>Corretor identificado com CRECI</span>
+    <span>WhatsApp direto com quem anuncia</span>
+    <span>Anúncio só com autorização do proprietário</span>
+  </div>
+</div></div>
+
+<section style="padding-top:40px;padding-bottom:8px"><div class="wrap">
+  <div class="cats" id="cats"></div>
+</div></section>
+
+<section id="imoveis"><div class="wrap">
+  <div class="sec-cab"><h2>Imóveis disponíveis em São Mateus</h2><a href="https://imobri.com.br/">Ver todos ›</a></div>
+  <div class="grade" id="grade"></div>
+  <p style="margin-top:16px;font-size:13px;color:var(--cinza)">Vitrine real de hoje. Na home nova, os cartões usam as fotos reais de cada anúncio, como na home atual.</p>
+</div></section>
+
+<section class="prova"><div class="wrap"><div class="nums">
+  <div><div class="num">5</div><p>imóveis reais na vitrine hoje, nenhum anúncio de mentira</p></div>
+  <div><div class="num">CRECI</div><p>visível em cada anúncio, você sabe quem responde pelo imóvel</p></div>
+  <div><div class="num">Direto</div><p>contato no WhatsApp de quem anuncia, sem cadastro para pedir informação</p></div>
+</div></div></section>
+
+<section><div class="wrap duo">
+  <div class="bloco" id="corretor">
+    <span class="rotulo">Para corretores e imobiliárias</span>
+    <h2>Sua carteira inteira vendendo em uma vitrine só</h2>
+    <p>Assinatura para quem vive de vender e alugar: seus imóveis aparecem com seu nome, seu CRECI e seu WhatsApp. O contato chega direto em você.</p>
+    <ul>
+      <li>Anúncios com galeria completa de fotos</li>
+      <li>Contato direto no seu WhatsApp, sem dividir lead</li>
+      <li>Caixa de mensagens e agenda de visitas no portal</li>
+      <li>Presença local em São Mateus e região</li>
+    </ul>
+    <a class="btn btn-verde" href="#">Quero anunciar minha carteira</a>
+    <p class="preco-plano">Planos em breve. Valores serão anunciados antes de qualquer cobrança.</p>
+  </div>
+  <div class="bloco" id="proprietario">
+    <span class="rotulo">Para proprietários</span>
+    <h2>Anuncie seu imóvel e receba contato de verdade</h2>
+    <p>Assinatura para anunciar por conta própria, com o mesmo padrão de vitrine dos corretores e interessados falando direto com você.</p>
+    <ul>
+      <li>Anúncio publicado com fotos e dados completos</li>
+      <li>Interessados direto no seu WhatsApp</li>
+      <li>Você decide preço, visita e negociação</li>
+      <li>Sem comissão de portal sobre a venda ou locação</li>
+    </ul>
+    <a class="btn btn-lima" href="#">Anunciar meu imóvel</a>
+    <p class="preco-plano">Planos em breve. Valores serão anunciados antes de qualquer cobrança.</p>
+  </div>
+</div></section>
+
+<section class="alt"><div class="wrap beneficio">
+  <div>
+    <h2>Alerta no WhatsApp quando entrar imóvel do seu jeito</h2>
+    <p>Você diz o que procura uma vez. Quando um imóvel novo combinar com a sua busca em São Mateus, o aviso chega no seu WhatsApp, com foto, preço e o corretor responsável.</p>
+    <a class="btn btn-claro" href="#">Criar meu alerta</a>
+  </div>
+  <div class="arte" data-icone="casa"></div>
+</div></section>
+
+<section><div class="wrap beneficio">
+  <div class="arte" data-icone="terreno"></div>
+  <div>
+    <h2>Guia de bairros de São Mateus, feito por quem mora aqui</h2>
+    <p>Boa Vista, Centro, Aviação e Guriri explicados sem texto de robô: o que tem perto, como é morar e quanto custa alugar e comprar em cada região.</p>
+    <a class="btn btn-claro" href="#">Conhecer os bairros</a>
+  </div>
+</div></section>
+
+<section style="padding-top:8px"><div class="wrap">
+  <div class="cta-final">
+    <h2>Seu próximo imóvel está aqui, com quem anuncia de verdade</h2>
+    <p>Busque falando, veja o corretor identificado e chame direto no WhatsApp.</p>
+    <a class="btn btn-lima" href="#imoveis">Ver imóveis disponíveis</a>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap">
+  <span class="logo" style="font-size:20px">imobri<i>.</i></span>
+  <span>Portal de Imóveis · São Mateus · ES</span>
+  <span style="margin-left:auto">Prévia de formato · home atual segue em imobri.com.br</span>
+</div></footer>
+
+<script>
+function cat3d(id,corpo){
+  return '<svg viewBox="0 0 48 48" aria-hidden="true"><defs>'+
+  '<linearGradient id="g'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d8a66"/><stop offset="1" stop-color="#005540"/></linearGradient>'+
+  '<linearGradient id="l'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c4ec4d"/><stop offset="1" stop-color="#a3d600"/></linearGradient></defs>'+
+  '<ellipse cx="24" cy="42" rx="15" ry="3.4" fill="#005540" opacity=".14"/>'+corpo+'</svg>';
+}
+var ICONES={
+ todos:cat3d('t','<path d="M10 36V22l9-5v19Z" fill="#f4faf5"/><path d="M19 36V17l7 4v15Z" fill="#cfe7d6"/><path d="M8 23 19 12l9 5.4-2 2.6-7-4-9 5Z" fill="url(#gt)"/><path d="M29 36V14l9 4.6V36Z" fill="url(#gt)"/><path d="M29 14l4-2.4 9 4.6-4 2.4Z" fill="#0d8a66"/><path d="M32.4 21h3.4v4h-3.4ZM32.4 28h3.4v4h-3.4Z" fill="url(#lt)"/>'),
+ casa:cat3d('c','<path d="M12 38V21l12-7v24Z" fill="#f7fbf7"/><path d="M24 38V14l12 7v17Z" fill="#cfe7d6"/><path d="M8 22.5 24 8l16 14.5-4 2L24 14.5 12 24.5Z" fill="url(#gc)"/><path d="M24 8l16 14.5-4 2L24 14.5Z" fill="#00402f"/><path d="M16.5 38v-9h5.4v9Z" fill="url(#lc)"/><path d="M28.5 23h5v5.4h-5Z" fill="#0d8a66"/>'),
+ predio:cat3d('p','<path d="M15 40V9l9-5v36Z" fill="url(#gp)"/><path d="M24 40V4l11 6v30Z" fill="#00402f"/><path d="M13.5 10 24 2.5 36.5 9 35 11.6 24 5.8 15 12Z" fill="url(#lp)"/><path d="M17.8 13h3.4v4h-3.4ZM17.8 21h3.4v4h-3.4ZM17.8 29h3.4v4h-3.4Z" fill="#eafaf0"/><path d="M27.5 14h3.6v4h-3.6ZM27.5 22h3.6v4h-3.6Z" fill="url(#lp)"/>'),
+ kitnet:cat3d('k','<path d="M9 38V23l15-7v22Z" fill="#f7fbf7"/><path d="M24 38V16l15 7v15Z" fill="#cfe7d6"/><path d="M7 24 24 14l17 8-2.4 3.4L24 18.6 9.4 27Z" fill="url(#gk)"/><path d="M13 38V28h6v10Z" fill="url(#gk)"/><path d="M28.5 26h6.4v6.4h-6.4Z" fill="#0d8a66"/><circle cx="17.6" cy="33.4" r="1" fill="url(#lk)"/>'),
+ terreno:cat3d('e','<path d="M24 41 5 31l19-10 19 10Z" fill="url(#le)"/><path d="M5 31l19 10v3.6L5 34.6Z" fill="#7fb08c"/><path d="M43 31 24 41v3.6l19-10Z" fill="#4c8560"/><path d="M24 8c4.6 0 7.6 3 7.6 7 0 5.2-7.6 12-7.6 12S16.4 20.2 16.4 15c0-4 3-7 7.6-7Z" fill="url(#ge)"/><circle cx="24" cy="15.2" r="3" fill="#fff"/>')
+};
+var CATS=[['todos','Todos'],['casa','Casas'],['predio','Apartamentos'],['kitnet','Kitnets'],['terreno','Terrenos']];
+document.getElementById('cats').innerHTML=CATS.map(function(c,i){
+  return '<button type="button" class="cat'+(i===0?' ativo':'')+'">'+ICONES[c[0]]+c[1]+'</button>';
+}).join('');
+document.querySelectorAll('.arte').forEach(function(el){el.innerHTML=ICONES[el.dataset.icone];});
+
+var IMOVEIS=[
+ {tag:'Venda',icone:'casa',titulo:'Casa à venda no Residencial Buritis III',local:'Aviação · São Mateus · ES',preco:'R$ 650.000',link:'https://imobri.com.br/imoveis/casa-a-venda-residencial-buritis-iii-aviacao-sao-mateus-es-7'},
+ {tag:'Locação',icone:'casa',titulo:'Casa 3 quartos para alugar no Boa Vista',local:'Boa Vista · São Mateus · ES',preco:'R$ 1.800 / mês',link:'https://imobri.com.br/'},
+ {tag:'Locação',icone:'kitnet',titulo:'Kitnet mobiliada Ap202 para alugar',local:'São Mateus · ES',preco:'R$ 1.400 / mês',link:'https://imobri.com.br/'},
+ {tag:'Venda',icone:'terreno',titulo:'Lote comercial à venda no Boa Vista',local:'Boa Vista · São Mateus · ES',preco:'R$ 500.000',link:'https://imobri.com.br/'},
+ {tag:'Locação',icone:'kitnet',titulo:'Kitnet mobiliada no Centro para alugar',local:'Centro · São Mateus · ES',preco:'R$ 1.400 / mês',link:'https://imobri.com.br/'}
+];
+document.getElementById('grade').innerHTML=IMOVEIS.map(function(im){
+  return '<a class="card" href="'+im.link+'"><div class="foto">'+ICONES[im.icone]+'<span class="tag">'+im.tag+'</span></div>'+
+  '<div class="txt"><h3>'+im.titulo+'</h3><div class="local">'+im.local+'</div>'+
+  '<div class="preco">'+im.preco+'</div>'+
+  '<div class="creci">Adilielson Batista · CRECI-ES 17956-F</div></div></a>';
+}).join('');
+
+document.querySelectorAll('.abas button').forEach(function(b){
+  b.onclick=function(){document.querySelectorAll('.abas button').forEach(function(x){x.classList.remove('ativo')});b.classList.add('ativo');};
+});
+document.querySelectorAll('.cat').forEach(function(b){
+  b.onclick=function(){document.querySelectorAll('.cat').forEach(function(x){x.classList.remove('ativo')});b.classList.add('ativo');
+    document.getElementById('imoveis').scrollIntoView({behavior:'smooth'});};
+});
+function buscar(e){e.preventDefault();document.getElementById('imoveis').scrollIntoView({behavior:'smooth'});return false;}
+function ouvir(){
+  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){document.getElementById('q').focus();return;}
+  var r=new SR();r.lang='pt-BR';
+  r.onresult=function(ev){document.getElementById('q').value=ev.results[0][0].transcript;};
+  r.start();
+}
+</script>
+</body>
+</html>
