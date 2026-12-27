@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff"><title>Visitas · Imobri</title>
+<meta name="description" content="Agenda de visitas do Imobri, ligada aos leads, com horários disponíveis e responsável pela visita.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css"><link rel="stylesheet" href="forms.css"><link rel="stylesheet" href="imobri-ui.css">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800;900&display=swap');
+*{box-sizing:border-box}body{font-family:Manrope,system-ui,sans-serif;background:#f4f8f5;color:#12352a;margin:0}
+.wrap{max-width:760px;margin:auto;padding:12px 16px 110px}
+h1{font-size:24px;line-height:1.15;margin:8px 0 4px;letter-spacing:-.02em}
+.sub{color:#5d7469;font-size:14px;line-height:1.45;margin:0 0 12px}
+.abas{display:flex;gap:8px;margin:12px 0}
+.aba{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;border:1px solid #cfe0d6;background:#fff;color:#005540;font-weight:800;text-decoration:none;font-size:15px}
+.aba.ativa{background:#005540;color:#fff;border-color:#005540}
+.card{background:#fff;border:1px solid #e2eee6;border-radius:16px;padding:16px;margin:0 0 12px;box-shadow:0 4px 18px rgba(0,60,45,.06)}
+.card h2{font-size:18px;margin:0 0 4px}
+.card .ajuda{color:#5d7469;font-size:13.5px;line-height:1.45;margin:0 0 12px}
+label{font-weight:800;font-size:13px;display:grid;gap:6px;margin:0 0 12px}
+input,select,textarea{width:100%;min-height:48px;padding:12px 14px;border:1px solid #cfe0d6;border-radius:12px;font:inherit;background:#fff;color:#12352a}
+textarea{min-height:64px;resize:vertical}
+.dupla{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:999px;background:#005540;color:#fff;font-weight:900;padding:12px 20px;font:inherit;cursor:pointer;text-decoration:none;min-height:48px;font-size:15px}
+.btn.lima{background:#A3D600;color:#003d2e}.btn.claro{background:#eef6f2;color:#005540;border:1px solid #cfe0d6}
+.btn.pequeno{min-height:44px;padding:8px 16px;font-size:14px}
+.btn:disabled{opacity:.55;cursor:wait}
+.btn.largo{width:100%}
+.horarios{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.horario{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid #cfe0d6;background:#fff;color:#005540;font-weight:800;font:inherit;cursor:pointer}
+.horario.sel{background:#005540;color:#fff;border-color:#005540}
+.visita{border:1px solid #e2eee6;border-radius:14px;padding:12px 14px;margin:0 0 8px;background:#fbfdfc}
+.visita .topo{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.visita h3{margin:0;font-size:16px;line-height:1.3}
+.visita .linha{color:#33544a;font-size:14px;line-height:1.5;margin-top:2px}
+.visita .muted{color:#5d7469;font-size:13px;line-height:1.45}
+.selo{display:inline-block;font-size:11.5px;font-weight:900;padding:4px 10px;border-radius:999px;background:#eef6f2;color:#005540;white-space:nowrap}
+.selo.confirmada{background:#A3D600;color:#003d2e}.selo.cancelada{background:#fdecec;color:#8a1f1f}
+.selo.realizada{background:#e8f0fe;color:#174ea6}.selo.remarcada{background:#fff3d6;color:#7a5b00}
+.acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.dia{font-size:13px;font-weight:900;letter-spacing:.08em;text-transform:uppercase;color:#5d7469;margin:16px 0 8px}
+.dia:first-child{margin-top:0}
+.aviso{border-radius:14px;padding:12px 14px;line-height:1.5;font-weight:700;font-size:14px;margin:0 0 12px}
+.aviso.info{background:#eef6f2;color:#005540;border:1px solid #bcd8c9}
+.aviso.alerta{background:#fff8e6;color:#6b5200;border:1px solid #ecd28a}
+.vazio{padding:20px 8px;text-align:center;color:#5d7469;line-height:1.55;font-size:14px}
+.janela{display:flex;justify-content:space-between;align-items:center;gap:12px;border:1px solid #e2eee6;border-radius:12px;padding:10px 14px;margin:0 0 8px;font-size:14px}
+.janela button{min-height:44px;border:0;background:none;color:#8a1f1f;font-weight:800;font:inherit;cursor:pointer;padding:8px}
+details{margin-top:4px}summary{font-weight:900;color:#005540;cursor:pointer;min-height:44px;display:flex;align-items:center}
+</style>
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri">
+<link rel="stylesheet" href="imobri-olx.css"></head>
+<body><script src="auth.js"></script><script>ImoviaAuth.guard('mensagens');</script>
+<header class="top"><div class="bar"><a class="brand" href="/" aria-label="Imobri Portal de Imóveis, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
+<nav id="nav" aria-label="Navegação principal"></nav>
+<div class="account"><a href="mensagens.html" data-module="mensagens" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Mensagens</a><a href="visitas.html" data-module="mensagens" aria-current="page" style="font-weight:800;color:#005540;text-decoration:none;margin-right:10px">Visitas</a><a href="meus-imoveis.html" data-module="cadastro_imovel" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Meus imóveis</a><a href="/painel" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Painel</a><button id="profile" class="avatar" type="button" aria-label="Minha conta">Conta</button></div></div></header>
+<main class="wrap">
+<h1>Visitas</h1>
+<p class="sub">Quem quer visitar, em que horário, e quem vai acompanhar.</p>
+<nav class="abas" aria-label="Mensagens e visitas">
+<a class="aba" href="mensagens.html">Conversas</a>
+<a class="aba ativa" href="visitas.html" aria-current="page">Visitas</a>
+</nav>
+<div id="msg" aria-live="polite"></div>
+
+<section class="card" aria-label="Nova visita">
+<h2>Nova visita</h2>
+<p class="ajuda">Nome, telefone, imóvel e horário. Salva em um toque.</p>
+<form id="formVisita">
+<label>Nome do cliente<input id="vNome" autocomplete="name" required placeholder="Nome de quem vai visitar"></label>
+<label>Telefone com DDD<input id="vTelefone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(27) 99999-9999"></label>
+<label>Imóvel<select id="vImovel"></select></label>
+<div class="dupla">
+<label>Dia<input id="vDia" type="date"></label>
+<label>Duração<select id="vDuracao"><option value="30">30 minutos</option><option value="60" selected>1 hora</option><option value="90">1 hora e meia</option><option value="120">2 horas</option></select></label>
+</div>
+<p class="ajuda" id="horariosAjuda">Escolha o dia para ver os horários livres.</p>
+<div class="horarios" id="horarios"></div>
+<label>Ou digite o horário<input id="vHora" type="time"></label>
+<label>Quem acompanha a visita
+<select id="vResponsavelTipo"><option value="eu">Eu, Adilielson</option><option value="outra">Outra pessoa indicada por mim</option></select></label>
+<div id="outraPessoa" hidden>
+<label>Nome de quem acompanha<input id="vResponsavelNome" placeholder="Nome da pessoa"></label>
+<label>Telefone de quem acompanha<input id="vResponsavelTelefone" type="tel" inputmode="tel" placeholder="(27) 99999-9999"></label>
+</div>
+<label>Estado<select id="vEstado"><option value="aguardando_confirmacao">Aguardando confirmação</option><option value="confirmada">Confirmada</option></select></label>
+<label>Observação<textarea id="vObs" placeholder="Algo importante para a visita"></textarea></label>
+<button class="btn lima largo" type="submit" id="salvarVisita">Salvar visita</button>
+</form>
+</section>
+
+<section class="card" aria-label="Aguardando telefone ou horário">
+<h2>Aguardando telefone ou horário</h2>
+<p class="ajuda">Leads que pediram visita e ainda não têm horário marcado. Toque em Agendar e complete o telefone e o horário.</p>
+<div id="pendentes"><p class="vazio">Carregando…</p></div>
+</section>
+
+<section class="card" aria-label="Visitas marcadas">
+<h2>Visitas marcadas</h2>
+<div id="lista"><p class="vazio">Carregando…</p></div>
+</section>
+
+<section class="card" aria-label="Meus horários disponíveis">
+<h2>Meus horários disponíveis</h2>
+<p class="ajuda">Informe os dias e horários em que você pode receber visita. A IA só propõe visita dentro dessas janelas e nunca em cima de visita já marcada. Bloqueie o horário em que não puder.</p>
+<form id="formJanela">
+<div class="dupla">
+<label>Dia<input id="jDia" type="date" required></label>
+<label>Tipo<select id="jTipo"><option value="janela">Posso receber visita</option><option value="bloqueio">Bloquear horário</option></select></label>
+</div>
+<div class="dupla">
+<label>Das<input id="jInicio" type="time" required></label>
+<label>Às<input id="jFim" type="time" required></label>
+</div>
+<button class="btn largo" type="submit">Salvar horário</button>
+</form>
+<div id="janelas" style="margin-top:12px"></div>
+</section>
+
+<section class="card" aria-label="Agenda Google">
+<h2>Agenda Google</h2>
+<p class="ajuda" id="googleAjuda">Visita confirmada ganha o botão Adicionar à agenda, que abre sua Agenda Google já preenchida. Com a conta conectada ao Muse, a sincronização passa a ser automática, sem duplicar.</p>
+</section>
+</main>
+<script src="visitas.js"></script><script src="menu-mobile.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script>
+<script src="imobri-olx.js" defer></script></body></html>

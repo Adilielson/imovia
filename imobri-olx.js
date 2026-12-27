@@ -41,7 +41,7 @@
   if (ehPublica && !document.querySelector('.olxNav')) {
     var ativo = 'inicio';
     if (pagina === 'cadastro.html') ativo = 'anunciar';
-    else if (pagina === 'mensagens.html') ativo = 'chat';
+    else if (pagina === 'mensagens.html' || pagina === 'visitas.html') ativo = 'chat';
     else if (pagina === 'login.html' || pagina === 'cliente.html') ativo = 'conta';
     else if (pagina === 'imovel.html' || location.pathname.indexOf('/imoveis/') === 0) ativo = 'explorar';
     else if (location.hash === '#explorar' || location.hash === '#imoveis') ativo = 'explorar';

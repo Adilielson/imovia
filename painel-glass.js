@@ -23,7 +23,7 @@
   /* Trava de lugar: dock e menu do painel, nao do portal. Mesmo que este
      arquivo seja incluido por engano numa pagina publica, ele nao monta. */
   var PAGINAS_DO_PAINEL = ['painel.html', 'meus-imoveis.html', 'cadastro.html',
-    'alugueis.html', 'avaliacoes.html', 'usuarios.html', 'perfil.html', 'mensagens.html'];
+    'alugueis.html', 'avaliacoes.html', 'usuarios.html', 'perfil.html', 'mensagens.html', 'visitas.html'];
   if (PAGINAS_DO_PAINEL.indexOf(pagina) < 0) return;
   var hash = (location.hash || '').replace('#', '');
 
@@ -32,7 +32,7 @@
     if (chave === 'imoveis') return pagina === 'meus-imoveis.html';
     if (chave === 'novo') return pagina === 'cadastro.html';
     if (chave === 'avaliacoes') return pagina === 'avaliacoes.html';
-    if (chave === 'mensagens') return pagina === 'mensagens.html';
+    if (chave === 'mensagens') return pagina === 'mensagens.html' || pagina === 'visitas.html';
     if (chave === 'mais') return ['alugueis.html', 'usuarios.html', 'perfil.html'].indexOf(pagina) >= 0 || (pagina === 'painel.html' && hash === 'cadastros');
     return false;
   }
@@ -120,6 +120,7 @@
     ['Cadastros', 'painel.html#cadastros', pagina === 'painel.html' && hash === 'cadastros', '']
   ];
   if (pode('mensagens')) links.push(['Mensagens e leads', 'mensagens.html', pagina === 'mensagens.html', 'mensagens']);
+  if (pode('mensagens')) links.push(['Visitas', 'visitas.html', pagina === 'visitas.html', '']);
   if (pode('alugueis_contratos')) links.push(['Aluguéis', 'alugueis.html', pagina === 'alugueis.html', '']);
   if (ehAdmin) links.push(['Usuários', 'usuarios.html', pagina === 'usuarios.html', 'usuarios']);
   if (pode('perfil_corretor')) links.push(['Perfil', 'perfil.html', pagina === 'perfil.html', '']);

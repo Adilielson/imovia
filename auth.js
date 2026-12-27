@@ -38,6 +38,7 @@ const ENDERECOS_INTERNOS = [
   { arquivo: 'perfil.html', modulo: 'perfil_corretor' },
   { arquivo: 'meus-imoveis.html', modulo: 'cadastro_imovel' },
   { arquivo: 'mensagens.html', modulo: 'mensagens' },
+  { arquivo: 'visitas.html', modulo: 'mensagens' },
   { arquivo: 'avaliacoes.html', modulo: 'avaliacoes' },
   { arquivo: 'cadastro.html', modulo: 'cadastro_imovel', escrever: true }
 ];

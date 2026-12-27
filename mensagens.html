@@ -73,10 +73,14 @@ textarea{min-height:92px;resize:vertical}
 <body><script src="auth.js"></script><script>ImoviaAuth.guard('mensagens');</script>
 <header class="top"><div class="bar"><a class="brand" href="/" aria-label="Imobri Portal de Imóveis, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
 <nav id="nav" aria-label="Navegação principal"></nav>
-<div class="account"><a href="mensagens.html" data-module="mensagens" aria-current="page" style="font-weight:800;color:#005540;text-decoration:none;margin-right:10px">Mensagens</a><a href="meus-imoveis.html" data-module="cadastro_imovel" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Meus imóveis</a><a href="avaliacoes.html" data-module="avaliacoes" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Avaliações</a><a href="/painel" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Painel</a><a href="usuarios.html" data-module="usuarios" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Usuários</a><button id="profile" class="avatar" type="button" aria-label="Minha conta">Conta</button></div></div></header>
+<div class="account"><a href="mensagens.html" data-module="mensagens" aria-current="page" style="font-weight:800;color:#005540;text-decoration:none;margin-right:10px">Mensagens</a><a href="visitas.html" data-module="mensagens" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Visitas</a><a href="meus-imoveis.html" data-module="cadastro_imovel" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Meus imóveis</a><a href="avaliacoes.html" data-module="avaliacoes" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Avaliações</a><a href="/painel" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Painel</a><a href="usuarios.html" data-module="usuarios" style="font-weight:700;color:#005540;text-decoration:none;margin-right:10px">Usuários</a><button id="profile" class="avatar" type="button" aria-label="Minha conta">Conta</button></div></div></header>
 <main class="wrap">
 <section class="hero"><span class="eyebrow">Imobri · Painel</span><h1>Mensagens</h1>
 </section>
+<nav aria-label="Mensagens e visitas" style="display:flex;gap:8px;margin-top:14px">
+<a href="mensagens.html" aria-current="page" style="flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;background:#005540;color:#fff;font-weight:800;text-decoration:none">Conversas</a>
+<a href="visitas.html" style="flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:999px;border:1px solid #cfe0d6;background:#fff;color:#005540;font-weight:800;text-decoration:none">Visitas</a>
+</nav>
 <div id="msg" aria-live="polite" style="margin-top:14px"></div>
 <div class="bento">
 <section class="card colunaLista" aria-label="Lista de conversas">
