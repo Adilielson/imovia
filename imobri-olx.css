@@ -1,0 +1,449 @@
+/* Imobri · padrão de aplicativo, referência das telas enviadas em 26/12/2026.
+   Sistema, espaçamento e hierarquia replicados; marca, textos e ilustrações
+   são próprios do Imobri. Cores somente do brandkit: verde #005540 e
+   lima #A3D600 como destaque, sobre neutros escuros. Manrope.
+   Grade única: margem lateral 16, respiros 8/12/16/24, raios 12 a 16,
+   pílulas para busca, chips e botões. Carrega por último em toda página. */
+:root{
+  --olx-bg:#101418; --olx-surface:#171d24; --olx-surface2:#1f2731;
+  --olx-line:#2c3642; --olx-text:#f4f7f5; --olx-muted:#a7b3ad;
+  --brand:#005540; --lime:#a3d600;
+  --ink:var(--olx-text); --muted:var(--olx-muted); --line:var(--olx-line);
+  --bg:var(--olx-bg); --green:#0b7a5c; --deep:#005540; --gold:#a3d600;
+  --glass:#1f2731e6; --glass-line:#2c3642;
+  --shadow-soft:none; --shadow-lift:0 16px 40px #00000059;
+  --radius-lg:16px; --radius-md:12px;
+  color-scheme:dark;
+}
+html{background:var(--olx-bg)}
+body{
+  background:var(--olx-bg)!important;color:var(--olx-text);
+  font-family:Manrope,'Segoe UI',system-ui,sans-serif;
+  font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+::selection{background:#a3d600;color:#0a2e27}
+a{color:var(--lime)}
+h1,h2,h3{color:var(--olx-text);letter-spacing:-.02em}
+p{color:inherit}
+.muted,.sub,.heroSub,.hint,.fieldHint,.demoNote,small{color:var(--olx-muted)}
+.eyebrow,.kicker{color:var(--lime)!important}
+.eyebrow{background:#1f2731;border:1px solid var(--olx-line)}
+.eyebrow::before{background:var(--lime)}
+
+/* Logo branca no fundo escuro, proporção original, sem redesenhar. */
+.brand img.brandLogo{content:url(assets/imobri_horizontal_branca.svg);height:34px;width:auto}
+.footerBrand .brand img.brandLogo{height:38px}
+.loginLogo{content:url(assets/imobri_horizontal_branca.svg)}
+
+/* Topo: barra escura fina, mesma margem de 16 no celular. */
+.top{background:#101418f2!important;border-bottom:1px solid var(--olx-line);
+  backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3)}
+.bar{height:64px;gap:16px}
+.bar nav a{color:var(--olx-muted);font-size:15px;font-weight:600;padding:10px 14px;border-radius:99px;min-height:44px}
+.bar nav a[aria-current],.bar nav a:hover{background:var(--olx-surface2);color:var(--olx-text)}
+.navCta{background:var(--lime)!important;color:#0a2e27!important;font-weight:800}
+.navCta:hover{background:#b8ea1a!important;color:#0a2e27!important}
+.account{color:var(--olx-muted)}
+.avatar{background:var(--olx-surface2);border-color:var(--olx-line);color:var(--lime)}
+
+/* Botões: principal pílula alta, secundário contornado. */
+.primary,.btn,.btnVerde,.btnLima,.trustBtn,.announceBtn{
+  min-height:56px;border-radius:99px!important;font-size:16px;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  padding:14px 28px;border:0;cursor:pointer;text-decoration:none;
+}
+.primary,.btnVerde{background:var(--lime)!important;color:#0a2e27!important;box-shadow:none}
+.primary:hover,.btnVerde:hover{background:#b8ea1a!important;filter:none}
+.btn{background:var(--lime);color:#0a2e27}
+.btn2,.ghost,.ghostBtn,.claro{
+  min-height:48px;border-radius:99px!important;background:transparent!important;
+  border:1px solid var(--olx-line)!important;color:var(--olx-text)!important;
+  font-size:15px;font-weight:700;padding:11px 22px;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;
+}
+button{font-family:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{
+  outline:3px solid var(--lime);outline-offset:2px}
+
+/* Campos: superfície um tom acima, borda fina, altura de toque. */
+input,select,textarea{
+  background:var(--olx-surface2)!important;color:var(--olx-text)!important;
+  border:1px solid var(--olx-line)!important;border-radius:12px!important;
+  min-height:52px;padding:12px 16px;font-size:16px;font-family:inherit;width:100%;
+}
+input::placeholder,textarea::placeholder{color:#7d8a93}
+select option{color:#101418}
+label{color:var(--olx-text);font-size:14px;font-weight:600}
+input:focus,select:focus,textarea:focus{border-color:var(--lime)!important;box-shadow:0 0 0 3px #a3d60033!important;outline:none}
+input[type=checkbox],input[type=radio]{width:22px;height:22px;min-height:22px;accent-color:#a3d600;padding:0}
+dialog{background:var(--olx-surface);color:var(--olx-text);border:1px solid var(--olx-line);border-radius:16px}
+dialog::backdrop{background:#000000b3}
+
+/* Cartões e superfícies em geral. */
+.card,.userCard,.plans,.plans article,.login,.accountpanel,.list,.dashboard aside,
+.benefitGrid article,.trustCard,.filters,.indicators>*,.contractList,.preview,
+.perfilCard,.head .card,.empty,.stateBox,.cardBox{
+  background:var(--olx-surface)!important;border:1px solid var(--olx-line)!important;
+  border-radius:16px!important;box-shadow:none!important;color:var(--olx-text);
+}
+.empty{border-style:dashed!important;color:var(--olx-muted)}
+.listrow,.due{border-bottom:1px solid var(--olx-line);background:transparent;color:var(--olx-text)}
+.listrow:hover,.due:hover{background:var(--olx-surface2)}
+.datebox{background:var(--olx-surface2);border-color:var(--olx-line);color:var(--olx-text)}
+.square{background:var(--olx-surface2);color:var(--lime)}
+.tag{background:var(--lime);color:#0a2e27}
+.badge{background:#005540e6;color:#fff}
+.badge i{background:var(--lime)}
+.selo{background:var(--olx-surface2);color:var(--lime);border:1px solid var(--olx-line)}
+
+/* Hero da vitrine: banner compacto, busca em pílula como no aplicativo. */
+.hero{background:var(--olx-bg)}
+.heroImg{opacity:.55}
+.heroShade{background:linear-gradient(180deg,#10141866 0%,#101418e6 78%,#101418 100%)!important}
+.heroInner{text-align:left;padding-top:28px;padding-bottom:8px}
+.hero h1{font-size:32px;line-height:1.15;font-weight:800;margin:0;max-width:640px}
+.heroSub{margin:12px 0 0;font-size:16px;color:#d7e0da}
+.searchCapsule{
+  margin:20px 0 0;padding:8px;gap:8px;border-radius:99px;
+  background:var(--olx-surface2);border:1px solid var(--olx-line);
+  box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+.purposeToggle{background:var(--olx-surface);border:1px solid var(--olx-line)}
+.purposeToggle button{color:var(--olx-muted);font-size:15px;font-weight:700;padding:11px 20px;min-height:44px}
+.purposeToggle button[aria-pressed="true"]{background:var(--olx-surface2);color:var(--olx-text);
+  box-shadow:inset 0 0 0 1.5px #8fa39a}
+.capsuleField{background:transparent;border-radius:99px;padding:6px 16px}
+.capsuleField span{color:var(--olx-muted);font-size:11px}
+.capsuleField select{background:transparent!important;border:0!important;color:var(--olx-text)!important;
+  min-height:28px;padding:0;font-size:15px;font-weight:700;width:100%}
+.searchBtn{padding:14px 32px;min-height:52px}
+.searchExtra{justify-content:flex-start;margin-top:12px;gap:8px}
+.searchExtra label{color:var(--olx-muted);font-size:11px}
+.searchExtra select,.searchExtra input{
+  min-height:48px;border-radius:99px!important;background:var(--olx-surface2);
+  border:1px solid var(--olx-line);color:var(--olx-text);font-size:15px;min-width:0}
+.searchExtra input::placeholder{color:#7d8a93}
+.heroChips{color:#d7e0da;font-size:14px;margin-top:16px;gap:8px 20px}
+
+/* Bloco estilo aplicativo injetado na home: chips, categorias, faixas. */
+.olxHome{padding-top:20px;padding-bottom:4px}
+.olxLocal{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;color:var(--olx-text);min-height:44px}
+.olxLocal svg{width:20px;height:20px;color:var(--lime);flex:none}
+.olxLocal .seta{color:var(--olx-muted);font-weight:400}
+.olxChips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.olxChips::-webkit-scrollbar{display:none}
+.olxChip{
+  flex:none;min-height:40px;padding:9px 20px;border-radius:99px;cursor:pointer;
+  background:transparent;border:1px solid var(--olx-line);color:var(--olx-text);
+  font-size:15px;font-weight:600;font-family:inherit;
+}
+.olxChip[aria-pressed="true"]{background:var(--olx-surface2);box-shadow:inset 0 0 0 1.5px #8fa39a;font-weight:700}
+.olxCats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:4px 0 24px}
+.olxCat{
+  display:grid;justify-items:center;gap:8px;padding:16px 4px 12px;cursor:pointer;
+  background:var(--olx-surface);border:1px solid var(--olx-line);border-radius:14px;
+  color:var(--olx-text);font-size:13px;font-weight:600;font-family:inherit;min-height:88px;
+}
+.olxCat svg{width:26px;height:26px;color:var(--lime)}
+.olxCat:active,.olxChip:active{transform:scale(.97)}
+.olxSecao{font-size:20px;font-weight:700;margin:0 0 12px}
+.olxFaixas{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:8px}
+.olxFaixa{
+  padding:14px 6px;cursor:pointer;text-align:center;
+  background:var(--olx-surface);border:1px solid var(--olx-line);border-radius:12px;
+  color:var(--olx-text);font-family:inherit;min-height:64px;
+}
+.olxFaixa small{display:block;font-size:12px;color:var(--olx-muted);margin-bottom:2px}
+.olxFaixa strong{font-size:16px;font-weight:700}
+
+/* Vitrine: grade 2 colunas no celular, foto arredondada, coração, preço forte. */
+.listingSection{padding-top:28px}
+.listingHead h2,.benefits h2,.bentoSection h2,.popular h2{font-size:20px;font-weight:700}
+#resultCount{background:var(--olx-surface2);color:var(--olx-muted);font-size:13px}
+.publicCards{grid-template-columns:repeat(3,1fr);gap:16px}
+.publicCard{background:transparent!important;border:0!important;border-radius:0!important;overflow:visible}
+.publicCard:hover{transform:none;box-shadow:none!important}
+.publicCard .photo{border-radius:14px;overflow:hidden;aspect-ratio:4/3;background:var(--olx-surface2);position:relative}
+.publicCard .photo img{width:100%;height:100%;object-fit:cover;display:block}
+.publicCard .badge{top:10px;left:10px;font-size:11px;padding:5px 10px}
+.olxCoracao{
+  position:absolute;top:8px;right:8px;width:36px;height:36px;border-radius:50%;
+  border:0;cursor:pointer;display:grid;place-items:center;padding:0;
+  background:#101418cc;color:#fff;z-index:2;
+}
+.olxCoracao svg{width:19px;height:19px}
+.olxCoracao[aria-pressed="true"]{color:var(--lime)}
+.olxCoracao[aria-pressed="true"] svg path{fill:var(--lime)}
+.publicCard .cardbody{padding:10px 2px 0}
+.cardbody small{color:var(--olx-muted)!important;font-size:12px;text-transform:none;letter-spacing:0;font-weight:600}
+.publicCard h3{
+  font-size:15px;font-weight:600;line-height:1.3;margin-top:3px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+}
+.specs span{background:var(--olx-surface2);border:1px solid var(--olx-line);color:#d7e0da;font-size:12px}
+.publicCard .price{font-size:18px;font-weight:800;color:var(--olx-text);margin-top:6px;border:0;padding:0}
+.price em{color:var(--olx-muted);font-size:13px}
+.agent{border-top:1px solid var(--olx-line);color:var(--olx-text)}
+.agent span{color:var(--olx-muted)}
+.agentAvatar{border-color:var(--olx-line)}
+.whats{
+  margin:10px 0 0;min-height:44px;border-radius:99px;
+  background:transparent;border:1px solid var(--olx-line);color:var(--lime);
+  font-size:14px;font-weight:700;box-shadow:none;
+}
+.whats:hover{background:var(--olx-surface2);filter:none}
+.whats.big{background:var(--lime);color:#0a2e27;border:0;min-height:56px;font-size:16px}
+
+/* Seções da home no mesmo sistema. */
+.benefits,.bentoSection,.trust,.popular{padding-top:36px;text-align:left}
+.benefitGrid article{background:var(--olx-surface)!important;border:1px solid var(--olx-line);border-radius:16px;padding:20px}
+.benefitIcon{background:var(--olx-surface2);color:var(--lime);box-shadow:none;border-radius:12px}
+.benefitGrid h3{font-size:17px}
+.benefitGrid p{color:var(--olx-muted);font-size:15px}
+.benefitGrid a{border:1px solid var(--olx-line);color:var(--lime);background:transparent;min-height:44px;display:inline-flex;align-items:center}
+.bentoCard{border-radius:16px;box-shadow:none}
+.bentoGlass{background:#101418b3;border:1px solid #ffffff33;border-radius:14px}
+.trustCard{background:var(--olx-surface)!important;border:1px solid var(--olx-line);border-radius:16px}
+.trustBody p{color:var(--olx-muted)}
+.trustBtn{border:1px solid var(--olx-line);color:var(--lime);background:transparent;min-height:48px}
+.popularPhoto{border-radius:14px;box-shadow:none}
+.popularLink{color:var(--olx-text);min-height:44px}
+.announce{padding-top:36px}
+.announceCard{background:var(--brand);border-radius:16px;box-shadow:none}
+.announceBtn{background:var(--lime);color:#0a2e27}
+.plans{background:var(--olx-surface)!important;border:1px solid var(--olx-line);border-radius:16px}
+.planGrid article{background:var(--olx-surface2);border:1px solid var(--olx-line);border-radius:14px}
+.planGrid .featured{border-color:var(--lime);background:var(--olx-surface2)}
+.planGrid strong{color:var(--olx-text)}
+.planGrid ul{color:var(--olx-muted)}
+.footer{background:#0c0f12;color:var(--olx-muted);border-top:1px solid var(--olx-line)}
+.footer nav a{color:var(--olx-muted);min-height:32px}
+.footerBase{border-top:1px solid var(--olx-line);color:#7d8a93}
+.footerBrand p{color:var(--olx-muted)}
+
+/* Ficha do imóvel. */
+.page,.wrap{color:var(--olx-text)}
+.crumb{color:var(--olx-muted);font-size:13px}
+.crumb a{color:var(--olx-muted)}
+.mosaic{border-radius:16px;overflow:hidden}
+.mosaic img{border-radius:0}
+.iconBtn,.lbBtn{background:#101418cc;color:#fff;border:1px solid var(--olx-line)}
+.desc{color:#d7e0da;font-size:16px;line-height:1.6}
+.place{color:var(--olx-muted)}
+.cta,.visit{background:var(--olx-surface);border:1px solid var(--olx-line);border-radius:16px}
+.lightbox{background:#000000f2}
+.similar h2{font-size:20px}
+
+/* Conta e painel: lista alta com seta, seções em caixa alta pequena. */
+.heading h1{font-size:28px}
+.heading p{color:var(--olx-muted);font-size:15px}
+.sectitle h2{font-size:20px}
+.portfolio{background:linear-gradient(120deg,#00402f,#005540);border:1px solid #0b7a5c55;border-radius:16px;box-shadow:none}
+.metrics strong{color:#fff}
+.tabs button{color:var(--olx-muted);border-radius:99px;min-height:44px;font-size:15px;padding:10px 18px}
+.tabs .sel{background:var(--olx-surface2);color:var(--olx-text);box-shadow:inset 0 0 0 1.5px #8fa39a}
+.search{background:var(--olx-surface2);border:1px solid var(--olx-line);border-radius:99px;color:var(--olx-muted);min-height:52px;padding:0 18px}
+.search input{background:transparent!important;border:0!important;min-height:50px;padding:0}
+.tools{gap:12px}
+.cards .card{background:var(--olx-surface)!important;border:1px solid var(--olx-line)!important;border-radius:16px!important;overflow:hidden}
+.card h3{font-size:17px}
+.card p{color:var(--olx-muted);font-size:13px}
+.card .price{color:var(--olx-text);border-top:1px solid var(--olx-line)}
+.price span{background:var(--olx-surface2);color:var(--lime)}
+.imovelCard{background:var(--olx-surface)!important;border:1px solid var(--olx-line)!important;border-radius:16px!important;overflow:hidden}
+.imovelCorpo{color:var(--olx-text)}
+.filtros{gap:8px}
+.filtros button,.filtros select{min-height:44px;border-radius:99px!important}
+.modules label,.modules .module{background:var(--olx-surface2);border:1px solid var(--olx-line);border-radius:12px;color:var(--olx-text)}
+.userHead{color:var(--olx-text)}
+.badge.alerta{background:#5c2e0b;color:#ffb86b}
+.msg{color:var(--olx-muted)}
+.msg.ok{color:var(--lime)}
+.msg.erro,.error,.err{color:#ff8a80}
+.perigo{color:#ff8a80!important;border-color:#5c2e2e!important}
+
+/* Mensagens: lista e conversa nas superfícies escuras. */
+.bento{gap:16px}
+.colunaLista,.colunaConversa{background:var(--olx-surface)!important;border:1px solid var(--olx-line)!important;border-radius:16px!important}
+.topoLista{border-bottom:1px solid var(--olx-line);color:var(--olx-text)}
+.contagem{background:var(--olx-surface2);color:var(--lime)}
+.linha{border-bottom:1px solid var(--olx-line);color:var(--olx-text);min-height:64px}
+.linha:hover,.linha.ativa{background:var(--olx-surface2)}
+.vazio{color:var(--olx-muted)}
+
+/* Cadastro e anunciar: título grande, benefícios, botão principal alto. */
+.cadHead h1,.hero h1{font-weight:800}
+.progressBox{background:var(--olx-surface)!important;border:1px solid var(--olx-line)!important;border-radius:16px!important}
+.progressTrack{background:var(--olx-surface2);border-radius:99px}
+.section,.formGrid .section{background:var(--olx-surface)!important;border:1px solid var(--olx-line)!important;border-radius:16px!important}
+.choice{background:var(--olx-surface2);border:1px solid var(--olx-line);color:var(--olx-text);border-radius:12px;min-height:52px}
+.choice:has(input:checked){border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
+.stepNav button{min-height:52px;border-radius:99px}
+.draftNote{color:var(--olx-muted)}
+.checkGrid label{background:var(--olx-surface2);border:1px solid var(--olx-line);border-radius:12px;color:var(--olx-text)}
+
+/* Login e conta. */
+.login{border-radius:16px!important;padding:28px 24px}
+.login h1{font-size:28px}
+.login p{color:var(--olx-muted)}
+body.interna main{padding-top:24px}
+body.interna .hero{background:none;padding:8px 0}
+body.interna .footer{background:none;border:0;color:var(--olx-muted)}
+
+/* Área do cliente e páginas de apoio. */
+.heroCliente,.menuCliente,.cardImovel,.secao{
+  background:var(--olx-surface)!important;border:1px solid var(--olx-line)!important;
+  border-radius:16px!important;color:var(--olx-text);box-shadow:none!important}
+.menuCliente a{color:var(--olx-text);min-height:52px}
+.result{background:var(--olx-surface2);border:1px solid var(--olx-line);border-radius:14px;color:var(--olx-text)}
+.bentoCard.bentoTexto{background:var(--olx-surface)!important;border:1px solid var(--olx-line)}
+.campo input,.campo select,.campo textarea{background:var(--olx-surface2)!important}
+.topo{background:#101418f2!important;border-bottom:1px solid var(--olx-line)}
+.topoNav a{color:var(--olx-muted)}
+.kicker{color:var(--lime)}
+.titulo{color:var(--olx-text)}
+.subtitulo{color:var(--olx-muted)}
+.passo{background:var(--olx-surface)!important;border:1px solid var(--olx-line)!important;border-radius:16px!important;color:var(--olx-text)}
+.numero{background:var(--lime);color:#0a2e27}
+
+/* Menu inferior flutuante público, pílula translúcida com blur. */
+.olxNav{display:none}
+@media(max-width:900px){
+  .olxNav{
+    display:flex;position:fixed;left:12px;right:12px;
+    bottom:calc(12px + env(safe-area-inset-bottom));z-index:900;
+    align-items:stretch;gap:2px;padding:6px;border-radius:99px;
+    background:#1c232ccc;border:1px solid #3a4654;
+    backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);
+    box-shadow:0 18px 44px #00000080;font-family:Manrope,system-ui,sans-serif;
+  }
+  .olxNav a{
+    flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    border-radius:99px;color:#c7d2cb;text-decoration:none;font-size:11px;font-weight:600;
+    -webkit-tap-highlight-color:transparent;padding:6px 2px;
+  }
+  .olxNav a svg{width:23px;height:23px}
+  .olxNav a.ativo{background:#39434f;color:var(--lime);font-weight:700}
+  body.temOlxNav{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+  body.temOlxNav .footer{padding-bottom:calc(104px + env(safe-area-inset-bottom))}
+  /* Dock do painel logado no mesmo padrão visual, só dentro do painel. */
+  .painelGlass{
+    background:#1c232ccc!important;border:1px solid #3a4654!important;border-radius:99px!important;
+    padding:6px!important;gap:2px!important;box-shadow:0 18px 44px #00000080!important;
+    backdrop-filter:blur(20px) saturate(1.4)!important;-webkit-backdrop-filter:blur(20px) saturate(1.4)!important;
+    align-items:stretch!important;
+  }
+  .painelGlass a,.painelGlass button{
+    flex:1!important;min-height:56px!important;justify-content:center!important;gap:3px!important;
+    border-radius:99px;color:#c7d2cb!important;font-size:11px!important;font-weight:600!important;padding:6px 2px!important;
+  }
+  .painelGlass .appIcone{
+    width:auto!important;height:auto!important;aspect-ratio:auto!important;background:none!important;
+    box-shadow:none!important;border-radius:0!important;color:inherit!important;
+  }
+  .painelGlass .appIcone svg{width:23px;height:23px;filter:none}
+  .painelGlass .rotulo{text-shadow:none;max-width:none}
+  .painelGlass .ponto{display:none}
+  .painelGlass a.ativo,.painelGlass button.ativo{background:#39434f;color:var(--lime)!important;font-weight:700!important}
+  .painelGlass a.ativo .appIcone,.painelGlass button.ativo .appIcone{transform:none;filter:none;box-shadow:none}
+  .painelGlassMenu{
+    background:#1c232cf2!important;border:1px solid #3a4654!important;border-radius:16px!important;
+    bottom:calc(96px + env(safe-area-inset-bottom))!important;box-shadow:0 18px 44px #00000080!important;
+  }
+  .painelGlassMenu a{color:var(--olx-text)!important;min-height:56px;font-size:16px;font-weight:600}
+  .painelGlassMenu a:active,.painelGlassMenu a.ativo{background:var(--olx-surface2)}
+  /* Gaveta do menu mobile no tema escuro. */
+  .menuMobileGaveta{background:#171d24f5!important;border-left:1px solid var(--olx-line);box-shadow:-24px 0 54px #00000080}
+  .menuMobileTopo{border-bottom:1px solid var(--olx-line)}
+  .menuMobileTopo .brandLogo{content:url(assets/imobri_horizontal_branca.svg)}
+  .menuMobileFechar{background:var(--olx-surface2);border-color:var(--olx-line);color:var(--olx-text)}
+  .menuMobileLista a{color:var(--olx-text);font-size:17px;font-weight:600;min-height:56px;border-radius:12px}
+  .menuMobileLista a:active,.menuMobileLista a:hover{background:var(--olx-surface2);color:var(--olx-text)}
+  .menuMobileLista a.menuMobileItemAtual{background:var(--olx-surface2);color:var(--lime);box-shadow:none}
+  .menuMobileLista a.menuMobileItemCta{background:var(--lime);color:#0a2e27;box-shadow:none}
+  .menuMobileBtn{background:var(--olx-surface2);border-color:var(--olx-line)}
+  .menuMobileBtn span{background:var(--olx-text)}
+  .menuMobileCta{background:var(--lime);color:#0a2e27;box-shadow:none;min-height:44px}
+  .menuMobileFundo{background:#00000099}
+}
+
+/* Celular: grade única de 16, sem corte lateral, toque mínimo 44. */
+@media(max-width:760px){
+  .bar,main,.wrap,body.interna main,body.interna .footer{
+    padding-left:16px!important;padding-right:16px!important}
+  .bar{height:60px}
+  .brand img.brandLogo{height:30px}
+  main{padding-top:20px;padding-bottom:40px}
+  .heroInner{padding-top:20px!important;padding-bottom:4px!important}
+  .hero h1{font-size:28px}
+  .searchCapsule{flex-wrap:wrap;border-radius:24px;padding:10px}
+  .purposeToggle{width:100%}
+  .purposeToggle button{flex:1}
+  .capsuleField{flex:1 1 42%;background:var(--olx-surface);border:1px solid var(--olx-line);border-radius:14px;padding:8px 14px}
+  .searchBtn{width:100%}
+  .searchExtra label{flex:1 1 42%}
+  .searchExtra select,.searchExtra input{width:100%}
+  .olxCats{grid-template-columns:repeat(5,1fr);gap:8px}
+  .olxCat{font-size:12px;min-height:84px;padding:14px 2px 10px}
+  .olxFaixas{grid-template-columns:repeat(4,1fr);gap:8px}
+  .olxFaixa strong{font-size:14px}
+  .publicCards{grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 12px}
+  .publicCard .agent,.publicCard .specs{display:none}
+  .publicCard .whats{font-size:13px;min-height:44px;padding:10px 6px}
+  .benefitGrid,.popularGrid,.trustGrid{grid-template-columns:1fr;gap:12px}
+  .bento{grid-template-columns:1fr 1fr;grid-auto-rows:190px;gap:12px}
+  .bentoTall{grid-row:auto}
+  .bentoWide{grid-column:span 2}
+  .bentoGlass{left:10px;right:10px;bottom:10px;padding:12px 14px}
+  .bentoGlass strong{font-size:16px}
+  .bentoGlass small{display:none}
+  .trustCard{grid-template-columns:1fr}
+  .announceCard{grid-template-columns:1fr}
+  .planGrid{grid-template-columns:1fr}
+  .footerGrid{grid-template-columns:1fr;gap:24px}
+  .heading h1{font-size:26px}
+  .cards,.allcards .cards{grid-template-columns:1fr}
+  .dashboard{grid-template-columns:1fr}
+  .tools{flex-direction:column;align-items:stretch}
+  .search{width:100%}
+  .search input{width:100%}
+  .metrics strong{font-size:30px}
+  .login{margin:24px auto}
+  img,video{max-width:100%}
+}
+@media(max-width:430px){
+  .olxCats{gap:6px}
+  .olxCat svg{width:23px;height:23px}
+  .publicCard h3{font-size:14px}
+  .publicCard .price{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  .olxCat:active,.olxChip:active{transform:none}
+}
+
+/* Superfícies claras dos estilos internos das páginas, no tema escuro. */
+.anuncio,.anuncioPreview,.bentoClaro,.checkItem,.choice span,.etiquetas span,
+.feat span,.fotoItem,.galeria,.identidadeForm,.ladoSozinho,.preview,.reviewCard,
+.reviewSpecs span,.similar a,.specs2 span,.switchLine,details,.drop{
+  background:var(--olx-surface)!important;border:1px solid var(--olx-line)!important;
+  border-radius:14px;color:var(--olx-text)!important;box-shadow:none!important}
+.checkItem:has(input:checked){border-color:var(--lime)!important;background:var(--olx-surface2)!important}
+.bolha.entrada{background:var(--olx-surface2)!important;color:var(--olx-text)!important;border:1px solid var(--olx-line)}
+.conv:hover,.conv.ativa,.linha:hover{background:var(--olx-surface2)!important}
+.aviso.alerta,.avisoRegra{background:#3a2a12!important;color:#ffd9a0!important;border:1px solid #6b4d1a!important;border-radius:12px}
+.aviso.info,#avisoCreci p{background:var(--olx-surface2)!important;color:#d7e0da!important;border:1px solid var(--olx-line)!important;border-radius:12px}
+.erro,.msg.erro{background:#3a1717!important;color:#ffb4ab!important;border-radius:12px}
+.msg.ok{background:#1d2b12!important;color:#cdea9a!important;border-radius:12px}
+.selo.destaque,.purposeTag{background:var(--lime)!important;color:#0a2e27!important;border:0}
+.selo.pendente{background:#3a2a12!important;color:#ffd9a0!important}
+.selo.fb{background:#1c2b3a!important;color:#a9c8e8!important}
+.acoes a,.acoes button,.fotoAcoes button,.photoActions button,.stepNav a,.btnRemover,.fecharAmpliar{
+  background:var(--olx-surface2)!important;border:1px solid var(--olx-line)!important;
+  color:var(--olx-text)!important;border-radius:99px!important;min-height:44px}
+.cta.ghost{background:transparent!important;border:1px solid var(--olx-line)!important;color:var(--lime)!important}
+.sucessoIcone{background:var(--lime)!important;color:#0a2e27!important}
+.finalidade{background:var(--olx-surface2)!important;color:var(--olx-text)!important;border:1px solid var(--olx-line)}
+.userCard.pendente{border-color:#6b4d1a!important}
+table{color:var(--olx-text)}
+th,td{border-color:var(--olx-line)!important}

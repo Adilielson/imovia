@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#005540"><meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#101418"><meta name="robots" content="noindex,nofollow">
 <title>Minha área · Imobri</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="imobri-ui.css">
@@ -29,7 +29,7 @@ label{font-weight:800;display:block}input,select,textarea{width:100%;box-sizing:
 .vazio{color:#5b6b5e;line-height:1.55}.msg{min-height:22px;font-weight:700;color:#005540}
 @media(max-width:640px){.secao{padding:18px 15px}.grade{grid-template-columns:1fr}}
 </style>
-<script src="auth.js"></script></head>
+<script src="auth.js"></script><link rel="stylesheet" href="imobri-olx.css"></head>
 <body>
 <header class="top"><div class="bar"><a class="brand" href="/" aria-label="Imobri, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
 <nav aria-label="Navegação do cliente"><a href="/">Imóveis</a><a href="cliente.html">Minha área</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
@@ -175,4 +175,4 @@ document.getElementById('formProposta').onsubmit=async(e)=>{
   carregar();
 })();
 </script>
-<script src="menu-mobile.js"></script><script src="pwa.js"></script><script src="voltar.js"></script></body></html>
+<script src="menu-mobile.js"></script><script src="pwa.js"></script><script src="voltar.js"></script><script src="imobri-olx.js" defer></script></body></html>

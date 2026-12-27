@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#005540"><title>Anunciar imóvel · Imobri</title>
+<meta name="theme-color" content="#101418"><title>Anunciar imóvel · Imobri</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/assets/apple-touch-icon.png"><link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="portal.css"><link rel="stylesheet" href="imobri-ui.css">
 <style>
@@ -87,7 +87,7 @@ label.invalid .err{display:block}
 @media(max-width:1100px){.cadGrid{grid-template-columns:1fr}.review{position:static;order:2}}
 @media(max-width:760px){.formGrid{grid-template-columns:1fr 1fr}.span2,.span3{grid-column:1/-1}.previews{grid-template-columns:1fr 1fr}.section{padding:20px 16px;border-radius:22px}.cadHead{align-items:stretch}.progressBox{min-width:100%}}
 @media(max-width:430px){.formGrid{grid-template-columns:1fr}.previews{grid-template-columns:1fr}}
-</style><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"></head>
+</style><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"><link rel="stylesheet" href="imobri-olx.css"></head>
 <body class="interna"><script src="auth.js"></script><script>ImoviaAuth.guard('cadastro_imovel', true);</script>
 <header class="top"><div class="bar"><a class="brand" href="/"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
 <nav><a href="/">Imóveis</a><a href="meus-imoveis.html">Meus imóveis</a><a href="mensagens.html" data-module="mensagens">Mensagens</a><a href="perfil.html">Meu perfil</a><a href="cadastro.html" aria-current="page">Anunciar imóvel</a><a href="usuarios.html" data-module="usuarios">Usuários</a><a href="/painel">Painel</a></nav></div></header>
@@ -509,4 +509,4 @@ async function loadEdit(){
 }
 if(editId){const ib=document.getElementById('infoBtn');ib.hidden=false;ib.onclick=async()=>{ib.disabled=true;try{const r=await ImoviaAuth.fetch('/properties/'+editId);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Não foi possível carregar o imóvel.');ImobriInfografico.abrir(d.property||d);}catch(err){document.getElementById('status').textContent=err.message;}ib.disabled=false;};}
 loadContext().then(async()=>{if(!(await loadEdit()))await restoreDraft();update();});
-</script><script src="menu-mobile.js"></script><script src="infografico.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script><script src="marketplace.js"></script><script>document.getElementById('btnMarketplace')?.addEventListener('click',async()=>{const id=new URLSearchParams(location.search).get('id');if(!id){alert('Salve o imóvel primeiro.');return;}const r=await ImoviaAuth.fetch('/me/properties');const d=await r.json();const p=(d.properties||[]).find(x=>Number(x.id)===Number(id));if(p)ImobriMarketplace.abrir(p,ImoviaAuth.user());else alert('Imóvel não encontrado na sua carteira.');});</script></body></html>
+</script><script src="menu-mobile.js"></script><script src="infografico.js"></script><script src="painel-glass.js"></script><script src="pwa.js"></script><script src="voltar.js"></script><script src="marketplace.js"></script><script>document.getElementById('btnMarketplace')?.addEventListener('click',async()=>{const id=new URLSearchParams(location.search).get('id');if(!id){alert('Salve o imóvel primeiro.');return;}const r=await ImoviaAuth.fetch('/me/properties');const d=await r.json();const p=(d.properties||[]).find(x=>Number(x.id)===Number(id));if(p)ImobriMarketplace.abrir(p,ImoviaAuth.user());else alert('Imóvel não encontrado na sua carteira.');});</script><script src="imobri-olx.js" defer></script></body></html>
