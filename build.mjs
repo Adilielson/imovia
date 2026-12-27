@@ -18,4 +18,11 @@ for (const item of await readdir(".", {withFileTypes:true})) {
   const webFolder = item.isDirectory() && ["assets","images","icons","fonts"].includes(item.name);
   if (webFile || webFolder) await cp(item.name, "dist/" + item.name, {recursive:webFolder});
 }
+// Vídeo e capa da hero moram codificados em texto no repo e são
+// decodificados aqui para dist/assets, sem arquivo binário no Git.
+await mkdir("dist/assets", {recursive:true});
+for (const nome of ["hero-tour.mp4", "hero-poster.jpg"]) {
+  const codificado = await readFile(nome + ".b64", "utf8");
+  await writeFile("dist/assets/" + nome, Buffer.from(codificado.replace(/\s/g, ""), "base64"));
+}
 await writeFile("dist/config.js", "window.IMOVIA_CONFIG = " + JSON.stringify({url,key}) + ";\n");
