@@ -1938,7 +1938,7 @@ body.home .heroInner .vozHost{margin-top:12px!important}
 .corretor-veu{position:absolute;inset:0;background:linear-gradient(0deg,rgba(0,45,34,.55),transparent 42%);pointer-events:none}
 .corretor-top{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:16px;width:min(1240px,100%);margin:0 auto;padding:22px 28px}
 .corretor-marca{display:inline-flex;align-items:center;min-height:44px}
-.corretor-logo{height:58px;width:auto;max-width:300px;object-fit:contain;display:block}
+.corretor-logo{height:72px;width:auto;max-width:340px;object-fit:contain;display:block}
 .corretor-selo{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);font-weight:800;font-size:14px;letter-spacing:.02em;white-space:nowrap}
 .corretor-selo svg{width:17px;height:17px;color:var(--c-lima);flex:none}
 .corretor-hero-texto{position:relative;z-index:2;width:min(1240px,100%);margin:auto;padding:48px 28px 72px}
@@ -2015,7 +2015,7 @@ body.home .heroInner .vozHost{margin-top:12px!important}
  .corretor-foto{width:100%;height:56%;object-position:72% 4%;-webkit-mask-image:linear-gradient(0deg,transparent 0,#000 46%);mask-image:linear-gradient(0deg,transparent 0,#000 46%)}
  .corretor-veu{background:linear-gradient(0deg,rgba(0,45,34,.72),transparent 58%)}
  .corretor-top{padding:16px}
- .corretor-logo{height:46px;max-width:240px}
+ .corretor-logo{height:56px;max-width:260px}
  .corretor-selo{font-size:12px;padding:8px 12px}
  .corretor-hero-texto{padding:31vh 22px 64px}
  .corretor-eyebrow{font-size:11px;letter-spacing:.16em;white-space:nowrap}
