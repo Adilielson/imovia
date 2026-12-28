@@ -2033,6 +2033,7 @@ body.home .heroInner .vozHost{margin-top:12px!important}
 /* celular, hero vertical */
 @media(max-width:760px){
  .corretor{padding-bottom:104px}
+ .corretor-hero{width:100vw;margin-left:calc(50% - 50vw)}
  .corretor-foto{width:100%;height:56%;object-position:72% 4%;-webkit-mask-image:linear-gradient(0deg,transparent 0,#000 46%);mask-image:linear-gradient(0deg,transparent 0,#000 46%)}
  .corretor-veu{background:linear-gradient(0deg,rgba(0,45,34,.72),transparent 58%)}
  .corretor-top{padding:16px}
