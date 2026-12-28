@@ -2031,8 +2031,8 @@ body.home .heroInner .vozHost{margin-top:12px!important}
  .corretor-grade{grid-template-columns:1fr;gap:52px;margin-top:40px}
  .corretor-card:nth-child(even),.corretor-card:nth-child(even).revela,.corretor-card:nth-child(even).revela.visivel{transform:none}
  .corretor-card:nth-child(even).revela{transform:translateY(34px)}
- .corretor-final{width:calc(100% - 40px);margin-top:130px;padding:48px 26px 330px;border-radius:30px}
- .corretor-final-foto{right:8px;height:430px;max-width:72vw}
+ .corretor-final{width:calc(100% - 40px);margin-top:130px;padding:48px 26px 400px;border-radius:30px}
+ .corretor-final-foto{right:8px;height:420px;max-width:72vw}
  .corretor-rodape{padding:36px 20px 4px}
  .corretor-fixo{left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:58px;font-size:17px}
 }
