@@ -115,6 +115,16 @@
       "has": [
         {
           "type": "host",
+          "value": "adilielsoncorretor.imobri.com.br"
+        }
+      ],
+      "destination": "/adilielson.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
           "value": "adilielson.imobri.com.br"
         }
       ],
