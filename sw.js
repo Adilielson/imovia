@@ -1,4 +1,4 @@
-// Imobri PWA v68: rede primeiro, cache só como reserva offline.
+// Imobri PWA v69: rede primeiro, cache só como reserva offline.
 // Correção do atalho que não atualizava no iPhone: página, CSS e JS são
 // buscados revalidando na rede (no-cache), sem servir cópia velha do cache
 // HTTP do Safari, e o precache ignora esse cache (reload). Ao ativar, avisa
