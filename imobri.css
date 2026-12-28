@@ -1974,10 +1974,10 @@ body.home .heroInner .vozHost{margin-top:12px!important}
 .corretor-tile{padding:32px 28px;border-radius:28px;background:rgba(255,255,255,.72);border:1px solid var(--c-linha);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 44px rgba(0,61,46,.08);transition:transform 300ms var(--c-ease),box-shadow 300ms var(--c-ease)}
 .corretor-tile:hover{transform:translateY(-5px);box-shadow:0 26px 54px rgba(0,61,46,.13)}
 .corretor-tile-grande{background:linear-gradient(140deg,var(--c-verde),var(--c-verde-fundo));color:#fff;border-color:transparent}
-.corretor-tile-grande p{color:rgba(255,255,255,.9)}
+.corretor-tile-grande h3{color:#fff}.corretor-tile-grande p{color:rgba(255,255,255,.92)}
 .corretor-icone{display:inline-flex;align-items:center;justify-content:center;width:54px;height:54px;border-radius:18px;background:rgba(163,214,0,.22);color:var(--c-verde)}
 .corretor-tile-grande .corretor-icone{color:var(--c-lima)}
-.corretor-icone svg{width:27px;height:27px}
+.corretor-icone svg{width:27px;height:27px}.corretor-icone-3d{width:64px;height:64px;background:transparent}.corretor-icone-3d svg{width:64px;height:64px}
 .corretor-tile h3{margin-top:20px;font-size:21px;letter-spacing:-.02em}
 .corretor-tile p{margin-top:10px;font-size:16px;line-height:1.55;color:var(--c-apoio)}
 .corretor-bento-wrap .corretor-cta{margin-top:40px}
