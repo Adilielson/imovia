@@ -35,7 +35,8 @@
 <p class="corretor-kicker revela">Vitrine</p>
 <h2 id="titulo-imoveis" class="revela">Meus imóveis</h2>
 <p class="corretor-secao-sub revela">Imóveis captados por mim em São Mateus. <span id="contador"></span></p>
-<div class="corretor-grade" id="grade" aria-live="polite"><p class="corretor-estado">Carregando imóveis...</p></div>
+<div class="corretor-carrossel-topo"><p class="corretor-carrossel-dica">Arraste para ver mais</p><div class="corretor-carrossel-botoes"><button type="button" class="corretor-carrossel-btn" id="carrossel-anterior" aria-label="Imóvel anterior"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6 6.5 6 6.5"/></svg></button><button type="button" class="corretor-carrossel-btn" id="carrossel-proximo" aria-label="Próximo imóvel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6 6.5-6 6.5"/></svg></button></div></div>
+<div class="corretor-grade" id="grade" role="region" aria-label="Carrossel de imóveis" tabindex="0" aria-live="polite"><p class="corretor-estado">Carregando imóveis...</p></div>
 </section>
 
 <section class="corretor-final revela">
@@ -66,8 +67,26 @@ fetch(API+'/public/properties').then(r=>r.json()).then(list=>{
  document.getElementById('contador').textContent=meus.length?meus.length+(meus.length===1?' imóvel disponível.':' imóveis disponíveis.'):'';
  document.getElementById('grade').innerHTML=meus.length?meus.map(x=>`<article class="corretor-card revela"><a class="corretor-card-foto" href="${esc(x.url)}" aria-label="${esc(x.title)}"><img src="${esc(API+x.cover_photo)}" alt="${esc(x.title)}" loading="lazy" decoding="async"><span class="corretor-badge">${esc(x.purpose||'')}</span></a><div class="corretor-card-corpo"><p class="corretor-preco">${Number(x.price).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}${x.purpose==='Locação'?'<small>/mês</small>':''}</p><h3><a href="${esc(x.url)}">${esc(x.title)}</a></h3><p class="corretor-local">${esc(x.district)}, ${esc(x.city)}/${esc(x.uf)}</p><p class="corretor-specs">${[x.beds?x.beds+' quartos':'',x.baths?x.baths+' banheiros':'',x.area?x.area+' m²':''].filter(Boolean).join(' · ')}</p></div></article>`).join(''):'<p class="corretor-estado">Nenhum imóvel disponível no momento.</p>';
  document.querySelectorAll('#grade .revela').forEach(el=>io.observe(el));
+ carrossel();
  parallax();
 }).catch(()=>document.getElementById('grade').innerHTML='<p class="corretor-estado">Não foi possível carregar. Atualize a página.</p>');
+function carrossel(){
+ const grade=document.getElementById('grade'),ant=document.getElementById('carrossel-anterior'),prox=document.getElementById('carrossel-proximo');
+ if(!grade||!ant||!prox)return;
+ const passo=()=>{const card=grade.querySelector('.corretor-card');return card?card.getBoundingClientRect().width+28:grade.clientWidth*.85};
+ const atualizar=()=>{const max=grade.scrollWidth-grade.clientWidth-4;ant.disabled=grade.scrollLeft<=4;prox.disabled=grade.scrollLeft>=max};
+ ant.addEventListener('click',()=>grade.scrollBy({left:-passo(),behavior:reduz?'auto':'smooth'}));
+ prox.addEventListener('click',()=>grade.scrollBy({left:passo(),behavior:reduz?'auto':'smooth'}));
+ grade.addEventListener('scroll',atualizar,{passive:true});addEventListener('resize',atualizar);requestAnimationFrame(atualizar);
+ let arrastando=false,inicioX=0,inicioScroll=0,mexeu=false;
+ grade.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')return;arrastando=true;mexeu=false;inicioX=e.clientX;inicioScroll=grade.scrollLeft;grade.setPointerCapture(e.pointerId);grade.classList.add('arrastando')});
+ grade.addEventListener('pointermove',e=>{if(!arrastando)return;const dx=e.clientX-inicioX;if(Math.abs(dx)>6)mexeu=true;grade.scrollLeft=inicioScroll-dx});
+ const soltar=()=>{arrastando=false;grade.classList.remove('arrastando');atualizar()};
+ grade.addEventListener('pointerup',soltar);grade.addEventListener('pointercancel',soltar);
+ grade.addEventListener('click',e=>{if(mexeu){e.preventDefault();e.stopPropagation();mexeu=false}},true);
+ grade.querySelectorAll('img').forEach(img=>img.draggable=false);
+}
+
 function parallax(){
  if(reduz)return;
  const imgs=[...document.querySelectorAll('.corretor-card-foto img')];
