@@ -1988,9 +1988,6 @@ body.home .heroInner .vozHost{margin-top:12px!important}
 .corretor-card{flex:0 0 300px;min-width:0;transition:transform 320ms var(--c-ease)}
 .corretor-card:hover{transform:scale(.94)}
 .corretor-carrossel{position:relative;width:100vw;margin-left:calc(50% - 50vw);margin-top:22px;overflow:hidden;padding:10px 0 30px}
-.corretor-carrossel::before,.corretor-carrossel::after{content:'';position:absolute;top:0;bottom:0;width:90px;z-index:2;pointer-events:none}
-.corretor-carrossel::before{left:0;background:linear-gradient(90deg,rgba(0,61,46,.28),transparent)}
-.corretor-carrossel::after{right:0;background:linear-gradient(-90deg,rgba(0,61,46,.28),transparent)}
 .corretor-card.revela{transition:opacity 800ms var(--c-ease),transform 800ms var(--c-ease)}
 .corretor-card-foto{position:relative;display:block;overflow:hidden;border-radius:30px;aspect-ratio:4/3;background:#e4ece6;box-shadow:0 24px 54px rgba(0,61,46,.16)}
 .corretor-card-foto img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.14);will-change:transform}
