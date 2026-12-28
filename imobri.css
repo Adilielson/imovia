@@ -2000,7 +2000,8 @@ body.home .heroInner .vozHost{margin-top:12px!important}
 .corretor-specs{margin-top:12px;font-size:14px;font-weight:700;color:var(--c-verde)}
 .corretor-estado{grid-column:1/-1;padding:36px;border-radius:24px;background:#fff;border:1px solid var(--c-linha);color:var(--c-apoio);font-size:16px;text-align:center}
 /* final e rodape */
-.corretor-final{width:min(1240px,calc(100% - 56px));margin:150px auto 0;padding:72px 48px;border-radius:36px;background:radial-gradient(560px 380px at 88% 0%,rgba(163,214,0,.25),transparent 60%),linear-gradient(130deg,var(--c-verde),var(--c-verde-fundo));color:#fff}
+.corretor-final{position:relative;width:min(1240px,calc(100% - 56px));margin:190px auto 0;padding:72px 430px 72px 48px;border-radius:36px;background:radial-gradient(560px 380px at 88% 0%,rgba(163,214,0,.25),transparent 60%),linear-gradient(130deg,var(--c-verde),var(--c-verde-fundo));color:#fff}
+.corretor-final-foto{position:absolute;right:36px;bottom:0;height:calc(100% + 96px);width:auto;max-width:400px;object-fit:contain;object-position:bottom right;pointer-events:none;filter:drop-shadow(0 24px 34px rgba(0,35,25,.35))}
 .corretor-final h2{color:#fff;max-width:620px;margin-top:18px;font-size:clamp(34px,4.6vw,56px);line-height:1.06;letter-spacing:-.03em}
 .corretor-final>p:not(.corretor-eyebrow):not(.corretor-prova){margin-top:16px;font-size:18px;color:rgba(255,255,255,.92)}
 .corretor-rodape{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;width:min(1240px,100%);margin:0 auto;padding:44px 28px 8px;font-size:15px;color:var(--c-apoio)}
@@ -2030,7 +2031,8 @@ body.home .heroInner .vozHost{margin-top:12px!important}
  .corretor-grade{grid-template-columns:1fr;gap:52px;margin-top:40px}
  .corretor-card:nth-child(even),.corretor-card:nth-child(even).revela,.corretor-card:nth-child(even).revela.visivel{transform:none}
  .corretor-card:nth-child(even).revela{transform:translateY(34px)}
- .corretor-final{width:calc(100% - 40px);margin-top:96px;padding:48px 26px;border-radius:30px}
+ .corretor-final{width:calc(100% - 40px);margin-top:130px;padding:48px 26px 330px;border-radius:30px}
+ .corretor-final-foto{right:8px;height:430px;max-width:72vw}
  .corretor-rodape{padding:36px 20px 4px}
  .corretor-fixo{left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:58px;font-size:17px}
 }
