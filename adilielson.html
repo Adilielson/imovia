@@ -72,11 +72,16 @@ fetch(API+'/public/properties').then(r=>r.json()).then(list=>{
 function carrossel(){
  const grade=document.getElementById('grade'); if(!grade||grade.dataset.loop)return; grade.dataset.loop=1;
  const cards=[...grade.children]; if(cards.length<2)return;
- for(let v=0;v<3;v++)cards.forEach(x=>{const cl=x.cloneNode(true);cl.setAttribute('aria-hidden','true');cl.querySelectorAll('a').forEach(a=>a.tabIndex=-1);grade.appendChild(cl)});
+ const clonar=()=>cards.forEach(x=>{const cl=x.cloneNode(true);cl.classList.add('visivel');cl.setAttribute('aria-hidden','true');cl.querySelectorAll('a').forEach(a=>a.tabIndex=-1);grade.appendChild(cl)});
+ clonar();
+ const primeiroClone=grade.children[cards.length];
+ const larguraConjunto=()=>primeiroClone.offsetLeft-cards[0].offsetLeft;
+ const copias=Math.max(2,Math.ceil((innerWidth+larguraConjunto())/larguraConjunto()));
+ for(let v=1;v<copias;v++)clonar();
  let x=0,pausa=false,ultimo=performance.now();
  const reduz=matchMedia('(prefers-reduced-motion: reduce)').matches;
  function passo(agora){const dt=Math.min(50,agora-ultimo);ultimo=agora;
-  if(!pausa&&!reduz){x-=dt*0.045;const metade=grade.scrollWidth/4;if(-x>=metade)x+=metade;grade.style.transform='translate3d('+x+'px,0,0)'}
+  if(!pausa&&!reduz){x-=dt*0.045;const conjunto=larguraConjunto();if(conjunto>0&&-x>=conjunto)x+=conjunto;grade.style.transform='translate3d('+x+'px,0,0)'}
   requestAnimationFrame(passo)}
  requestAnimationFrame(passo);
  const caixa=grade.parentElement;
