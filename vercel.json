@@ -111,6 +111,16 @@
   ],
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "adilielson.imobri.com.br"
+        }
+      ],
+      "destination": "/adilielson.html"
+    },
+    {
       "destination": "https://imovia-api.adilielson.workers.dev/public/icons/icon-192.png",
       "source": "/assets/icon-192.png"
     },
