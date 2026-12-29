@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#005540"><title>Fichas de locatário · Imobri</title>
+<meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://imovia-api.adilielson.workers.dev" crossorigin>
+<link rel="stylesheet" href="imobri.css">
+<style>
+.fichasHero{background:linear-gradient(135deg,#003d2e,#005540 58%,#007a5c);color:#fff;border-radius:28px;padding:26px;margin:18px 0;box-shadow:0 18px 44px rgba(0,61,46,.18)}
+.fichasHero h1{margin:4px 0 8px;font-size:clamp(28px,5vw,42px);line-height:1.05;letter-spacing:-.02em}
+.fichasHero p{margin:0;color:rgba(255,255,255,.86);max-width:720px;line-height:1.55}
+.fichasHero .selo{display:inline-block;background:rgba(163,214,0,.18);color:#d8f79a;border:1px solid rgba(163,214,0,.45);padding:6px 12px;border-radius:999px;font-weight:800;font-size:13px}
+.fichasTools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:16px 0}
+.fichasTools input{flex:1 1 260px;min-height:52px;border:1px solid var(--line,#d8e2dc);border-radius:999px;padding:12px 18px;font:inherit;background:#fff}
+.fichasGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px;padding-bottom:110px}
+.fichaCard{background:#fff;border:1px solid #dfe8e2;border-radius:24px;padding:20px;box-shadow:0 10px 28px rgba(18,52,40,.07)}
+.fichaCard h2{margin:8px 0 4px;font-size:21px;line-height:1.2}
+.fichaCard .meta{color:#5b6f66;line-height:1.5;margin:0}
+.badge{display:inline-block;padding:5px 10px;border-radius:999px;font-size:12px;font-weight:900;letter-spacing:.02em}
+.badge.nova{background:#eef7d6;color:#426200}.badge.conectado{background:#e2f2ea;color:#005540}
+.fichaCard dl{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin:16px 0}
+.fichaCard dt{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#71837a;font-weight:800}
+.fichaCard dd{margin:2px 0 0;font-weight:650;overflow-wrap:anywhere}
+.fichaCard details{border-top:1px solid #edf2ee;padding-top:12px;margin-top:4px}
+.fichaCard summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:850;color:#005540}
+.fichaActions{display:grid;gap:10px;margin-top:16px}
+.fichaActions button,.fichaActions a{min-height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;text-align:center;padding:12px 16px;font:inherit;font-weight:900;text-decoration:none;cursor:pointer}
+.btnConnect{border:0;background:#a3d600;color:#123428}
+.btnConnect:disabled{background:#e2f2ea;color:#005540;cursor:default}
+.btnGhost{border:1px solid #bfd2c7;background:#fff;color:#005540}
+.fichasEmpty{background:#fff;border:1px dashed #bfd2c7;border-radius:24px;padding:28px;text-align:center;color:#5b6f66}
+@media(max-width:640px){.fichaCard dl{grid-template-columns:1fr}.fichasHero{border-radius:22px;padding:22px}}
+</style></head>
+<body><script src="auth.js"></script><script>ImoviaAuth.guard('usuarios');</script>
+<header class="top"><div class="bar"><a class="brand" href="/" aria-label="Imobri Portal de Imóveis, início"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
+<nav aria-label="Navegação"><a href="/painel">Painel</a><a href="alugueis.html">Aluguéis</a><a href="mensagens.html">Mensagens</a><a href="usuarios.html">Usuários</a><a href="#" onclick="ImoviaAuth.logout();return false;">Sair</a></nav></div></header>
+<main>
+<section class="fichasHero"><span class="selo">Somente administrador · dados com sigilo</span>
+<h1>Fichas de locatário</h1>
+<p>Cada ficha enviada pela página do locatário fica guardada aqui, mesmo se a pessoa não compartilhar pelo WhatsApp. Abra os dados, baixe o PDF e conecte a ficha ao cadastro de inquilino quando aprovar.</p></section>
+<div class="fichasTools"><input id="busca" type="search" placeholder="Buscar por nome, CPF, telefone ou cidade" aria-label="Buscar fichas">
+<strong id="contagem" role="status">Carregando fichas…</strong></div>
+<section id="lista" class="fichasGrid" aria-live="polite"><p class="fichasEmpty">Carregando fichas guardadas…</p></section>
+</main>
+<script>
+const API='https://imovia-api.adilielson.workers.dev';
+const lista=document.getElementById('lista'),contagem=document.getElementById('contagem'),busca=document.getElementById('busca');
+let fichas=[];
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dataBR=v=>{if(!v)return '';const d=new Date(String(v).replace(' ','T')+'Z');return isNaN(d)?esc(v):d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});};
+const telLink=v=>'https://wa.me/55'+String(v||'').replace(/\D/g,'');
+function campo(rotulo,valor){return valor?`<div><dt>${esc(rotulo)}</dt><dd>${esc(valor)}</dd></div>`:'';}
+function card(f){
+  const conectado=f.status==='conectado'||f.tenant_id;
+  const endereco=[f.rua,f.numero,f.complemento,f.bairro,f.cidade,f.estado,f.cep].filter(Boolean).join(', ');
+  return `<article class="fichaCard" data-id="${f.id}">
+    <span class="badge ${conectado?'conectado':'nova'}">${conectado?'Conectado ao inquilino':'Ficha nova'}</span>
+    <h2>${esc(f.nome)}</h2>
+    <p class="meta">Recebida em ${dataBR(f.created_at)} · ${esc(f.cidade||'')} ${esc(f.estado||'')}</p>
+    <dl>${campo('Telefone',f.telefone)}${campo('CPF',f.cpf)}${campo('Email',f.email)}${campo('Profissão',f.profissao)}${campo('Estado civil',f.estado_civil)}${campo('Identidade',f.identidade)}</dl>
+    <details><summary>Ver todos os dados da ficha</summary><dl>
+      ${campo('Cônjuge',f.conjuge_nome)}${campo('CPF do cônjuge',f.conjuge_cpf)}${campo('Telefone do cônjuge',f.conjuge_telefone)}${campo('Profissão do cônjuge',f.conjuge_profissao)}
+      ${campo('Contato próximo',f.contato_nome)}${campo('Relação',f.contato_relacao)}${campo('Telefone do contato',f.contato_telefone)}
+      ${campo('Endereço',endereco)}
+    </dl></details>
+    <div class="fichaActions">
+      <button class="btnConnect" type="button" data-connect="${f.id}" ${conectado?'disabled':''}>${conectado?`Conectado ao cadastro de inquilino nº ${esc(f.tenant_id)}`:'Conectar em cadastro de inquilino'}</button>
+      ${conectado?'<a class="btnGhost" href="alugueis.html">Abrir aluguéis e contratos</a>':''}
+      ${f.has_pdf?`<button class="btnGhost" type="button" data-pdf="${f.id}">Baixar ficha em PDF</button>`:'<span class="meta">PDF ainda não guardado nesta ficha.</span>'}
+      <a class="btnGhost" href="${telLink(f.telefone)}" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+    </div></article>`;
+}
+function render(){
+  const q=busca.value.trim().toLowerCase();
+  const rows=fichas.filter(f=>!q||[f.nome,f.cpf,f.telefone,f.cidade,f.email].join(' ').toLowerCase().includes(q));
+  contagem.textContent=rows.length+(rows.length===1?' ficha guardada':' fichas guardadas');
+  lista.innerHTML=rows.length?rows.map(card).join(''):'<p class="fichasEmpty">Nenhuma ficha encontrada. Quando alguém enviar a página do locatário, a ficha aparece aqui.</p>';
+}
+async function carregar(){
+  try{
+    const r=await fetch(API+'/admin/tenant-applications',{headers:ImoviaAuth.headers()});
+    const out=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(out.error||'Não consegui carregar as fichas.');
+    fichas=out.applications||[];render();
+  }catch(e){contagem.textContent='';lista.innerHTML='<p class="fichasEmpty">'+esc(e.message)+'</p>';}
+}
+busca.addEventListener('input',render);
+lista.addEventListener('click',async e=>{
+  const connect=e.target.closest('[data-connect]'),pdf=e.target.closest('[data-pdf]');
+  if(connect){
+    connect.disabled=true;connect.textContent='Conectando…';
+    try{
+      const r=await fetch(API+'/admin/tenant-applications/'+connect.dataset.connect+'/connect-tenant',{method:'POST',headers:ImoviaAuth.headers({'content-type':'application/json'}),body:'{}'});
+      const out=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(out.error||'Não consegui conectar agora.');
+      await carregar();
+    }catch(err){connect.disabled=false;connect.textContent='Conectar em cadastro de inquilino';alert(err.message);}
+  }
+  if(pdf){
+    pdf.disabled=true;pdf.textContent='Preparando PDF…';
+    try{
+      const r=await fetch(API+'/admin/tenant-applications/'+pdf.dataset.pdf+'/pdf',{headers:ImoviaAuth.headers()});
+      const out=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(out.error||'PDF não encontrado.');
+      const bytes=Uint8Array.from(atob(out.pdf_base64),c=>c.charCodeAt(0));
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));a.download=out.filename||'ficha-locatario.pdf';a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    }catch(err){alert(err.message);}
+    pdf.disabled=false;pdf.textContent='Baixar ficha em PDF';
+  }
+});
+carregar();
+</script>
+<script src="pwa.js"></script><script src="voltar.js"></script>
+</body></html>

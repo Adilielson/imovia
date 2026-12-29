@@ -78,7 +78,7 @@ async function issueSession(env,user){
   out.permissions=await loadPermissions(env,out);
   return {ok:true,user:out,session_token:token,expires_at:expires};
 }
-const isPublic=(method,parts)=>method==='OPTIONS'||parts[0]==='health'||(parts[0]==='public'&&(method==='GET'||method==='HEAD')&&parts[1]==='icons')||(parts[0]==='public'&&method==='GET'&&['properties','seo','sitemap.xml','robots.txt'].includes(parts[1]))||(parts[0]==='public'&&parts[1]==='properties'&&method==='POST'&&parts[3]==='visit')||(parts[0]==='public'&&parts[1]==='owner-leads'&&method==='POST'&&!parts[2])||(parts[0]==='public'&&parts[1]==='valuation'&&method==='POST'&&!parts[2])||(parts[0]==='auth'&&parts[1]==='google'&&method==='POST')||(parts[0]==='auth'&&parts[1]==='password'&&method==='POST')||(parts[0]==='auth'&&parts[1]==='pair'&&method==='POST')||(parts[0]==='photos'&&method==='GET')||(parts[0]==='agents'&&parts[2]==='photo'&&method==='GET')||(parts[0]==='plans'&&method==='GET');
+const isPublic=(method,parts)=>method==='OPTIONS'||parts[0]==='health'||(parts[0]==='public'&&(method==='GET'||method==='HEAD')&&parts[1]==='icons')||(parts[0]==='public'&&method==='GET'&&['properties','seo','sitemap.xml','robots.txt'].includes(parts[1]))||(parts[0]==='public'&&parts[1]==='properties'&&method==='POST'&&parts[3]==='visit')||(parts[0]==='public'&&parts[1]==='owner-leads'&&method==='POST'&&!parts[2])||(parts[0]==='public'&&parts[1]==='valuation'&&method==='POST'&&!parts[2])||(parts[0]==='public'&&parts[1]==='tenant-applications'&&method==='POST')||(parts[0]==='auth'&&parts[1]==='google'&&method==='POST')||(parts[0]==='auth'&&parts[1]==='password'&&method==='POST')||(parts[0]==='auth'&&parts[1]==='pair'&&method==='POST')||(parts[0]==='photos'&&method==='GET')||(parts[0]==='agents'&&parts[2]==='photo'&&method==='GET')||(parts[0]==='plans'&&method==='GET');
 
 // Permissoes por modulo. O papel define o padrao inicial e o administrador ajusta por usuario.
 const MODULES=[
@@ -639,7 +639,142 @@ async function fetchAdminUser(env,id){
 
 // Tela de usuarios: somente administrador lista, cria, libera, troca
 // papel, redefine senha e desativa. Secretario nunca, nem com modulos.
+
+// Fichas de locatario da landing adilielsoncorretor.imobri.com.br/locatario.
+// Guardadas no D1 com sigilo: leitura e conexao somente do administrador.
+// O PDF continua sendo gerado na Vercel e anexado aqui uma unica vez.
+let tenantAppReady=false;
+async function ensureTenantApplications(env){
+  if(tenantAppReady)return;
+  await env.DB.prepare(`CREATE TABLE IF NOT EXISTS tenant_applications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, agent_id INTEGER DEFAULT 1,
+    nome TEXT NOT NULL, telefone TEXT NOT NULL, email TEXT NOT NULL,
+    identidade TEXT, cpf TEXT NOT NULL, cpf_digits TEXT NOT NULL,
+    profissao TEXT, estado_civil TEXT,
+    conjuge_nome TEXT, conjuge_cpf TEXT, conjuge_telefone TEXT, conjuge_profissao TEXT,
+    contato_nome TEXT, contato_relacao TEXT, contato_telefone TEXT,
+    rua TEXT, numero TEXT, complemento TEXT, bairro TEXT, cidade TEXT, estado TEXT, cep TEXT,
+    consent INTEGER DEFAULT 1, consent_at TEXT DEFAULT CURRENT_TIMESTAMP,
+    status TEXT DEFAULT 'nova', tenant_id INTEGER, connected_at TEXT,
+    pdf_filename TEXT, pdf_base64 TEXT,
+    created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`).run();
+  await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_tenant_applications_cpf ON tenant_applications(cpf_digits)').run();
+  tenantAppReady=true;
+}
+const taDigits=v=>String(v||'').replace(/\D/g,'');
+const taText=(v,max=160)=>String(v||'').trim().replace(/\s+/g,' ').slice(0,max);
+function taCpfValido(v){const c=taDigits(v);if(c.length!==11||/^(\d)\1{10}$/.test(c))return false;
+  for(const t of [9,10]){let sum=0;for(let i=0;i<t;i++)sum+=Number(c[i])*(t+1-i);
+  if((sum*10)%11%10!==Number(c[t]))return false;}return true;}
+const TA_DDD=new Set([11,12,13,14,15,16,17,18,19,21,22,24,27,28,31,32,33,34,35,37,38,41,42,43,44,45,46,47,48,49,51,53,54,55,61,62,63,64,65,66,67,68,69,71,73,74,75,77,79,81,82,83,84,85,86,87,88,89,91,92,93,94,95,96,97,98,99]);
+function taTelValido(v){const d=taDigits(v);if(d.length!==10&&d.length!==11)return false;
+  if(!TA_DDD.has(Number(d.slice(0,2))))return false;
+  return d.length===11?d[2]==='9':/^[2-5]/.test(d[2]);}
+function taClean(b){
+  return {nome:taText(b.nome,120),telefone:taText(b.telefone,20),email:taText(b.email,120),
+    identidade:taText(b.identidade,30),cpf:taText(b.cpf,20),profissao:taText(b.profissao,80),
+    estado_civil:taText(b.estado_civil,40),conjuge_nome:taText(b.conjuge_nome,120),
+    conjuge_cpf:taText(b.conjuge_cpf,20),conjuge_telefone:taText(b.conjuge_telefone,20),
+    conjuge_profissao:taText(b.conjuge_profissao,80),contato_nome:taText(b.contato_nome,120),
+    contato_relacao:taText(b.contato_relacao,40),contato_telefone:taText(b.contato_telefone,20),
+    rua:taText(b.rua,160),numero:taText(b.numero,20),complemento:taText(b.complemento,80),
+    bairro:taText(b.bairro,80),cidade:taText(b.cidade,80),
+    estado:taText(b.estado,2).toUpperCase(),cep:taText(b.cep,10)};
+}
+function taValid(d,b){
+  const nomeCompleto=d.nome.split(' ').filter(x=>x.length>1).length>=2;
+  if(!nomeCompleto||!taTelValido(d.telefone)||!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email))return false;
+  if(taDigits(d.identidade).length<5||!taCpfValido(d.cpf)||d.profissao.length<3)return false;
+  if(!['Solteiro(a)','Casado(a)','União estável','Divorciado(a)','Separado(a)','Viúvo(a)'].includes(d.estado_civil))return false;
+  if(d.contato_nome.length<2||!d.contato_relacao||!taTelValido(d.contato_telefone))return false;
+  if(d.rua.length<3||!d.numero||d.bairro.length<2||d.cidade.length<2||!/^[A-Z]{2}$/.test(d.estado))return false;
+  if(taDigits(d.cep).length!==8||b.consent!==true)return false;
+  if(['Casado(a)','União estável'].includes(d.estado_civil)){
+    if(d.conjuge_nome.split(' ').filter(x=>x.length>1).length<2)return false;
+    if(!taCpfValido(d.conjuge_cpf)||!taTelValido(d.conjuge_telefone)||d.conjuge_profissao.length<3)return false;
+  }
+  return true;
+}
+async function tenantApplicationPublicRoute(req,env,parts){
+  await ensureTenantApplications(env);
+  const body=await req.json().catch(()=>({}));
+  if(parts[2]&&parts[3]==='pdf'&&req.method==='POST'){
+    const id=Number(parts[2]);
+    const pdf=String(body.pdf_base64||'');
+    if(!id||pdf.length<100||pdf.length>400000)return json({error:'PDF inválido.'},400);
+    const row=await env.DB.prepare('SELECT id,cpf_digits,pdf_base64 FROM tenant_applications WHERE id=?').bind(id).first();
+    if(!row)return json({error:'Ficha não encontrada.'},404);
+    if(taDigits(body.cpf)!==row.cpf_digits)return json({error:'Confira os dados da ficha.'},403);
+    if(!row.pdf_base64)await env.DB.prepare('UPDATE tenant_applications SET pdf_filename=?,pdf_base64=?,updated_at=CURRENT_TIMESTAMP WHERE id=?')
+      .bind(taText(body.filename,120)||'ficha-locatario.pdf',pdf,id).run();
+    return json({ok:true,id,pdf_saved:true});
+  }
+  if(parts[2])return json({error:'not found'},404);
+  const d=taClean(body);
+  if(!taValid(d,body))return json({error:'Confira os dados da ficha e envie de novo.',code:'tenant_application_invalid'},400);
+  const cpfDigits=taDigits(d.cpf);
+  const cols=['nome','telefone','email','identidade','cpf','profissao','estado_civil','conjuge_nome','conjuge_cpf','conjuge_telefone','conjuge_profissao','contato_nome','contato_relacao','contato_telefone','rua','numero','complemento','bairro','cidade','estado','cep'];
+  const existing=await env.DB.prepare("SELECT id,status,tenant_id FROM tenant_applications WHERE cpf_digits=? AND status<>'conectado' ORDER BY id DESC LIMIT 1").bind(cpfDigits).first();
+  if(existing){
+    await env.DB.prepare(`UPDATE tenant_applications SET ${cols.map(c=>c+'=?').join(',')},consent=1,consent_at=CURRENT_TIMESTAMP,pdf_base64=NULL,pdf_filename=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
+      .bind(...cols.map(c=>d[c]||null),existing.id).run();
+    return json({ok:true,id:existing.id,updated:true,saved:true});
+  }
+  const r=await env.DB.prepare(`INSERT INTO tenant_applications (agent_id,${cols.join(',')},cpf_digits,consent,status) VALUES (1,${cols.map(()=>'?').join(',')},?,1,'nova')`)
+    .bind(...cols.map(c=>d[c]||null),cpfDigits).run();
+  return json({ok:true,id:r.meta.last_row_id,saved:true},201);
+}
+function taPublicRow(r){
+  if(!r)return r;const out={...r};out.has_pdf=!!r.pdf_base64;delete out.pdf_base64;delete out.cpf_digits;return out;
+}
+async function tenantApplicationsAdminRoute(req,env,parts,user){
+  if(user.role!=='administrador')return json({error:'Fichas de locatário são somente do administrador.',code:'forbidden_admin'},403);
+  await ensureTenantApplications(env);
+  if(!parts[2]&&req.method==='GET'){
+    const {results}=await env.DB.prepare('SELECT * FROM tenant_applications ORDER BY id DESC LIMIT 300').all();
+    return json({applications:results.map(taPublicRow)});
+  }
+  const id=Number(parts[2]);
+  if(!id)return json({error:'Ficha não encontrada.'},404);
+  const row=await env.DB.prepare('SELECT * FROM tenant_applications WHERE id=?').bind(id).first();
+  if(!row)return json({error:'Ficha não encontrada.'},404);
+  if(!parts[3]&&req.method==='GET')return json({application:taPublicRow(row)});
+  if(parts[3]==='pdf'&&req.method==='GET'){
+    if(!row.pdf_base64)return json({error:'Esta ficha ainda não tem PDF guardado.'},404);
+    return json({ok:true,filename:row.pdf_filename||'ficha-locatario.pdf',pdf_base64:row.pdf_base64});
+  }
+  if(parts[3]==='connect-tenant'&&req.method==='POST'){
+    if(row.tenant_id){
+      const t=await env.DB.prepare('SELECT id,name,phone,email,document FROM tenants WHERE id=?').bind(row.tenant_id).first();
+      if(t)return json({ok:true,already_connected:true,tenant:t,application:taPublicRow(row)});
+    }
+    const notes=[
+      'Cadastro criado a partir da ficha de locatário nº '+row.id+'.',
+      'Identidade: '+(row.identidade||'não informada')+'. Profissão: '+(row.profissao||'não informada')+'. Estado civil: '+(row.estado_civil||'não informado')+'.',
+      row.conjuge_nome?('Cônjuge: '+row.conjuge_nome+', CPF '+(row.conjuge_cpf||'')+', telefone '+(row.conjuge_telefone||'')+', profissão '+(row.conjuge_profissao||'')+'.'):'',
+      'Contato próximo: '+(row.contato_nome||'')+' ('+(row.contato_relacao||'')+'), '+(row.contato_telefone||'')+'.',
+      'Endereço: '+[row.rua,row.numero,row.complemento,row.bairro,row.cidade,row.estado,row.cep].filter(Boolean).join(', ')+'.'
+    ].filter(Boolean).join('\n');
+    let tenant=await env.DB.prepare("SELECT id,name,phone,email,document FROM tenants WHERE replace(replace(replace(document,'.',''),'-',''),' ','')=? ORDER BY id DESC LIMIT 1").bind(row.cpf_digits).first();
+    if(tenant){
+      await env.DB.prepare('UPDATE tenants SET name=?,phone=?,email=?,document=?,notes=? WHERE id=?')
+        .bind(row.nome,row.telefone,row.email,row.cpf,notes,tenant.id).run();
+    }else{
+      const r=await env.DB.prepare('INSERT INTO tenants (agent_id,name,phone,email,document,notes) VALUES (?,?,?,?,?,?)')
+        .bind(row.agent_id||1,row.nome,row.telefone,row.email,row.cpf,notes).run();
+      tenant={id:r.meta.last_row_id,name:row.nome,phone:row.telefone,email:row.email,document:row.cpf};
+    }
+    await env.DB.prepare("UPDATE tenant_applications SET tenant_id=?,status='conectado',connected_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP WHERE id=?")
+      .bind(tenant.id,id).run();
+    await audit(env,user,'connect_tenant',['tenant-applications',String(id)],200);
+    const updated=await env.DB.prepare('SELECT * FROM tenant_applications WHERE id=?').bind(id).first();
+    return json({ok:true,tenant,application:taPublicRow(updated)});
+  }
+  return json({error:'not found'},404);
+}
+
 async function adminRoute(req,env,parts,user){
+ if(parts[1]==='tenant-applications')return tenantApplicationsAdminRoute(req,env,parts,user);
  if(parts[1]==='users'){
    await ensureAuthColumns(env);
    if(user.role!=='administrador')return json({error:'Somente o administrador geral gerencia usuários e senhas.',code:'forbidden_admin'},403);
@@ -1734,6 +1869,7 @@ async function handle(req,env){
  if(parts[0]==='public'&&(parts[1]==='seo'||parts[1]==='sitemap.xml'||parts[1]==='robots.txt'))return publicSeoRoute(req,env,parts,url);
  if(parts[0]==='public'&&parts[1]==='owner-leads'&&req.method==='POST')return ownerLeadRoute(req,env);
  if(parts[0]==='public'&&parts[1]==='valuation'&&req.method==='POST')return valuationRoute(req,env);
+ if(parts[0]==='public'&&parts[1]==='tenant-applications'&&req.method==='POST')return tenantApplicationPublicRoute(req,env,parts);
  if(parts[0]==='public'&&parts[1]==='properties'&&parts[2])return publicPropertyRoute(req,env,parts,url);
  if(parts[0]==='public'&&parts[1]==='properties'){
    const {results}=await env.DB.prepare(`SELECT p.*,(SELECT url FROM property_photos ph WHERE ph.property_id=p.id ORDER BY ph.is_cover DESC,ph.sort,ph.id LIMIT 1) cover_photo,a.name agent,a.creci agent_creci,a.whatsapp agent_whatsapp,p.agent_id,(SELECT '/agents/'||a.id||'/photo?v='||COALESCE(strftime('%s',ap.updated_at),'0') FROM agent_photos ap WHERE ap.agent_id=a.id) agent_photo_url FROM properties p JOIN agents a ON a.id=p.agent_id WHERE p.status='Disponível' AND p.authorized=1 ORDER BY p.id DESC`).all();
@@ -2366,6 +2502,7 @@ export default { async fetch(req,env){
    return json({error:'Seu papel nao permite cancelar ou excluir contrato.',code:'forbidden'},403);
  if(user.role==='secretaria'&&secretarioBlocked(req.method,parts,user.permissions))
    return json({error:'Secretário não exclui registros nem acessa financeiro, configurações ou usuários, salvo permissão marcada pelo administrador. Usuários e senhas são só do administrador geral.',code:'forbidden_secretario'},403);
+ if(parts[0]==='admin'&&parts[1]==='tenant-applications'&&user.role!=='administrador')return json({error:'Fichas de locatário são somente do administrador.',code:'forbidden_admin'},403);
  if((parts[0]==='admin'||parts[0]==='users')&&user.role!=='administrador'&&!(user.role==='secretaria'&&!secretarioBlocked(req.method,parts,user.permissions)))
    return json({error:'Somente o administrador gerencia usuarios e papeis.',code:'forbidden_admin'},403);
  const operacionalSecretario=user.role==='secretaria'&&parts[0]==='admin'&&((parts[1]==='client-activity'&&req.method==='GET'&&user.permissions.vitrine_imoveis!=='sem_acesso')||(parts[1]==='proposals'&&parts[2]&&req.method==='PUT'&&user.permissions.vitrine_imoveis==='editar')||(['valuations','comparables'].includes(parts[1])&&user.permissions.avaliacoes!=='sem_acesso'&&(req.method==='GET'||user.permissions.avaliacoes==='editar'||(req.method==='DELETE'&&user.permissions.excluir_registros==='editar'))));

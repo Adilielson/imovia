@@ -235,7 +235,7 @@ form.addEventListener('submit',async e=>{
     status.textContent='Dados enviados. A ficha em PDF foi entregue no WhatsApp do Adilielson. Seus dados continuam preenchidos aqui.';
   }else{
     status.className='status ok';
-    status.textContent='Ficha em PDF pronta. Toque no botão abaixo para compartilhar os dados com o Corretor. Seus dados continuam preenchidos aqui.';
+    status.textContent='Dados guardados com o Corretor e ficha em PDF pronta. Toque no botão abaixo para compartilhar também pelo WhatsApp. Seus dados continuam preenchidos aqui.';
     const b=document.getElementById('compartilhar');b.classList.add('visivel');b.scrollIntoView({behavior:'smooth',block:'center'});
   }
  }catch(err){

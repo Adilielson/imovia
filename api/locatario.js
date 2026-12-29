@@ -117,12 +117,32 @@ module.exports = async (req, res) => {
     ['Complemento', d.complemento || 'Não informado'], ['Bairro', d.bairro],
     ['Cidade e estado', d.cidade + ' ' + d.estado],
     ['CEP', digitos(d.cep).slice(0,5)+'-'+digitos(d.cep).slice(5)]];
+  // Guarda a ficha no painel do administrador antes de gerar o PDF.
+  // Se o banco falhar, avisa em vez de fingir que salvou.
+  let application_id = null;
+  try {
+    const save = await fetch('https://imovia-api.adilielson.workers.dev/public/tenant-applications', {
+      method: 'POST', headers: {'content-type': 'application/json'},
+      body: JSON.stringify({...d, consent: true})});
+    const saved = await save.json().catch(() => ({}));
+    if (!save.ok || !saved.id) throw new Error(saved.error || 'save_failed');
+    application_id = saved.id;
+  } catch (e) {
+    return res.status(502).json({error: 'Não consegui guardar sua ficha agora. Confira a conexão e envie de novo.'});
+  }
   const pdf = gerarPdf(linhas);
   const filename = 'ficha-locatario-' + d.nome.toLowerCase().replace(/[^a-z0-9]+/g,'-') + '.pdf';
   const whatsapp_delivered = false;
   const resumo = 'Olá, Adilielson. Preenchi o cadastro de locatário pelo site. Nome: ' + d.nome +
     '. Telefone: ' + fmtTel(d.telefone) + '. Segue a ficha em PDF.';
-  return res.status(200).json({ok:true, filename, whatsapp_delivered,
+  let pdf_saved = false;
+  try {
+    const attach = await fetch('https://imovia-api.adilielson.workers.dev/public/tenant-applications/' + application_id + '/pdf', {
+      method: 'POST', headers: {'content-type': 'application/json'},
+      body: JSON.stringify({cpf: d.cpf, filename, pdf_base64: pdf.toString('base64')})});
+    pdf_saved = attach.ok;
+  } catch (e) { pdf_saved = false; }
+  return res.status(200).json({ok:true, filename, whatsapp_delivered, application_id, saved: true, pdf_saved,
     pdf_base64: pdf.toString('base64'),
     whatsapp_url: 'https://wa.me/5527996173789?text=' + encodeURIComponent(resumo)});
 };

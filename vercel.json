@@ -131,6 +131,10 @@
       "destination": "/adilielson.html"
     },
     {
+      "destination": "/fichas-locatario.html",
+      "source": "/fichas-locatario"
+    },
+    {
       "destination": "/locatario.html",
       "source": "/locatario"
     },
