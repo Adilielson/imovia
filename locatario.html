@@ -48,14 +48,17 @@ label.invalido .erro{display:block}
 <section class="card"><h2>Contato próximo</h2><p class="hint">Uma pessoa próxima para contato, como pai, mãe, amigo ou chefe.</p>
 <div class="row"><label>Nome do contato<input name="contato_nome" placeholder="Nome da pessoa" required></label>
 <label>Relação<select name="contato_relacao" required><option value="">Escolha uma opção</option><option>Pai</option><option>Mãe</option><option>Amigo(a)</option><option>Chefe</option><option>Cônjuge</option><option>Outro</option></select><span class="erro" role="alert">Escolha a relação do contato.</span><span class="erro" role="alert">Informe o nome do contato próximo.</span></label></div>
-<label>Telefone do contato próximo<input name="contato_telefone" type="tel" inputmode="tel" placeholder="(27) 99999 9999" required><span class="erro" role="alert">Confira o telefone do contato com DDD válido.</span></label>
+<label>Telefone do contato próximo<input name="contato_telefone" type="tel" inputmode="tel" placeholder="(27) 99999 9999" required></label>
 </section>
 <section class="card"><h2>Endereço</h2>
 <button type="button" class="ghost" id="usarSalvo">Usar endereço salvo no celular</button>
-<p class="hint">Toque no botão e escolha o endereço que o seu celular já tem guardado. Se preferir, digite abaixo.</p>
-<label>Endereço completo<input name="endereco" autocomplete="street-address" placeholder="Rua, número, bairro" required><span class="erro" role="alert">Informe o endereço completo.</span></label>
-<div class="row"><label>Cidade<input name="cidade" autocomplete="address-level2" placeholder="Cidade" required><span class="erro" role="alert">Informe a cidade.</span></label>
-<label>UF<input name="uf" autocomplete="address-level1" placeholder="ES" maxlength="2" required><span class="erro" role="alert">Informe a UF com 2 letras.</span></label>
+<p class="hint">Toque no botão e escolha o endereço que o seu celular já tem guardado para autopreencher. Confira cada campo e complete o que faltar.</p>
+<label>Rua<input name="rua" autocomplete="street-address" placeholder="Nome da rua ou avenida" required></label>
+<div class="row"><label>Número<input name="numero" inputmode="numeric" placeholder="Número" required></label>
+<label>Complemento<input name="complemento" autocomplete="address-line2" placeholder="Apartamento, bloco, casa"></label></div>
+<label>Bairro<input name="bairro" autocomplete="address-level3" placeholder="Bairro" required></label>
+<div class="row"><label>Cidade<input name="cidade" autocomplete="address-level2" placeholder="Cidade" required></label>
+<label>Estado<select name="estado" autocomplete="address-level1" required><option value="">Escolha o estado</option><option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option></select><span class="erro" role="alert">Escolha o estado.</span><span class="erro" role="alert">Informe a cidade.</span><span class="erro" role="alert">Informe o bairro.</span><span class="erro" role="alert">Informe o número.</span><span class="erro" role="alert">Informe a rua.</span><span class="erro" role="alert">Confira o telefone do contato com DDD válido.</span></label>
 <label>CEP<input name="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000"><span class="erro" role="alert">Confira o CEP com 8 números ou deixe vazio.</span></label></div>
 </section>
 <label class="consent"><input type="checkbox" required> Autorizo o uso destes dados para análise da locação.</label>
@@ -85,7 +88,24 @@ const campo=n=>form.elements[n];
 for(const n of ['telefone','contato_telefone'])campo(n).addEventListener('input',e=>e.target.value=mascaraTelefone(e.target.value));
 campo('cpf').addEventListener('input',e=>e.target.value=mascaraCpf(e.target.value));
 campo('cep').addEventListener('input',e=>e.target.value=mascaraCep(e.target.value));
-campo('uf').addEventListener('input',e=>e.target.value=e.target.value.replace(/[^a-zA-Z]/g,'').toUpperCase().slice(0,2));
+campo('rua').addEventListener('change',distribuirEndereco);
+campo('cep').addEventListener('blur',async()=>{
+ const cep=soDigitos(campo('cep').value);if(cep.length!==8)return;
+ try{const r=await fetch('https://viacep.com.br/ws/'+cep+'/json/');const d=await r.json();
+  if(d.erro)return;
+  if(!campo('rua').value&&d.logradouro)campo('rua').value=d.logradouro;
+  if(!campo('bairro').value&&d.bairro)campo('bairro').value=d.bairro;
+  if(d.localidade)campo('cidade').value=d.localidade;
+  if(d.uf)campo('estado').value=d.uf;
+ }catch(e){}});
+function distribuirEndereco(){
+ const partes=campo('rua').value.split(',').map(p=>p.trim()).filter(Boolean);
+ if(partes.length<2)return;
+ campo('rua').value=partes[0];
+ for(const parte of partes.slice(1)){
+  if(/^\d+[a-zA-Z]?$/.test(parte)&&!campo('numero').value)campo('numero').value=parte;
+  else if(!campo('bairro').value)campo('bairro').value=parte.replace(/\s*-\s*[A-Z]{2}$/,'');
+  else if(!campo('complemento').value)campo('complemento').value=parte;}}
 function validar(){
  const regras={
   nome:v=>v.trim().split(/\s+/).filter(p=>p.length>1).length>=2,
@@ -95,8 +115,9 @@ function validar(){
   cpf:v=>cpfValido(v)&&campo('nome').value.trim().split(/\s+/).filter(p=>p.length>1).length>=2,
   profissao:v=>v.trim().length>=3, estado_civil:v=>Boolean(v),
   contato_nome:v=>v.trim().length>=2, contato_relacao:v=>Boolean(v),
-  endereco:v=>v.trim().length>=8, cidade:v=>v.trim().length>=2,
-  uf:v=>/^[A-Z]{2}$/.test(v.trim()), cep:v=>!v.trim()||soDigitos(v).length===8};
+  rua:v=>v.trim().length>=3, numero:v=>v.trim().length>=1,
+  bairro:v=>v.trim().length>=2, cidade:v=>v.trim().length>=2,
+  estado:v=>/^[A-Z]{2}$/.test(v.trim()), cep:v=>!v.trim()||soDigitos(v).length===8};
  let primeiro=null;
  for(const [n,regra] of Object.entries(regras)){
    const el=campo(n), ok=regra(el.value);
@@ -110,7 +131,7 @@ for(const el of form.querySelectorAll('input,select'))
 function validarCampo(el){const antes=el.closest('label').classList.contains('invalido');
  if(antes)validar();}
 document.getElementById('usarSalvo').addEventListener('click',()=>{
- const c=campo('endereco');c.focus();c.click();});
+ const c=campo('rua');c.focus();c.click();});
 form.addEventListener('submit',async e=>{
  e.preventDefault();
  const status=document.getElementById('status');

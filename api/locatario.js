@@ -68,8 +68,9 @@ module.exports = async (req, res) => {
     identidade:texto(b.identidade,30), cpf:texto(b.cpf,20), profissao:texto(b.profissao,80),
     estado_civil:texto(b.estado_civil,40), contato_nome:texto(b.contato_nome,120),
     contato_relacao:texto(b.contato_relacao,40), contato_telefone:texto(b.contato_telefone,20),
-    endereco:texto(b.endereco,200), cidade:texto(b.cidade,80),
-    uf:texto(b.uf,2).toUpperCase(), cep:texto(b.cep,10)};
+    rua:texto(b.rua,160), numero:texto(b.numero,20), complemento:texto(b.complemento,80),
+    bairro:texto(b.bairro,80), cidade:texto(b.cidade,80),
+    estado:texto(b.estado,2).toUpperCase(), cep:texto(b.cep,10)};
   const nomeCompleto = d.nome.split(' ').filter(p=>p.length>1).length >= 2;
   const erros = [];
   if (!nomeCompleto) erros.push('nome completo');
@@ -82,8 +83,10 @@ module.exports = async (req, res) => {
   if (d.contato_nome.length < 2) erros.push('nome do contato próximo');
   if (!d.contato_relacao) erros.push('relação do contato');
   if (!telefoneValido(d.contato_telefone)) erros.push('telefone do contato com DDD válido');
-  if (d.endereco.length < 8) erros.push('endereço completo');
-  if (d.cidade.length < 2 || !/^[A-Z]{2}$/.test(d.uf)) erros.push('cidade e UF');
+  if (d.rua.length < 3) erros.push('rua');
+  if (!d.numero) erros.push('número');
+  if (d.bairro.length < 2) erros.push('bairro');
+  if (d.cidade.length < 2 || !/^[A-Z]{2}$/.test(d.estado)) erros.push('cidade e estado');
   if (d.cep && digitos(d.cep).length !== 8) erros.push('CEP');
   if (b.consent !== true) erros.push('autorização de uso dos dados');
   if (erros.length) return res.status(400).json({error:'Confira: ' + erros.join(', ') + '.'});
@@ -96,8 +99,9 @@ module.exports = async (req, res) => {
     ['Nome do contato', d.contato_nome], ['Relação', d.contato_relacao],
     ['Telefone do contato', fmtTel(d.contato_telefone)],
     ['__secao','Endereço'],
-    ['Endereço completo', d.endereco],
-    ['Cidade e UF', d.cidade + ' ' + d.uf],
+    ['Rua', d.rua], ['Número', d.numero],
+    ['Complemento', d.complemento || 'Não informado'], ['Bairro', d.bairro],
+    ['Cidade e estado', d.cidade + ' ' + d.estado],
     ['CEP', d.cep ? digitos(d.cep).slice(0,5)+'-'+digitos(d.cep).slice(5) : 'Não informado']];
   const pdf = gerarPdf(linhas);
   const filename = 'ficha-locatario-' + d.nome.toLowerCase().replace(/[^a-z0-9]+/g,'-') + '.pdf';
