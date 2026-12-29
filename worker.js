@@ -651,6 +651,7 @@ async function ensureTenantApplications(env){
     nome TEXT NOT NULL, telefone TEXT NOT NULL, email TEXT NOT NULL,
     identidade TEXT, cpf TEXT NOT NULL, cpf_digits TEXT NOT NULL,
     profissao TEXT, estado_civil TEXT,
+    tem_renda TEXT, renda_valor TEXT, renda_tipo TEXT,
     conjuge_nome TEXT, conjuge_cpf TEXT, conjuge_telefone TEXT, conjuge_profissao TEXT,
     contato_nome TEXT, contato_relacao TEXT, contato_telefone TEXT,
     rua TEXT, numero TEXT, complemento TEXT, bairro TEXT, cidade TEXT, estado TEXT, cep TEXT,
@@ -658,6 +659,9 @@ async function ensureTenantApplications(env){
     status TEXT DEFAULT 'nova', tenant_id INTEGER, connected_at TEXT,
     pdf_filename TEXT, pdf_base64 TEXT,
     created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP)`).run();
+  for(const col of ['tem_renda','renda_valor','renda_tipo']){
+    try{await env.DB.prepare('ALTER TABLE tenant_applications ADD COLUMN '+col+' TEXT').run();}catch(e){}
+  }
   await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_tenant_applications_cpf ON tenant_applications(cpf_digits)').run();
   tenantAppReady=true;
 }
@@ -673,7 +677,8 @@ function taTelValido(v){const d=taDigits(v);if(d.length!==10&&d.length!==11)retu
 function taClean(b){
   return {nome:taText(b.nome,120),telefone:taText(b.telefone,20),email:taText(b.email,120),
     identidade:taText(b.identidade,30),cpf:taText(b.cpf,20),profissao:taText(b.profissao,80),
-    estado_civil:taText(b.estado_civil,40),conjuge_nome:taText(b.conjuge_nome,120),
+    estado_civil:taText(b.estado_civil,40),tem_renda:taText(b.tem_renda,10),
+    renda_valor:taText(b.renda_valor,30),renda_tipo:taText(b.renda_tipo,40),conjuge_nome:taText(b.conjuge_nome,120),
     conjuge_cpf:taText(b.conjuge_cpf,20),conjuge_telefone:taText(b.conjuge_telefone,20),
     conjuge_profissao:taText(b.conjuge_profissao,80),contato_nome:taText(b.contato_nome,120),
     contato_relacao:taText(b.contato_relacao,40),contato_telefone:taText(b.contato_telefone,20),
@@ -686,6 +691,10 @@ function taValid(d,b){
   if(!nomeCompleto||!taTelValido(d.telefone)||!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email))return false;
   if(taDigits(d.identidade).length<5||!taCpfValido(d.cpf)||d.profissao.length<3)return false;
   if(!['Solteiro(a)','Casado(a)','União estável','Divorciado(a)','Separado(a)','Viúvo(a)'].includes(d.estado_civil))return false;
+  if(!['Sim','Não'].includes(d.tem_renda))return false;
+  if(!['CLT','Autônomo','Funcionário público','Aposentado ou pensionista','Empresário','Informal','Sem renda'].includes(d.renda_tipo))return false;
+  if(d.tem_renda==='Sim'&&(d.renda_tipo==='Sem renda'||taDigits(d.renda_valor).length<3||Number(taDigits(d.renda_valor))<=0))return false;
+  if(d.tem_renda==='Não'){d.renda_tipo='Sem renda';d.renda_valor='';}
   if(d.contato_nome.length<2||!d.contato_relacao||!taTelValido(d.contato_telefone))return false;
   if(d.rua.length<3||!d.numero||d.bairro.length<2||d.cidade.length<2||!/^[A-Z]{2}$/.test(d.estado))return false;
   if(taDigits(d.cep).length!==8||b.consent!==true)return false;
@@ -713,7 +722,7 @@ async function tenantApplicationPublicRoute(req,env,parts){
   const d=taClean(body);
   if(!taValid(d,body))return json({error:'Confira os dados da ficha e envie de novo.',code:'tenant_application_invalid'},400);
   const cpfDigits=taDigits(d.cpf);
-  const cols=['nome','telefone','email','identidade','cpf','profissao','estado_civil','conjuge_nome','conjuge_cpf','conjuge_telefone','conjuge_profissao','contato_nome','contato_relacao','contato_telefone','rua','numero','complemento','bairro','cidade','estado','cep'];
+  const cols=['nome','telefone','email','identidade','cpf','profissao','estado_civil','tem_renda','renda_valor','renda_tipo','conjuge_nome','conjuge_cpf','conjuge_telefone','conjuge_profissao','contato_nome','contato_relacao','contato_telefone','rua','numero','complemento','bairro','cidade','estado','cep'];
   const existing=await env.DB.prepare("SELECT id,status,tenant_id FROM tenant_applications WHERE cpf_digits=? AND status<>'conectado' ORDER BY id DESC LIMIT 1").bind(cpfDigits).first();
   if(existing){
     await env.DB.prepare(`UPDATE tenant_applications SET ${cols.map(c=>c+'=?').join(',')},consent=1,consent_at=CURRENT_TIMESTAMP,pdf_base64=NULL,pdf_filename=NULL,updated_at=CURRENT_TIMESTAMP WHERE id=?`)
@@ -751,6 +760,7 @@ async function tenantApplicationsAdminRoute(req,env,parts,user){
     const notes=[
       'Cadastro criado a partir da ficha de locatário nº '+row.id+'.',
       'Identidade: '+(row.identidade||'não informada')+'. Profissão: '+(row.profissao||'não informada')+'. Estado civil: '+(row.estado_civil||'não informado')+'.',
+      'Renda: '+(row.tem_renda==='Sim'?((row.renda_valor||'valor não informado')+' por mês, '+(row.renda_tipo||'tipo não informado')):'sem renda')+'.',
       row.conjuge_nome?('Cônjuge: '+row.conjuge_nome+', CPF '+(row.conjuge_cpf||'')+', telefone '+(row.conjuge_telefone||'')+', profissão '+(row.conjuge_profissao||'')+'.'):'',
       'Contato próximo: '+(row.contato_nome||'')+' ('+(row.contato_relacao||'')+'), '+(row.contato_telefone||'')+'.',
       'Endereço: '+[row.rua,row.numero,row.complemento,row.bairro,row.cidade,row.estado,row.cep].filter(Boolean).join(', ')+'.'

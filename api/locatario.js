@@ -66,6 +66,7 @@ module.exports = async (req, res) => {
     nome:texto(b.nome,120), telefone:texto(b.telefone,20), email:texto(b.email,120),
     identidade:texto(b.identidade,30), cpf:texto(b.cpf,20), profissao:texto(b.profissao,80),
     estado_civil:texto(b.estado_civil,40),
+    tem_renda:texto(b.tem_renda,10), renda_valor:texto(b.renda_valor,30), renda_tipo:texto(b.renda_tipo,40),
     conjuge_nome:texto(b.conjuge_nome,120), conjuge_cpf:texto(b.conjuge_cpf,20),
     conjuge_telefone:texto(b.conjuge_telefone,20), conjuge_profissao:texto(b.conjuge_profissao,80),
     contato_nome:texto(b.contato_nome,120),
@@ -82,6 +83,14 @@ module.exports = async (req, res) => {
   if (!cpfValido(d.cpf) || !nomeCompleto) erros.push('CPF válido no nome informado');
   if (d.profissao.length < 3) erros.push('profissão');
   if (!['Solteiro(a)','Casado(a)','União estável','Divorciado(a)','Separado(a)','Viúvo(a)'].includes(d.estado_civil)) erros.push('estado civil');
+  const TIPOS_RENDA=['CLT','Autônomo','Funcionário público','Aposentado ou pensionista','Empresário','Informal','Sem renda'];
+  if (!['Sim','Não'].includes(d.tem_renda)) erros.push('se tem renda');
+  if (!TIPOS_RENDA.includes(d.renda_tipo)) erros.push('tipo de emprego ou renda');
+  if (d.tem_renda==='Sim'){
+    if (d.renda_tipo==='Sem renda') erros.push('tipo de emprego ou renda');
+    if (digitos(d.renda_valor).length<3||Number(digitos(d.renda_valor))<=0) erros.push('valor da renda mensal');
+  }
+  if (d.tem_renda==='Não'){ d.renda_tipo='Sem renda'; d.renda_valor=''; }
   if (d.contato_nome.length < 2) erros.push('nome do contato próximo');
   if (!d.contato_relacao) erros.push('relação do contato');
   if (!telefoneValido(d.contato_telefone)) erros.push('telefone do contato com DDD válido');
@@ -104,6 +113,10 @@ module.exports = async (req, res) => {
     ['Nome completo', d.nome], ['Telefone principal', fmtTel(d.telefone)],
     ['Email', d.email], ['Identidade', d.identidade], ['CPF', fmtCpf(d.cpf)],
     ['Profissão', d.profissao], ['Estado civil', d.estado_civil],
+    ['__secao','Renda'],
+    ['Tem renda', d.tem_renda],
+    ['Valor da renda mensal', d.tem_renda==='Sim' ? d.renda_valor : 'Sem renda'],
+    ['Tipo de emprego ou renda', d.renda_tipo],
     ...(temConjuge ? [
       ['__secao','Dados do cônjuge'],
       ['Nome do cônjuge', d.conjuge_nome], ['CPF do cônjuge', fmtCpf(d.conjuge_cpf)],

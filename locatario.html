@@ -45,6 +45,8 @@ label.invalido .erro{display:block}
 .submit:disabled{opacity:.6;cursor:wait}
 .share{display:none;width:100%;border:0;border-radius:999px;padding:18px 20px;background:#005540;color:#fff;font:inherit;font-weight:800;font-size:17px;cursor:pointer;line-height:1.35}
 .share.visivel{display:block}
+.rendaDetalhe{display:none}
+.rendaDetalhe.visivel{display:block}
 .conjuge{display:none;border-top:1.5px solid #e3ece6;margin-top:4px;padding-top:18px}
 .conjuge.visivel{display:block}
 .conjuge h3{margin:0 0 6px;font-size:18px}
@@ -66,6 +68,9 @@ input[readonly],select:disabled{background:#eef3f0;color:#33524a}
 <label>CPF<input name="cpf" inputmode="numeric" placeholder="000.000.000-00" autocomplete="off" required><span class="erro" role="alert">Confira o CPF. Ele precisa ser válido e estar no nome informado.</span></label></div>
 <div class="row"><label>Profissão<input name="profissao" autocomplete="organization-title" placeholder="Sua profissão" required><span class="erro" role="alert">Informe a profissão.</span></label>
 <label>Estado civil<select name="estado_civil" required><option value="">Escolha uma opção</option><option>Solteiro(a)</option><option>Casado(a)</option><option>União estável</option><option>Divorciado(a)</option><option>Separado(a)</option><option>Viúvo(a)</option></select><span class="erro" role="alert">Escolha o estado civil.</span></label></div>
+<div class="row"><label>Você tem renda?<select name="tem_renda" required><option value="">Escolha uma opção</option><option>Sim</option><option>Não</option></select><span class="erro" role="alert">Informe se você tem renda.</span></label>
+<label>Tipo de emprego ou renda<select name="renda_tipo" required><option value="">Escolha uma opção</option><option>CLT</option><option>Autônomo</option><option>Funcionário público</option><option>Aposentado ou pensionista</option><option>Empresário</option><option>Informal</option><option>Sem renda</option></select><span class="erro" role="alert">Escolha o tipo de emprego ou renda.</span></label></div>
+<div class="rendaDetalhe" id="blocoRenda" aria-hidden="true"><label>Valor da renda mensal<input name="renda_valor" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00"><span class="erro" role="alert">Informe o valor da renda mensal. Exemplo: R$ 3.500,00.</span></label></div>
 <div class="conjuge" id="blocoConjuge" aria-hidden="true"><h3>Dados do cônjuge</h3>
 <p class="hint">Como você informou casado(a) ou união estável, complete os dados do cônjuge para a análise.</p>
 <label>Nome completo do cônjuge<input name="conjuge_nome" placeholder="Nome completo do cônjuge"><span class="erro" role="alert">Informe o nome completo do cônjuge, com nome e sobrenome.</span></label>
@@ -127,6 +132,20 @@ function mostrarConjuge(){
   campo(n).required=mostrar;
   if(!mostrar)campo(n).closest('label').classList.remove('invalido');}}
 campo('estado_civil').addEventListener('change',mostrarConjuge);
+function mascaraDinheiro(v){const d=soDigitos(v).slice(0,10);if(!d)return '';
+ const n=(Number(d)/100).toFixed(2);const [i,c]=n.split('.');
+ return 'R$ '+i.replace(/\B(?=(\d{3})+(?!\d))/g,'.')+','+c;}
+const temRenda=()=>campo('tem_renda').value==='Sim';
+function mostrarRenda(){
+ const bloco=document.getElementById('blocoRenda'),mostrar=temRenda();
+ bloco.classList.toggle('visivel',mostrar);
+ bloco.setAttribute('aria-hidden',String(!mostrar));
+ campo('renda_valor').required=mostrar;
+ if(!mostrar)campo('renda_valor').closest('label').classList.remove('invalido');
+ if(campo('tem_renda').value==='Não')campo('renda_tipo').value='Sem renda';
+ if(mostrar&&campo('renda_tipo').value==='Sem renda')campo('renda_tipo').value='';}
+campo('tem_renda').addEventListener('change',mostrarRenda);
+campo('renda_valor').addEventListener('input',e=>e.target.value=mascaraDinheiro(e.target.value));
 function travarEndereco(travado){
  for(const n of ['rua','bairro','cidade'])campo(n).readOnly=travado;
  campo('estado').disabled=travado;}
@@ -168,10 +187,12 @@ function validar(){
   identidade:v=>soDigitos(v).length>=5,
   cpf:v=>cpfValido(v)&&campo('nome').value.trim().split(/\s+/).filter(p=>p.length>1).length>=2,
   profissao:v=>v.trim().length>=3, estado_civil:v=>Boolean(v),
+  tem_renda:v=>['Sim','Não'].includes(v), renda_tipo:v=>Boolean(v),
   contato_nome:v=>v.trim().length>=2, contato_relacao:v=>Boolean(v),
   rua:v=>v.trim().length>=3, numero:v=>v.trim().length>=1,
   bairro:v=>v.trim().length>=2, cidade:v=>v.trim().length>=2,
   estado:v=>/^[A-Z]{2}$/.test(v.trim()), cep:v=>soDigitos(v).length===8};
+ if(temRenda())Object.assign(regras,{renda_valor:v=>soDigitos(v).length>=3&&Number(soDigitos(v))>0});
  if(temConjuge())Object.assign(regras,{
   conjuge_nome:v=>v.trim().split(/\s+/).filter(p=>p.length>1).length>=2,
   conjuge_cpf:cpfValido, conjuge_telefone:telefoneValido,
@@ -193,7 +214,7 @@ const CHAVE='locatario-dados-v1';
 function gravar(){try{const d=Object.fromEntries(new FormData(form).entries());d.estado=campo('estado').value;localStorage.setItem(CHAVE,JSON.stringify(d));}catch(e){}}
 function restaurar(){try{const d=JSON.parse(localStorage.getItem(CHAVE)||'{}');
  for(const [n,v] of Object.entries(d)){if(form.elements[n]&&v)form.elements[n].value=v;}}catch(e){}}
-restaurar();mostrarConjuge();
+restaurar();mostrarConjuge();mostrarRenda();
 if(campo('rua').value&&campo('bairro').value&&campo('cidade').value&&campo('estado').value)travarEndereco(true);
 form.addEventListener('input',gravar);form.addEventListener('change',gravar);
 let arquivoPronto=null,whatsUrl='';
@@ -219,6 +240,7 @@ form.addEventListener('submit',async e=>{
  botao.disabled=true;botao.textContent='Enviando dados...';
  const dados=Object.fromEntries(new FormData(form).entries());
  dados.estado=campo('estado').value;
+ if(!temRenda())dados.renda_valor='';
  if(!temConjuge())for(const n of ['conjuge_nome','conjuge_cpf','conjuge_telefone','conjuge_profissao'])delete dados[n];
  dados.consent=true;
  try{

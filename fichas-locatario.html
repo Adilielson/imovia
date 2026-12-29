@@ -57,7 +57,7 @@ function card(f){
     <span class="badge ${conectado?'conectado':'nova'}">${conectado?'Conectado ao inquilino':'Ficha nova'}</span>
     <h2>${esc(f.nome)}</h2>
     <p class="meta">Recebida em ${dataBR(f.created_at)} · ${esc(f.cidade||'')} ${esc(f.estado||'')}</p>
-    <dl>${campo('Telefone',f.telefone)}${campo('CPF',f.cpf)}${campo('Email',f.email)}${campo('Profissão',f.profissao)}${campo('Estado civil',f.estado_civil)}${campo('Identidade',f.identidade)}</dl>
+    <dl>${campo('Telefone',f.telefone)}${campo('CPF',f.cpf)}${campo('Email',f.email)}${campo('Profissão',f.profissao)}${campo('Estado civil',f.estado_civil)}${campo('Identidade',f.identidade)}${campo('Tem renda',f.tem_renda)}${campo('Renda mensal',f.tem_renda==='Sim'?f.renda_valor:(f.tem_renda==='Não'?'Sem renda':''))}${campo('Tipo de emprego ou renda',f.renda_tipo)}</dl>
     <details><summary>Ver todos os dados da ficha</summary><dl>
       ${campo('Cônjuge',f.conjuge_nome)}${campo('CPF do cônjuge',f.conjuge_cpf)}${campo('Telefone do cônjuge',f.conjuge_telefone)}${campo('Profissão do cônjuge',f.conjuge_profissao)}
       ${campo('Contato próximo',f.contato_nome)}${campo('Relação',f.contato_relacao)}${campo('Telefone do contato',f.contato_telefone)}
