@@ -131,6 +131,10 @@
       "destination": "/adilielson.html"
     },
     {
+      "destination": "/locatario.html",
+      "source": "/locatario"
+    },
+    {
       "destination": "https://imovia-api.adilielson.workers.dev/public/icons/icon-192.png",
       "source": "/assets/icon-192.png"
     },
