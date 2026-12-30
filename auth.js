@@ -40,7 +40,8 @@ const ENDERECOS_INTERNOS = [
   { arquivo: 'mensagens.html', modulo: 'mensagens' },
   { arquivo: 'visitas.html', modulo: 'mensagens' },
   { arquivo: 'avaliacoes.html', modulo: 'avaliacoes' },
-  { arquivo: 'cadastro.html', modulo: 'cadastro_imovel', escrever: true }
+  { arquivo: 'cadastro.html', modulo: 'cadastro_imovel', escrever: true },
+  { arquivo: 'aprovacoes-facebook.html', modulo: null }
 ];
 // Sessao persistente no aparelho: localStorage sobrevive ao fechar o
 // navegador e o app instalado. sessionStorage morria junto com a aba,
