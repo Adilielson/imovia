@@ -87,6 +87,7 @@ label.invalid .err{display:block}
 @media(max-width:1100px){.cadGrid{grid-template-columns:1fr}.review{position:static;order:2}}
 @media(max-width:760px){.formGrid{grid-template-columns:1fr 1fr}.span2,.span3{grid-column:1/-1}.previews{grid-template-columns:1fr 1fr}.section{padding:20px 16px;border-radius:22px}.cadHead{align-items:stretch}.progressBox{min-width:100%}}
 @media(max-width:430px){.formGrid{grid-template-columns:1fr}.previews{grid-template-columns:1fr}}
+.iaRow{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.iaBtn{min-height:48px;border:0;border-radius:999px;background:var(--brand);color:#fff;font:inherit;font-weight:800;padding:12px 20px;cursor:pointer}.iaBtn:disabled{opacity:.6}.iaUndo{min-height:48px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--brand);font:inherit;font-weight:800;padding:12px 18px;cursor:pointer}.iaMsg{font-weight:700;color:var(--brand);margin:10px 0 0}.pubOpt{display:flex;gap:12px;align-items:flex-start;background:#f2f7f4;border:1px solid var(--line);border-radius:16px;padding:13px 14px;font-weight:700;cursor:pointer;margin-top:10px;text-align:left}.pubOpt input{width:22px;height:22px;accent-color:var(--brand);flex:none;margin-top:1px}.pubOpt small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
 </style><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Imobri"><link rel="preconnect" href="https://imovia-api.adilielson.workers.dev" crossorigin><link rel="stylesheet" href="imobri.css"></head>
 <body class="interna"><script src="auth.js"></script><script>ImoviaAuth.guard('cadastro_imovel', true);</script>
 <header class="top"><div class="bar"><a class="brand" href="/"><img class="brandLogo" src="assets/imobri_horizontal_principal.svg" alt="Imobri"></a>
@@ -164,6 +165,9 @@ label.invalid .err{display:block}
 <section class="section" id="descricao"><h2>Descrição</h2>
 <p class="hint">Conte o que a foto não mostra: estado de conservação, o que fica no imóvel, vizinhança e condições importantes.</p>
 <div class="formGrid"><label class="full">Descrição do anúncio<textarea name="description" maxlength="6000" placeholder="Exemplo Casa arejada, quintal amplo, cozinha planejada e rua tranquila, perto de escola e mercado."></textarea><span class="charCount" id="descriptionCount">0 de 6000 caracteres</span></label></div>
+<div class="iaRow"><button class="iaBtn" type="button" id="btnMelhorarDescricao">✨ Melhorar descrição com IA</button><button class="iaUndo" type="button" id="btnDesfazerDescricao" hidden>Desfazer</button></div>
+<p class="iaMsg" id="iaMsg" role="status"></p>
+<p class="hint">Organiza título, subtítulo, características e itens usando só o que já está preenchido no cadastro. Não inventa dado. Confira antes de publicar.</p>
 <label class="switchLine" style="margin-top:16px"><input type="checkbox" name="authorized"><span>Tenho autorização escrita do proprietário para anunciar este imóvel. <span class="req">*</span></span></label>
 <p class="err" id="authorizedErr">Confirme a autorização escrita do proprietário para publicar.</p>
 </section>
@@ -180,8 +184,10 @@ label.invalid .err{display:block}
 <div><strong id="agentName">Corretor responsável</strong><small id="agentCreci">CRECI do perfil</small></div></div>
 </div></div>
 <div class="publishBox"><h2 style="margin:0 0 8px">Revisar e publicar</h2>
-<p class="hint" style="color:var(--muted);margin:0 0 16px">Confira a prévia acima. Ao publicar, o imóvel entra na vitrine e em Meus imóveis.</p>
-<button class="primary" type="submit" id="publishBtn">Publicar imóvel</button>
+<p class="hint" style="color:var(--muted);margin:0 0 16px">Confira a prévia acima. Marque onde publicar.</p>
+<label class="pubOpt"><input type="checkbox" id="pubPortal" checked><span>Publicar no portal Imobri<small>Entra na vitrine do imobri.com.br. Sem marcar, salva como rascunho.</small></span></label>
+<label class="pubOpt"><input type="checkbox" id="pubFacebook"><span>Publicar também no Facebook Marketplace<small>Vai para a fila e sai no Facebook do corretor responsável. O secretário cadastra com a senha dele, sem precisar da senha do Facebook. A publicação pede aprovação em cartão, anúncio por anúncio.</small></span></label>
+<button class="primary" type="submit" id="publishBtn" style="margin-top:14px">Publicar imóvel</button>
 <button class="ghostBtn" type="button" id="infoBtn" hidden>Gerar infográfico</button>
 <button class="ghostBtn" type="button" id="clearDraft">Limpar rascunho e começar de novo</button>
 <p id="status" role="status"></p></div>
@@ -411,6 +417,50 @@ function validate(){
  if(first)first.scrollIntoView({behavior:'smooth',block:'center'});
  return ok;
 }
+let descricaoAntesIA=null;
+function melhorarDescricao(){
+ const atual=val('description').trim();
+ const titulo=val('title')||[val('type'),val('district')].filter(Boolean).join(' no ');
+ if(!atual&&!titulo){$('#iaMsg').textContent='Preencha o título ou escreva a descrição primeiro.';return;}
+ descricaoAntesIA=atual;
+ const linhas=atual.split(/\n+/).map(s=>s.trim()).filter(s=>s&&!/^(sobre o imóvel|características|itens e diferenciais|valores e condições|categoria:)/i.test(s)&&s!==titulo);
+ const texto=linhas.join(' ').replace(/\s+/g,' ').trim();
+ const frases=texto?texto.split(/(?<=[.!?])\s+/).map(s=>s.trim()).filter(Boolean).map(s=>s.charAt(0).toUpperCase()+s.slice(1)).map(s=>/[.!?]$/.test(s)?s:s+'.'):[];
+ const specs=[];
+ if(val('beds'))specs.push('• '+val('beds')+(val('beds')=='1'?' quarto':' quartos')+(val('suites')?', sendo '+val('suites')+(val('suites')=='1'?' suíte':' suítes'):''));
+ if(val('baths'))specs.push('• '+val('baths')+(val('baths')=='1'?' banheiro':' banheiros'));
+ if(val('parking'))specs.push('• '+val('parking')+(val('parking')=='1'?' vaga':' vagas'));
+ if(val('area'))specs.push('• '+val('area')+' m² de área construída');
+ if(val('area_total'))specs.push('• '+val('area_total')+' m² de área total');
+ const itensTexto=[['cama','Cama'],['guarda roupa','Guarda roupa'],['guarda-roupa','Guarda roupa'],['tv','TV'],['ar condicionado','Ar condicionado'],['armário de cozinha','Armário de cozinha'],['geladeira','Geladeira'],['fogão','Fogão'],['botijão de gás','Botijão de gás'],['sofá','Sofá'],['mesa','Mesa'],['máquina de lavar','Máquina de lavar']];
+ const baixo=texto.toLowerCase();
+ const itens=[...new Set([...checked('features'),...itensTexto.filter(([k])=>baixo.includes(k)).map(([,v])=>v)])];
+ const valores=[];
+ if(parseMoney(val('price'))>0)valores.push('• '+(purpose()==='Locação'?'Aluguel: ':'Preço: ')+moneyFmt(parseMoney(val('price')))+(purpose()==='Locação'?' por mês':''));
+ if(parseMoney(val('condo_fee'))>0)valores.push('• Condomínio: '+moneyFmt(parseMoney(val('condo_fee')))+' por mês');
+ if(parseMoney(val('iptu'))>0)valores.push('• IPTU: '+moneyFmt(parseMoney(val('iptu')))+' por mês');
+ if(purpose()==='Locação'&&checked('guarantees').length)valores.push('• Garantia: '+checked('guarantees').join(', '));
+ if(purpose()==='Venda'&&checked('payment_terms').length)valores.push('• Pagamento: '+checked('payment_terms').join(', '));
+ const local=[val('district'),[val('city'),val('uf')].filter(Boolean).join('/')].filter(Boolean).join(', ');
+ const partes=[];
+ if(titulo)partes.push(titulo);
+ partes.push((purpose()==='Locação'?'Para alugar':'À venda')+(local?' · '+local:''));
+ if(frases.length)partes.push('Sobre o imóvel\n'+frases.join(' '));
+ if(specs.length)partes.push('Características\n'+specs.join('\n'));
+ if(itens.length)partes.push('Itens e diferenciais\n'+itens.map(i=>'• '+i).join('\n'));
+ if(valores.length)partes.push('Valores e condições\n'+valores.join('\n'));
+ form.elements.description.value=partes.join('\n\n').slice(0,6000);
+ $('#btnDesfazerDescricao').hidden=false;
+ $('#iaMsg').textContent='Descrição organizada. Confira e ajuste o que precisar antes de publicar.';
+ update();saveDraft();
+}
+document.getElementById('btnMelhorarDescricao').addEventListener('click',melhorarDescricao);
+document.getElementById('btnDesfazerDescricao').addEventListener('click',()=>{
+ if(descricaoAntesIA===null)return;
+ form.elements.description.value=descricaoAntesIA;descricaoAntesIA=null;
+ $('#btnDesfazerDescricao').hidden=true;$('#iaMsg').textContent='Voltei para a descrição anterior.';
+ update();saveDraft();
+});
 form.addEventListener('submit',async e=>{
  e.preventDefault();
  const status=$('#status'),btn=$('#publishBtn');
@@ -431,7 +481,7 @@ form.addEventListener('submit',async e=>{
    features:checked('features'),payment_terms:purpose()==='Venda'?checked('payment_terms'):[],
    guarantees:purpose()==='Locação'?checked('guarantees'):[],
    description:[val('description'),val('category')?'Categoria: '+val('category'):''].filter(Boolean).join('\n\n'),
-   authorized:1,status:originalStatus||'Disponível',confirmed_at:new Date().toISOString()};
+   authorized:1,status:document.getElementById('pubPortal').checked?'Disponível':(editId?(originalStatus||'Rascunho'):'Rascunho'),confirmed_at:new Date().toISOString()};
   const r=await ImoviaAuth.fetch(editId?'/properties/'+editId:'/properties',{method:editId?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const created=await r.json();if(!r.ok)throw new Error(created.error||'erro ao salvar');
   const propertyId=editId||created.id;
@@ -454,8 +504,17 @@ form.addEventListener('submit',async e=>{
    const cv=await ImoviaAuth.fetch('/photos/'+coverExisting.existingId+'/cover',{method:'PUT'});
    if(!cv.ok)throw new Error('erro ao marcar a foto de capa');
   }
+  let fbMsg='';
+  if(document.getElementById('pubFacebook').checked){
+   try{
+    const qr=await ImoviaAuth.fetch('/marketplace/'+propertyId+'/queue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'publicar',package:{property_id:propertyId,title:payload.title,price_brl:Math.round(payload.price),description:payload.description,purpose:payload.purpose}})});
+    const qd=await qr.json().catch(()=>({}));
+    if(!qr.ok)throw new Error(qd.error||'fila recusou');
+    fbMsg=qd.duplicado?' Facebook: já estava na fila, sem duplicar.':' Facebook: na fila para publicar no Marketplace do corretor responsável, com aprovação em cartão.';
+   }catch(qe){fbMsg=' Facebook: não entrou na fila ('+qe.message+'). O imóvel foi salvo, tente pelo botão Facebook Marketplace.';}
+  }
   localStorage.removeItem(DRAFT_KEY);
-  status.innerHTML=(originalStatus==='Rascunho'?'Rascunho salvo, ainda fora da vitrine. Publique em Meus imóveis quando estiver pronto. ':editId?'Alterações salvas, sem duplicar o imóvel. ':'Imóvel publicado. ')+'<a href="meus-imoveis.html" style="color:var(--brand);font-weight:800">Ver em Meus imóveis</a> ou <a href="/" style="color:var(--brand);font-weight:800">na vitrine</a>.';
+  status.innerHTML=(payload.status==='Rascunho'?'Rascunho salvo, ainda fora da vitrine do portal. ':editId?'Alterações salvas e imóvel no portal, sem duplicar. ':'Imóvel publicado no portal. ')+fbMsg+' <a href="meus-imoveis.html" style="color:var(--brand);font-weight:800">Ver em Meus imóveis</a> ou <a href="/" style="color:var(--brand);font-weight:800">na vitrine</a>.';
   if(!editId){form.reset();photos.forEach(p=>{if(!p.existingId)URL.revokeObjectURL(p.url);});photos=[];renderPhotos();update();}
  }catch(err){status.textContent=(editId?'Não consegui salvar: ':'Não consegui publicar: ')+err.message;}
  finally{btn.disabled=false;}
