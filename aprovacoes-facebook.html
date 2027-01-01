@@ -24,6 +24,7 @@
 .btnRecusar{border:2px solid #d8a7a7;background:#fff;color:#8a1f1f}
 .btnGhost{border:1px solid #bfd2c7;background:#fff;color:#005540}
 .aprovEmpty{background:#fff;border:1px dashed #bfd2c7;border-radius:24px;padding:28px;text-align:center;color:#5b6f66;line-height:1.6}
+.dupBox{border-radius:16px;padding:14px;margin-top:14px;line-height:1.55}.dupBox.exato{background:#fde8e8;color:#8a1f1f;border:1px solid #e5b4b4}.dupBox.alerta{background:#fff3cd;color:#7a5b00;border:1px solid #ecd28a}.dupBox a{color:inherit;font-weight:900}
 .aprovCard details{border-top:1px solid #edf2ee;padding-top:8px;margin-top:14px}
 .aprovCard summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:850;color:#005540}
 .aprovCard pre{white-space:pre-wrap;background:#f2f7f4;border-radius:16px;padding:12px;font:inherit;font-size:14px;line-height:1.5}
@@ -35,7 +36,7 @@
 <main>
 <section class="aprovHero"><span class="selo">Facebook Marketplace · fila de publicação</span>
 <h1>Aprovações do Facebook</h1>
-<p>Quando o secretário cadastra um imóvel e marca <strong>Publicar também no Facebook Marketplace</strong>, a solicitação aparece aqui para você aprovar ou recusar. Aprovar libera a publicação no seu Facebook. Na hora de publicar, você ainda aprova o cartão do anúncio.</p></section>
+<p>Quando o secretário cadastra um imóvel e marca <strong>Publicar também no Facebook Marketplace</strong>, a solicitação aparece aqui para você aprovar ou recusar. Antes de aprovar, o sistema confere se já existe anúncio ou cadastro duplicado deste imóvel. Aprovar libera a publicação no seu Facebook. Na hora de publicar, você ainda aprova o cartão do anúncio.</p></section>
 <p><strong id="contagem" role="status">Carregando solicitações…</strong></p>
 <section id="lista" class="aprovGrid" aria-live="polite"><p class="aprovEmpty">Carregando a fila do Facebook…</p></section>
 </main>
@@ -47,6 +48,17 @@ const moeda=v=>Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'B
 const ROTULOS={pendente:'Aguardando sua aprovação',aprovada:'Aprovada · aguardando publicar',recusada:'Recusada',concluida:'Publicada'};
 const ACOES={publicar:'Publicar no Facebook',atualizar:'Atualizar anúncio',remover:'Remover anúncio',marcar_vendido:'Marcar vendido',marcar_alugado:'Marcar alugado'};
 function pacote(q){try{return JSON.parse(q.payload||'{}');}catch(e){return {};}}
+
+function caixaDuplicidade(q){
+  const d=q.duplicidade; if(!d||(!d.duplicado&&!d.alerta))return '';
+  const itens=(d.duplicado?d.exatos:d.provaveis).map(x=>{
+    const link=x.url?` · <a href="${esc(x.url)}" target="_blank" rel="noopener">ver anúncio existente</a>`:'';
+    return `<li><strong>${esc(x.title||('Imóvel nº '+x.property_id))}</strong> · imóvel nº ${x.property_id} · ${moeda(x.price)}${link}</li>`;
+  }).join('');
+  return d.duplicado
+    ? `<div class="dupBox exato"><strong>⚠️ Já existe anúncio ou cadastro duplicado.</strong><br>Este imóvel não será publicado de novo para não duplicar.<ul>${itens}</ul></div>`
+    : `<div class="dupBox alerta"><strong>⚠️ Cadastro muito parecido encontrado.</strong><br>Confira título, endereço e preço antes de aprovar.<ul>${itens}</ul></div>`;
+}
 function podeDecidir(q){
   const u=ImoviaAuth.user()||{};
   return q.status==='pendente'&&(u.role==='administrador'||(u.role==='corretor'&&Number(u.agent_id)===Number(q.agent_id)));
@@ -64,12 +76,13 @@ function card(q){
     <p class="meta">${esc(ACOES[q.action]||q.action)} · ${esc(q.property_purpose||p.purpose||'')} ${local?'· '+esc(local):''}</p>
     <p class="preco">${moeda(preco)}${(q.property_purpose||p.purpose)==='Locação'?' <small>/ mês</small>':''}</p>
     <p class="meta">Solicitado por <strong>${esc(quem)}</strong>${papel?' ('+esc(papel)+')':''}<br>Em ${dataBR(q.created_at)} · solicitação nº ${q.id}</p>
+    ${caixaDuplicidade(q)}
     ${p.description?`<details><summary>Ver texto que vai para o Facebook</summary><pre>${esc(p.description)}</pre></details>`:''}
     <div class="aprovActions">
-      ${podeDecidir(q)
-        ? `<button class="btnAprovar" type="button" data-decidir="aprovar" data-id="${q.id}">Aprovar publicação</button>
+      ${podeDecidir(q)&&!(q.duplicidade&&q.duplicidade.duplicado)
+        ? `<button class="btnAprovar" type="button" data-decidir="aprovar" data-id="${q.id}">${q.duplicidade&&q.duplicidade.alerta?'Conferi, aprovar mesmo assim':'Aprovar publicação'}</button>
            <button class="btnRecusar" type="button" data-decidir="recusar" data-id="${q.id}">Recusar</button>`
-        : (q.status==='pendente'?'<p class="meta"><strong>Aguardando aprovação do administrador.</strong> O secretário acompanha por aqui, sem aprovar o próprio pedido.</p>':'')}
+        : (podeDecidir(q)?`<button class="btnRecusar" type="button" data-decidir="recusar" data-id="${q.id}">Recusar solicitação duplicada</button>`:(q.status==='pendente'?'<p class="meta"><strong>Aguardando aprovação do administrador.</strong> O secretário acompanha por aqui, sem aprovar o próprio pedido.</p>':''))}
       ${q.listing_url?`<a class="btnGhost" href="${esc(q.listing_url)}" target="_blank" rel="noopener">Ver anúncio no Facebook</a>`:''}
       <a class="btnGhost" href="cadastro.html?id=${q.property_id}">Abrir o imóvel no cadastro</a>
     </div></article>`;
@@ -96,7 +109,7 @@ lista.addEventListener('click',async e=>{
   try{
     const r=await ImoviaAuth.fetch('/marketplace/queue/'+b.dataset.id+'/decision',{
       method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({decision:b.dataset.decidir})});
+      body:JSON.stringify({decision:b.dataset.decidir,confirmar_alerta_duplicidade:/Conferi/.test(b.textContent)})});
     const out=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(out.error||'Não consegui registrar a decisão.');
     await carregar();
